@@ -20,6 +20,9 @@ import {
   Trash2,
   Image as ImageIcon,
   Wand2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Activity,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -46,6 +49,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [activeTab, setActiveTab] = useState('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(true);
   const [toast, setToast] = useState(null);
 
   // Estados para acciones inline
@@ -291,135 +296,212 @@ export default function Dashboard({ user, configStatus, onLogout }) {
     [data]
   );
 
+  const unreadCount = (data?.conversations || []).filter((c) => c.unread).length;
+
+  const navItems = [
+    { id: 'overview', label: 'Resumen y métricas', icon: BarChart3 },
+    { id: 'campaigns', label: 'Campañas Ads', icon: Layers, badge: filteredCampaigns.length },
+    { id: 'organic', label: 'Publicaciones', icon: Globe, badge: data?.posts?.length || 0 },
+    { id: 'inbox', label: 'Mensajes', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0 },
+    { id: 'studio', label: 'Estudio creativo', icon: Wand2 },
+  ];
+
+  const activeNavTitle = navItems.find((n) => n.id === activeTab)?.label || 'Resumen';
+
   return (
-    <div className="min-h-screen bg-[#070912] text-slate-100 relative overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-[#070912] bg-noise text-slate-100 relative overflow-x-hidden flex">
       <div className="fixed -top-40 -left-40 w-[520px] h-[520px] bg-[#0866FF]/15 rounded-full blur-[140px] pointer-events-none" />
       <div className="fixed top-1/3 -right-40 w-[460px] h-[460px] bg-[#E1306C]/12 rounded-full blur-[140px] pointer-events-none" />
       <div className="fixed -bottom-40 left-1/3 w-[420px] h-[420px] bg-[#833AB4]/12 rounded-full blur-[140px] pointer-events-none" />
+
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl border flex items-center gap-2.5 text-xs font-medium ${toast.type === 'error'
-            ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
-            : 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+          className={`fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-2xl border flex items-center gap-2.5 text-xs font-medium backdrop-blur-xl ${toast.type === 'error'
+            ? 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+            : 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
             }`}
         >
-          {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+          {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
           {toast.message}
         </div>
       )}
 
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 bg-[#070912]/70 backdrop-blur-2xl border-b border-white/[0.08]">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <BrandLogo size={36} />
-            <div>
-              <span className="font-bold text-white tracking-tight">Pulsay</span>
-              <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                {user.mode === 'meta' ? 'Meta Live' : 'Modo Demo'}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Selector Multi-Cuenta */}
-            <select
-              value={selectedAccount}
-              onChange={(e) => setSelectedAccount(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-            >
-              <option value="all">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
-              {(data?.adAccounts || []).map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name}
-                </option>
-              ))}
-            </select>
-
-            <button
-              onClick={loadData}
-              disabled={loading}
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition cursor-pointer"
-              title="Actualizar métricas"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-
-            <div className="hidden sm:flex items-center gap-2.5 pl-2 border-l border-slate-800">
-              {user.avatar && (
-                <img src={user.avatar} alt={user.name} className="w-8 h-8 rounded-full bg-slate-800" />
-              )}
-              <div className="text-left">
-                <div className="text-xs font-medium text-white leading-tight">{user.name}</div>
-                <div className="text-[10px] text-slate-400">{user.role}</div>
+      {/* Rail lateral izquierdo colapsable (Desktop) */}
+      <aside
+        className={`hidden md:flex flex-col sticky top-0 h-[100dvh] z-30 border-r border-white/[0.08] bg-[#070912]/80 backdrop-blur-2xl transition-[width] duration-200 shrink-0 ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-60'
+        }`}
+      >
+        <div className="h-16 px-4 flex items-center justify-between border-b border-white/[0.06]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandLogo size={34} />
+            {!sidebarCollapsed && (
+              <div className="truncate">
+                <div className="font-display font-bold text-white tracking-tight leading-none">Pulsay</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  {user.mode === 'meta' ? 'Meta Live' : 'Demo activo'}
+                </div>
               </div>
+            )}
+          </div>
+          <button
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? 'Expandir navegación' : 'Colapsar navegación'}
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] btn-tactile cursor-pointer"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+          </button>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1.5" aria-label="Navegación principal">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                title={sidebarCollapsed ? item.label : undefined}
+                className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-medium flex items-center justify-between btn-tactile cursor-pointer ${
+                  isActive
+                    ? item.id === 'studio'
+                      ? 'meta-ig-gradient text-white shadow-lg shadow-[#833AB4]/25'
+                      : 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
+                    : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                </span>
+                {!sidebarCollapsed && item.badge !== undefined && (
+                  <span
+                    className={`text-[10px] font-metric px-1.5 py-0.5 rounded-md ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : item.highlight
+                          ? 'bg-[#0866FF]/20 text-[#60A5FA]'
+                          : 'bg-white/[0.06] text-slate-400'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-white/[0.06] space-y-2">
+          <div className={`flex items-center gap-2.5 p-2 rounded-xl glass-subtle ${sidebarCollapsed ? 'justify-center' : ''}`}>
+            {user.avatar ? (
+              <img src={user.avatar} alt={user.name} className="w-8 h-8 rounded-xl bg-slate-800 shrink-0" />
+            ) : (
+              <div className="w-8 h-8 rounded-xl bg-[#0866FF]/20 flex items-center justify-center text-xs font-bold text-[#60A5FA] shrink-0">
+                {user.name?.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-white truncate">{user.name}</div>
+                <div className="text-[10px] text-slate-400 truncate">{user.role}</div>
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={onLogout}
+            title="Cambiar usuario"
+            className="w-full min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/[0.08] text-xs text-slate-300 flex items-center justify-center gap-2 btn-tactile cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            {!sidebarCollapsed && <span>Cambiar usuario</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Contenedor derecho: Header + Workspace + Asistente */}
+      <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-0">
+        {/* Top Command Header */}
+        <header className="sticky top-0 z-20 bg-[#070912]/75 backdrop-blur-2xl border-b border-white/[0.08]">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="md:hidden">
+                <BrandLogo size={32} />
+              </div>
+              <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
+                {activeNavTitle}
+              </h1>
             </div>
 
-            <button
-              onClick={onLogout}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 flex items-center gap-1.5 transition cursor-pointer"
-              title="Cerrar sesión o cambiar de usuario"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Cambiar usuario</span>
-            </button>
-          </div>
-        </div>
-      </header>
+            <div className="flex items-center gap-2.5">
+              <select
+                aria-label="Filtrar por cuenta publicitaria"
+                value={selectedAccount}
+                onChange={(e) => setSelectedAccount(e.target.value)}
+                className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#0866FF] max-w-[170px] sm:max-w-none"
+              >
+                <option value="all" className="bg-slate-900">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
+                {(data?.adAccounts || []).map((acc) => (
+                  <option key={acc.id} value={acc.id} className="bg-slate-900">
+                    {acc.name}
+                  </option>
+                ))}
+              </select>
 
-      {/* Main Layout: Dashboard + Gemini Copilot */}
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
-        {/* Columna principal */}
-        <div className="flex-1 min-w-0 space-y-6">
-          {/* Tabs */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3.5">
-            <button
-              onClick={() => setActiveTab('overview')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'overview'
-                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
-                : 'glass-subtle text-slate-300 hover:text-white'
+              <button
+                onClick={loadData}
+                disabled={loading}
+                aria-label="Actualizar métricas"
+                className="p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                onClick={() => setAssistantOpen((v) => !v)}
+                aria-expanded={assistantOpen}
+                className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 btn-tactile cursor-pointer ${
+                  assistantOpen
+                    ? 'bg-[#0866FF]/20 text-[#60A5FA] border border-[#0866FF]/35'
+                    : 'glass-subtle text-slate-300 hover:text-white'
                 }`}
-            >
-              <BarChart3 className="w-4 h-4" /> Resumen & Métricas
-            </button>
-            <button
-              onClick={() => setActiveTab('campaigns')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'campaigns'
-                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
-                : 'glass-subtle text-slate-300 hover:text-white'
-                }`}
-            >
-              <Layers className="w-4 h-4" /> Campañas Ads ({filteredCampaigns.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('organic')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'organic'
-                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
-                : 'glass-subtle text-slate-300 hover:text-white'
-                }`}
-            >
-              <Globe className="w-4 h-4" /> Publicaciones ({data?.posts?.length || 0})
-            </button>
-            <button
-              onClick={() => setActiveTab('inbox')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'inbox'
-                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
-                : 'glass-subtle text-slate-300 hover:text-white'
-                }`}
-            >
-              <Inbox className="w-4 h-4" /> Mensajes ({(data?.conversations || []).filter((c) => c.unread).length} nuevos)
-            </button>
-            <button
-              onClick={() => setActiveTab('studio')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'studio'
-                ? 'meta-ig-gradient text-white shadow-lg shadow-[#833AB4]/25'
-                : 'glass-subtle text-slate-300 hover:text-white'
-                }`}
-            >
-              <Wand2 className="w-4 h-4" /> Estudio Creativo IA
-            </button>
+              >
+                <Activity className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Asistente</span>
+              </button>
+
+              <button
+                onClick={onLogout}
+                aria-label="Cambiar usuario"
+                className="md:hidden p-2.5 rounded-xl glass-subtle text-slate-300 btn-tactile cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+        </header>
+
+        {/* Main Workspace */}
+        <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+          <div className="flex-1 min-w-0 space-y-6">
+            {/* Skeleton Loader inicial */}
+            {loading && !data ? (
+              <div className="space-y-6 animate-pulse">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} className="glass-panel rounded-2xl h-24" />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                  <div className="glass-panel rounded-3xl h-72" />
+                  <div className="glass-panel rounded-3xl h-72" />
+                </div>
+              </div>
+            ) : (
+              <>
 
           {/* KPI Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
@@ -998,14 +1080,42 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               }}
             />
           )}
-        </div>
+              </>
+            )}
+          </div>
 
-        {/* Copiloto Gemini lateral */}
-        <GeminiCopilot
-          geminiConfigured={configStatus.geminiConfigured}
-          onExecuteAction={handleExecuteGeminiAction}
-        />
-      </main>
+          {/* Asistente Pulsay lateral (colapsable) */}
+          {assistantOpen && (
+            <GeminiCopilot
+              geminiConfigured={configStatus.geminiConfigured}
+              onExecuteAction={handleExecuteGeminiAction}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Navegación móvil inferior (<=5 items) */}
+      <nav
+        aria-label="Navegación móvil"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#070912]/90 backdrop-blur-2xl border-t border-white/[0.08] px-2 py-1.5 flex items-center justify-around"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium btn-tactile cursor-pointer ${
+                isActive ? 'text-[#60A5FA]' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
