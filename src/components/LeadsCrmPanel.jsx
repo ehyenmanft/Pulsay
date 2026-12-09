@@ -32,7 +32,7 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
   };
 
   return (
-    <section className="glass-panel rounded-3xl overflow-hidden">
+    <section className="glass-panel rounded-xl overflow-hidden">
       <div className="p-5 border-b border-slate-900/[0.08] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-[#0866FF]/15 border border-[#0866FF]/30 flex items-center justify-center">

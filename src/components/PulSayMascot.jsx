@@ -329,7 +329,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
           aria-label="Asistente PulSay"
           className={`absolute ${openAbove ? 'bottom-[74px]' : 'top-[74px]'} ${
             alignRight ? 'right-0' : 'left-0'
-          } w-[calc(100vw-2rem)] sm:w-[400px] h-[500px] max-h-[68dvh] glass-dock rounded-[26px] flex flex-col overflow-hidden shadow-2xl`}
+          } w-[calc(100vw-2rem)] sm:w-[400px] h-[500px] max-h-[68dvh] glass-dock rounded-xl flex flex-col overflow-hidden shadow-2xl`}
         >
           <div className="p-3.5 border-b border-slate-900/[0.08] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">

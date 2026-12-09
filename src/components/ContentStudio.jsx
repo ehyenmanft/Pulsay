@@ -48,7 +48,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
       {/* Formulario de generación */}
       <form
         onSubmit={handleGenerate}
-        className="glass-panel rounded-3xl p-5 space-y-4"
+        className="glass-panel rounded-xl p-5 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -156,7 +156,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
           {proposals.map((item, idx) => (
             <div
               key={item.id}
-              className="glass-panel rounded-3xl p-5 space-y-3.5 hover:border-white/20 transition"
+              className="glass-panel rounded-xl p-5 space-y-3.5 hover:border-white/20 transition"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">

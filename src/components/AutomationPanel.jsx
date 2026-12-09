@@ -75,7 +75,7 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
   return (
     <div className="space-y-6">
       {/* Motor de Reglas de Meta Ads */}
-      <section className="glass-panel rounded-3xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#0866FF]/15 border border-[#0866FF]/30 flex items-center justify-center">
@@ -168,7 +168,7 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Disparadores de Comentarios y DMs */}
-      <section className="glass-panel rounded-3xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-[#E1306C]/15 border border-[#E1306C]/30 flex items-center justify-center">
             <MessageSquare className="w-4 h-4 text-[#E1306C]" />

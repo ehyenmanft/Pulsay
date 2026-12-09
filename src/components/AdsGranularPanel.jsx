@@ -48,7 +48,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
   return (
     <div className="space-y-6">
       {/* Monitor de Salud, Píxel y Facturación */}
-      <section className="glass-panel rounded-3xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-display text-sm font-semibold text-slate-900">Salud de Cuentas, Píxel y Facturación</h3>
@@ -99,7 +99,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Conjuntos de Anuncios (Ad Sets) */}
-      <section className="glass-panel rounded-3xl overflow-hidden">
+      <section className="glass-panel rounded-xl overflow-hidden">
         <div className="p-4 border-b border-slate-900/[0.08] flex items-center justify-between">
           <h3 className="font-display text-sm font-semibold text-slate-900">Conjuntos de Anuncios (Ad Sets)</h3>
           <span className="text-xs text-slate-500">Control granular de segmentación y frecuencia</span>
@@ -158,7 +158,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Anuncios Individuales y Fatiga Creativa */}
-      <section className="glass-panel rounded-3xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-display text-sm font-semibold text-slate-900">Anuncios, Fatiga Creativa y Rechazos</h3>
@@ -209,7 +209,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Audiencias Personalizadas y Similares */}
-      <section className="glass-panel rounded-3xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-[#E1306C]" />
           <h3 className="font-display text-sm font-semibold text-slate-900">Biblioteca de Audiencias</h3>

@@ -42,7 +42,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSchedule} className="glass-panel rounded-3xl p-5 space-y-4">
+      <form onSubmit={handleSchedule} className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#833AB4]/20 border border-[#833AB4]/35 flex items-center justify-center">
@@ -113,7 +113,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
       </form>
 
       {/* Próximas publicaciones */}
-      <section className="glass-panel rounded-3xl p-5 space-y-3">
+      <section className="glass-panel rounded-xl p-5 space-y-3">
         <h3 className="font-display text-sm font-semibold text-slate-900">Calendario Editorial ({scheduledPosts.length})</h3>
         {scheduledPosts.length === 0 ? (
           <p className="text-xs text-slate-500">No hay publicaciones programadas.</p>
