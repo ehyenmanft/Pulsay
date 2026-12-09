@@ -3,7 +3,7 @@ import { ShieldCheck, Users, AlertCircle, ArrowRight, BarChart3, Inbox, Layers, 
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
 
-export default function LoginScreen({ configStatus, authError, onLoginSuccess }) {
+export default function LoginScreen({ configStatus, authError, themeMode, onThemeChange, onLoginSuccess }) {
   const [loadingId, setLoadingId] = useState(null);
   const [error, setError] = useState(authError || '');
 
@@ -37,6 +37,18 @@ export default function LoginScreen({ configStatus, authError, onLoginSuccess })
 
   return (
     <div className="min-h-[100dvh] bg-daylight-mesh flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
+      <div className="absolute top-4 right-4 z-20">
+        <select
+          aria-label="Seleccionar tema"
+          value={themeMode}
+          onChange={(e) => onThemeChange(e.target.value)}
+          className="glass-dock rounded-xl px-3 py-1.5 text-xs text-slate-700 cursor-pointer"
+        >
+          <option value="light">Tema: Claro</option>
+          <option value="dark">Tema: Oscuro</option>
+          <option value="system">Tema: Sistema</option>
+        </select>
+      </div>
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative z-10">
         {/* Columna izquierda: Identidad PulSay Daylight */}
         <section className="lg:col-span-6 space-y-6 text-left hidden lg:block">

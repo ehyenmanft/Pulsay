@@ -51,7 +51,7 @@ import AutomationPanel from './AutomationPanel';
 import LeadsCrmPanel from './LeadsCrmPanel';
 import CalendarPanel from './CalendarPanel';
 
-export default function Dashboard({ user, configStatus, onLogout }) {
+export default function Dashboard({ user, configStatus, themeMode, onThemeChange, onLogout }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState('all');
@@ -420,6 +420,17 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
+
+            <select
+              aria-label="Seleccionar tema"
+              value={themeMode}
+              onChange={(e) => onThemeChange(e.target.value)}
+              className="hidden sm:block bg-white/85 border border-slate-900/10 rounded-xl px-2.5 py-2 text-xs text-slate-700 cursor-pointer"
+            >
+              <option value="light">Claro</option>
+              <option value="dark">Oscuro</option>
+              <option value="system">Auto</option>
+            </select>
 
             <button
               onClick={handleExportCsv}

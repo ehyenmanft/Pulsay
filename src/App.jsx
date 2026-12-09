@@ -3,12 +3,19 @@ import { Loader2 } from 'lucide-react';
 import { api } from './api';
 import LoginScreen from './components/LoginScreen';
 import Dashboard from './components/Dashboard';
+import { applyTheme, getSavedTheme } from './theme';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [configStatus, setConfigStatus] = useState({ metaConfigured: false, geminiConfigured: false, config: {} });
   const [authError, setAuthError] = useState('');
+  const [themeMode, setThemeMode] = useState(getSavedTheme);
+
+  const handleThemeChange = (nextMode) => {
+    setThemeMode(nextMode);
+    applyTheme(nextMode);
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -46,11 +53,21 @@ export default function App() {
       <LoginScreen
         configStatus={configStatus}
         authError={authError}
+        themeMode={themeMode}
+        onThemeChange={handleThemeChange}
         onLoginSuccess={(loggedUser) => setUser(loggedUser)}
         onConfigUpdated={(updated) => setConfigStatus(updated)}
       />
     );
   }
 
-  return <Dashboard user={user} configStatus={configStatus} onLogout={handleLogout} />;
+  return (
+    <Dashboard
+      user={user}
+      configStatus={configStatus}
+      themeMode={themeMode}
+      onThemeChange={handleThemeChange}
+      onLogout={handleLogout}
+    />
+  );
 }
