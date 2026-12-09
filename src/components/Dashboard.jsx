@@ -1024,18 +1024,6 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                 ))}
               </div>
             </div>
-
-              <LeadsCrmPanel
-                leads={data?.leads || []}
-                onRefresh={loadData}
-                showToast={showToast}
-              />
-            </div>
-          )}
-
-          {/* TAB 5: AUTOMATIZACIÓN */}
-          {activeTab === 'automation' && (
-            <AutomationPanel data={data} onRefresh={loadData} showToast={showToast} />
           )}
 
           {/* TAB 4: MENSAJES / INBOX (MESSENGER & IG DM) */}
