@@ -290,7 +290,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
     }
   };
 
-  const META_IG_COLORS = ['#0866FF', '#E1306C', '#833AB4', '#F77737', '#10B981'];
+  const META_IG_COLORS = ['#1877F2', '#DD2A7B', '#8134AF', '#F58529', '#10B981'];
 
   const spendPieData = useMemo(
     () =>
@@ -348,21 +348,21 @@ export default function Dashboard({ user, configStatus, onLogout }) {
   const unreadCount = (data?.conversations || []).filter((c) => c.unread).length;
 
   const navItems = [
-    { id: 'overview', label: 'Resumen y métricas', icon: BarChart3 },
+    { id: 'overview', label: 'Resumen', icon: BarChart3 },
     { id: 'campaigns', label: 'Campañas y Ads', icon: Layers, badge: filteredCampaigns.length },
-    { id: 'organic', label: 'Publicaciones y calendario', icon: Globe, badge: data?.posts?.length || 0 },
+    { id: 'organic', label: 'Publicaciones', icon: Globe, badge: data?.posts?.length || 0 },
     { id: 'inbox', label: 'Mensajes y leads', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0 },
     { id: 'automation', label: 'Automatización', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length },
-    { id: 'studio', label: 'Estudio creativo', icon: Wand2 },
+    { id: 'studio', label: 'Estudio', icon: Wand2 },
   ];
 
   const activeNavTitle = navItems.find((n) => n.id === activeTab)?.label || 'Resumen';
 
   return (
-    <div className="min-h-[100dvh] bg-[#070912] bg-noise text-slate-100 relative overflow-x-hidden flex">
-      <div className="fixed -top-40 -left-40 w-[520px] h-[520px] bg-[#0866FF]/15 rounded-full blur-[140px] pointer-events-none" />
-      <div className="fixed top-1/3 -right-40 w-[460px] h-[460px] bg-[#E1306C]/12 rounded-full blur-[140px] pointer-events-none" />
-      <div className="fixed -bottom-40 left-1/3 w-[420px] h-[420px] bg-[#833AB4]/12 rounded-full blur-[140px] pointer-events-none" />
+    <div className="min-h-[100dvh] bg-[#0B0A10] bg-dot-grid text-slate-100 relative overflow-x-hidden flex flex-col pb-20 md:pb-8">
+      <div className="fixed -top-40 -left-32 w-[540px] h-[540px] bg-[#1877F2]/16 rounded-full blur-[145px] pointer-events-none" />
+      <div className="fixed top-1/4 -right-40 w-[480px] h-[480px] bg-[#DD2A7B]/13 rounded-full blur-[145px] pointer-events-none" />
+      <div className="fixed -bottom-40 left-1/3 w-[440px] h-[440px] bg-[#F58529]/10 rounded-full blur-[145px] pointer-events-none" />
 
       {/* Toast */}
       {toast && (
@@ -377,60 +377,117 @@ export default function Dashboard({ user, configStatus, onLogout }) {
         </div>
       )}
 
-      {/* Rail lateral izquierdo colapsable (Desktop) */}
-      <aside
-        className={`hidden md:flex flex-col sticky top-0 h-[100dvh] z-30 border-r border-white/[0.08] bg-[#070912]/80 backdrop-blur-2xl transition-[width] duration-200 shrink-0 ${sidebarCollapsed ? 'w-[72px]' : 'w-60'
-          }`}
-      >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/[0.06]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <BrandLogo size={34} />
-            {!sidebarCollapsed && (
-              <div className="truncate">
-                <div className="font-display font-bold text-white tracking-tight leading-none">Pulsay</div>
-                <div className="text-[10px] text-slate-400 mt-0.5">
-                  {user.mode === 'meta' ? 'Meta Live' : 'Demo activo'}
-                </div>
+      {/* Floating Top Command Dock */}
+      <header className="sticky top-3 z-30 mx-auto w-[calc(100%-1.5rem)] max-w-[1440px] glass-dock rounded-2xl px-4 py-2.5 mt-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandLogo size={36} />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-display text-lg font-extrabold text-white tracking-tight leading-none">
+                  PulSay
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-md ig-sunset-gradient text-white font-semibold">
+                  {user.mode === 'meta' ? 'Meta Live' : 'Demo'}
+                </span>
               </div>
-            )}
+              <div className="text-[11px] text-slate-400 truncate hidden sm:block">
+                {activeNavTitle} · {user.name}
+              </div>
+            </div>
           </div>
-          <button
-            onClick={() => setSidebarCollapsed((v) => !v)}
-            aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? 'Expandir navegación' : 'Colapsar navegación'}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] btn-tactile cursor-pointer"
-          >
-            {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-          </button>
+
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Filtrar por cuenta publicitaria"
+              value={selectedAccount}
+              onChange={(e) => setSelectedAccount(e.target.value)}
+              className="bg-white/[0.05] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#1877F2] max-w-[155px] sm:max-w-none"
+            >
+              <option value="all" className="bg-slate-900">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
+              {(data?.adAccounts || []).map((acc) => (
+                <option key={acc.id} value={acc.id} className="bg-slate-900">
+                  {acc.name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={loadData}
+              disabled={loading}
+              aria-label="Actualizar métricas"
+              className="p-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-slate-300 btn-tactile cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+
+            <button
+              onClick={handleExportCsv}
+              title="Exportar CSV"
+              className="hidden sm:inline-flex p-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-slate-300 btn-tactile cursor-pointer"
+              aria-label="Exportar reporte CSV"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={handlePrintPdf}
+              title="Imprimir / Guardar PDF"
+              className="hidden sm:inline-flex p-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-slate-300 btn-tactile cursor-pointer"
+              aria-label="Imprimir o guardar PDF"
+            >
+              <Printer className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => setAssistantOpen((v) => !v)}
+              aria-expanded={assistantOpen}
+              className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 btn-tactile cursor-pointer ${assistantOpen
+                ? 'bg-[#1877F2]/20 text-[#60A5FA] border border-[#1877F2]/40'
+                : 'glass-subtle text-slate-300 hover:text-white'
+                }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">PulSay IA</span>
+            </button>
+
+            <button
+              onClick={onLogout}
+              title="Cambiar usuario"
+              aria-label="Cambiar usuario"
+              className="px-3 py-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-xs text-slate-300 flex items-center gap-1.5 btn-tactile cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Cambiar usuario</span>
+            </button>
+          </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1.5" aria-label="Navegación principal">
-          {navItems.slice(0, 5).map((item) => {
+        {/* Barra de navegación horizontal (Desktop) */}
+        <nav className="hidden md:flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-white/[0.07]" aria-label="Navegación principal">
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                title={sidebarCollapsed ? item.label : undefined}
-                className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-medium flex items-center justify-between btn-tactile cursor-pointer ${isActive
-                    ? item.id === 'studio'
-                      ? 'meta-ig-gradient text-white shadow-lg shadow-[#833AB4]/25'
-                      : 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                className={`px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-2 btn-tactile cursor-pointer ${isActive
+                  ? item.id === 'studio'
+                    ? 'ig-sunset-gradient text-white shadow-lg shadow-[#DD2A7B]/25'
+                    : 'bg-[#1877F2] text-white shadow-lg shadow-[#1877F2]/25'
+                  : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                   }`}
               >
-                <span className="flex items-center gap-3 min-w-0">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                </span>
-                {!sidebarCollapsed && item.badge !== undefined && (
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+                {item.badge !== undefined && (
                   <span
                     className={`text-[10px] font-metric px-1.5 py-0.5 rounded-md ${isActive
-                        ? 'bg-white/20 text-white'
-                        : item.highlight
-                          ? 'bg-[#0866FF]/20 text-[#60A5FA]'
-                          : 'bg-white/[0.06] text-slate-400'
+                      ? 'bg-white/20 text-white'
+                      : item.highlight
+                        ? 'bg-[#DD2A7B]/25 text-[#F472B6]'
+                        : 'bg-white/[0.07] text-slate-400'
                       }`}
                   >
                     {item.badge}
@@ -440,116 +497,11 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             );
           })}
         </nav>
+      </header>
 
-        <div className="p-3 border-t border-white/[0.06] space-y-2">
-          <div className={`flex items-center gap-2.5 p-2 rounded-xl glass-subtle ${sidebarCollapsed ? 'justify-center' : ''}`}>
-            {user.avatar ? (
-              <img src={user.avatar} alt={user.name} className="w-8 h-8 rounded-xl bg-slate-800 shrink-0" />
-            ) : (
-              <div className="w-8 h-8 rounded-xl bg-[#0866FF]/20 flex items-center justify-center text-xs font-bold text-[#60A5FA] shrink-0">
-                {user.name?.slice(0, 2).toUpperCase()}
-              </div>
-            )}
-            {!sidebarCollapsed && (
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-white truncate">{user.name}</div>
-                <div className="text-[10px] text-slate-400 truncate">{user.role}</div>
-              </div>
-            )}
-          </div>
-
-          <button
-            onClick={onLogout}
-            title="Cambiar usuario"
-            className="w-full min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/[0.08] text-xs text-slate-300 flex items-center justify-center gap-2 btn-tactile cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5 shrink-0" />
-            {!sidebarCollapsed && <span>Cambiar usuario</span>}
-          </button>
-        </div>
-      </aside>
-
-      {/* Contenedor derecho: Header + Workspace + Asistente */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-0">
-        {/* Top Command Header */}
-        <header className="sticky top-0 z-20 bg-[#070912]/75 backdrop-blur-2xl border-b border-white/[0.08]">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="md:hidden">
-                <BrandLogo size={32} />
-              </div>
-              <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
-                {activeNavTitle}
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <select
-                aria-label="Filtrar por cuenta publicitaria"
-                value={selectedAccount}
-                onChange={(e) => setSelectedAccount(e.target.value)}
-                className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#0866FF] max-w-[170px] sm:max-w-none"
-              >
-                <option value="all" className="bg-slate-900">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
-                {(data?.adAccounts || []).map((acc) => (
-                  <option key={acc.id} value={acc.id} className="bg-slate-900">
-                    {acc.name}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                onClick={loadData}
-                disabled={loading}
-                aria-label="Actualizar métricas"
-                className="p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-
-              <button
-                onClick={handleExportCsv}
-                title="Exportar CSV"
-                className="hidden sm:inline-flex p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
-                aria-label="Exportar reporte CSV"
-              >
-                <Download className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={handlePrintPdf}
-                title="Imprimir / Guardar PDF"
-                className="hidden sm:inline-flex p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
-                aria-label="Imprimir o guardar PDF"
-              >
-                <Printer className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setAssistantOpen((v) => !v)}
-                aria-expanded={assistantOpen}
-                className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 btn-tactile cursor-pointer ${assistantOpen
-                    ? 'bg-[#0866FF]/20 text-[#60A5FA] border border-[#0866FF]/35'
-                    : 'glass-subtle text-slate-300 hover:text-white'
-                  }`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Asistente</span>
-              </button>
-
-              <button
-                onClick={onLogout}
-                aria-label="Cambiar usuario"
-                className="md:hidden p-2.5 rounded-xl glass-subtle text-slate-300 btn-tactile cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* Main Workspace */}
-        <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+      {/* Main Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
           <div className="flex-1 min-w-0 space-y-6">
             {/* Skeleton Loader inicial */}
             {loading && !data ? (
@@ -567,38 +519,64 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             ) : (
               <>
 
-                {/* KPI Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
-                  <KpiCard
-                    icon={<DollarSign className="w-4 h-4 text-blue-400" />}
-                    label="Gasto Publicitario"
-                    value={`$${kpis.spend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                    sub="Últimos 7 días"
-                  />
-                  <KpiCard
-                    icon={<TrendingUp className="w-4 h-4 text-emerald-400" />}
-                    label="ROAS Global"
-                    value={`${kpis.roas.toFixed(2)}x`}
-                    sub={`Ingresos: $${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
-                  />
-                  <KpiCard
-                    icon={<MousePointerClick className="w-4 h-4 text-violet-400" />}
-                    label="CPA / CTR"
-                    value={`$${kpis.cpa.toFixed(2)}`}
-                    sub={`CTR promedio: ${kpis.ctr.toFixed(2)}%`}
-                  />
-                  <KpiCard
-                    icon={<Users className="w-4 h-4 text-pink-400" />}
-                    label="Seguidores Totales"
-                    value={kpis.followers.toLocaleString('en-US')}
-                    sub={`${data?.pages?.length || 0} páginas conectadas`}
-                  />
-                  <KpiCard
-                    icon={<Globe className="w-4 h-4 text-amber-400" />}
-                    label="Alcance Orgánico"
-                    value={kpis.organicReach.toLocaleString('en-US')}
-                    sub="Últimos 30 días"
-                  />
+                {/* Asymmetric Bento KPI Strip */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  {/* Hero ROAS & Revenue Card */}
+                  <div className="lg:col-span-5 glass-panel rounded-[28px] p-5 relative overflow-hidden flex flex-col justify-between">
+                    <div className="absolute -top-16 -right-16 w-44 h-44 bg-[#DD2A7B]/20 rounded-full blur-3xl pointer-events-none" />
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-slate-300">Rendimiento Global (7 días)</span>
+                      <TrendingUp className="w-4 h-4 text-[#F58529]" />
+                    </div>
+                    <div className="my-3 flex items-baseline gap-3">
+                      <span className="font-metric text-4xl font-bold text-white tracking-tight">
+                        {kpis.roas.toFixed(2)}x
+                      </span>
+                      <span className="text-xs text-emerald-400 font-medium">ROAS consolidado</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/[0.08] text-xs">
+                      <div>
+                        <div className="text-[11px] text-slate-400">Ingresos</div>
+                        <div className="font-metric font-semibold text-white">
+                          ${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-slate-400">Gasto Ads</div>
+                        <div className="font-metric font-semibold text-slate-200">
+                          ${kpis.spend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2x2 Compact Bento Grid */}
+                  <div className="lg:col-span-7 grid grid-cols-2 gap-3.5">
+                    <KpiCard
+                      icon={<MousePointerClick className="w-4 h-4 text-[#1877F2]" />}
+                      label="CPA / CTR"
+                      value={`$${kpis.cpa.toFixed(2)}`}
+                      sub={`CTR promedio: ${kpis.ctr.toFixed(2)}%`}
+                    />
+                    <KpiCard
+                      icon={<Users className="w-4 h-4 text-[#DD2A7B]" />}
+                      label="Seguidores Totales"
+                      value={kpis.followers.toLocaleString('en-US')}
+                      sub={`${data?.pages?.length || 0} marcas conectadas`}
+                    />
+                    <KpiCard
+                      icon={<Globe className="w-4 h-4 text-[#8134AF]" />}
+                      label="Alcance Orgánico"
+                      value={kpis.organicReach.toLocaleString('en-US')}
+                      sub="Últimos 30 días"
+                    />
+                    <KpiCard
+                      icon={<Inbox className="w-4 h-4 text-[#F58529]" />}
+                      label="DMs y Leads Activos"
+                      value={`${unreadCount} / ${(data?.leads || []).length}`}
+                      sub="Sin leer / total CRM"
+                    />
+                  </div>
                 </div>
 
                 {/* TAB 1: OVERVIEW */}

@@ -121,7 +121,7 @@ export default function GeminiCopilot({ user, metaData, geminiConfigured, onExec
             <Activity className="w-4 h-4 text-[#0866FF]" />
           </div>
           <div>
-            <h3 className="font-display text-sm font-semibold text-white">Asistente Pulsay</h3>
+            <h3 className="font-display text-sm font-semibold text-white">Asistente PulSay</h3>
             <p className="text-[11px] text-slate-400">
               {geminiConfigured ? 'Motor IA conectado' : 'Modo análisis inteligente'}
             </p>

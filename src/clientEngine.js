@@ -1287,7 +1287,7 @@ export async function clientAskGemini({ message, history = [], session }) {
     return buildLocalFallback(message, metaContext);
   }
 
-  const systemInstruction = `Eres el asistente estratégico de Pulsay, un estratega senior de Meta Ads y Redes Sociales conectado al dashboard de ${session.user.name}.
+  const systemInstruction = `Eres el asistente estratégico de PulSay, un estratega senior de Meta Ads y Redes Sociales conectado al dashboard de ${session.user.name}.
 Responde siempre en español, de forma clara, directa y accionable.
 Tienes acceso a los datos en tiempo real de todas las cuentas del usuario.
 Si el usuario pide tomar una acción o detectas una optimización clara, usa las funciones (tools) declaradas para proponerla.
