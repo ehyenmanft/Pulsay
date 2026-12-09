@@ -3,11 +3,11 @@ import { Activity, Send, CheckCircle2, XCircle, Loader2, Zap } from 'lucide-reac
 import { api } from '../api';
 
 const QUICK_PROMPTS = [
-  'Analiza todas mis cuentas y dime qué optimizar',
+  'Audita salud, fatiga creativa y leads',
   '¿Qué campaña debo pausar o escalar hoy?',
   'Revisa comentarios pendientes por responder',
   'Revisa mis mensajes sin leer',
-  'Propón una publicación y prepárala para publicar',
+  'Crea una regla de protección CPA',
 ];
 
 export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {

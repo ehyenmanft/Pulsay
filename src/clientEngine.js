@@ -1049,6 +1049,11 @@ function buildLocalFallback(message, metaContext) {
   const worstCmp = [...campaigns].filter((c) => c.status === 'ACTIVE').sort((a, b) => a.roas - b.roas)[0];
   const pendingComment = posts.flatMap((p) => p.comments || []).find((c) => !c.replied);
   const unreadDm = (metaContext.conversations || []).find((c) => c.unread);
+  const newLead = (metaContext.leads || []).find((l) => l.status === 'Nuevo');
+  const fatiguedAd = (metaContext.ads || []).find((a) => a.frequency >= 3.2 && a.ctr < 2.2);
+  const rejectedAd = (metaContext.ads || []).find((a) => a.status === 'DISAPPROVED');
+  const alertHealth = (metaContext.accountHealth || []).find((h) => h.pixelStatus === 'ALERTA' || h.rejectedAds > 0);
+  const topWinnerAd = [...(metaContext.ads || [])].filter((a) => a.status === 'ACTIVE').sort((a, b) => b.conversions - a.conversions)[0];
 
   const proposedActions = [];
   const lines = [
@@ -1119,8 +1124,55 @@ function buildLocalFallback(message, metaContext) {
     });
   }
 
+  if ((q.includes('lead') || q.includes('prospect') || q.includes('crm') || q.includes('salud') || q.includes('audita')) && newLead) {
+    lines.push(`- Lead nuevo sin contactar: **${newLead.name}** (${newLead.campaignName}, tel: ${newLead.phone}).`);
+    proposedActions.push({
+      id: `act_${Date.now()}_5`,
+      type: 'update_lead_status',
+      label: `Marcar a "${newLead.name}" como Contactado`,
+      params: { leadId: newLead.id, leadName: newLead.name, status: 'Contactado' },
+    });
+  }
+
+  if ((q.includes('fatiga') || q.includes('anuncio') || q.includes('creativ') || q.includes('salud') || q.includes('audita')) && (fatiguedAd || rejectedAd || alertHealth)) {
+    if (rejectedAd) {
+      lines.push(`- Anuncio rechazado: **${rejectedAd.name}** — *${rejectedAd.rejectedReason}*`);
+    }
+    if (fatiguedAd) {
+      lines.push(`- Fatiga creativa detectada en **${fatiguedAd.name}** (frecuencia ${fatiguedAd.frequency}x, CTR ${fatiguedAd.ctr}%).`);
+    }
+    if (alertHealth) {
+      lines.push(`- Alerta de Píxel en **${alertHealth.accountName}** (${alertHealth.events24h} eventos en 24h).`);
+    }
+    if (topWinnerAd) {
+      proposedActions.push({
+        id: `act_${Date.now()}_6`,
+        type: 'duplicate_ad',
+        label: `Duplicar anuncio ganador "${topWinnerAd.name}"`,
+        params: { adId: topWinnerAd.id, adName: topWinnerAd.name },
+      });
+    }
+  }
+
+  if (q.includes('regla') || q.includes('automatiz')) {
+    proposedActions.push({
+      id: `act_${Date.now()}_7`,
+      type: 'create_rule',
+      label: 'Crear regla: Pausar si CPA > $35',
+      params: {
+        name: 'Protección CPA > $35',
+        metric: 'cpa',
+        operator: '>',
+        threshold: 35,
+        action: 'PAUSE',
+      },
+    });
+  }
+
   if (proposedActions.length === 0) {
-    lines.push('\nPrueba preguntando: *"¿Qué campaña debo pausar o escalar hoy?"*, *"Revisa comentarios pendientes"* o *"Revisa mis mensajes sin leer"*.');
+    lines.push(
+      '\nPrueba preguntando: *"Audita salud, fatiga creativa y leads"*, *"¿Qué campaña debo pausar o escalar?"*, *"Revisa comentarios o mensajes sin leer"* o *"Crea una regla de protección"*.'
+    );
   }
 
   return { reply: lines.join('\n'), proposedActions };
@@ -1223,6 +1275,60 @@ ${JSON.stringify(metaContext)}`;
             required: ['conversationId', 'participantName', 'replyText'],
           },
         },
+        {
+          name: 'duplicate_ad',
+          description: 'Duplica un anuncio ganador para escalar o reemplazar creatividades con fatiga.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              adId: { type: 'STRING' },
+              adName: { type: 'STRING' },
+            },
+            required: ['adId', 'adName'],
+          },
+        },
+        {
+          name: 'update_lead_status',
+          description: 'Actualiza el estado de un prospecto en el CRM de Meta Lead Ads (Nuevo, Contactado, Cerrado).',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              leadId: { type: 'STRING' },
+              leadName: { type: 'STRING' },
+              status: { type: 'STRING' },
+            },
+            required: ['leadId', 'leadName', 'status'],
+          },
+        },
+        {
+          name: 'create_rule',
+          description: 'Crea una regla automatizada para Meta Ads (PAUSE o SCALE_20).',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              metric: { type: 'STRING', description: 'roas, cpa o ctr' },
+              operator: { type: 'STRING', description: '> o <' },
+              threshold: { type: 'NUMBER' },
+              action: { type: 'STRING', description: 'PAUSE o SCALE_20' },
+            },
+            required: ['name', 'metric', 'operator', 'threshold', 'action'],
+          },
+        },
+        {
+          name: 'schedule_post',
+          description: 'Programa una publicación futura en el calendario editorial de Meta.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              pageId: { type: 'STRING' },
+              platforms: { type: 'ARRAY', items: { type: 'STRING' } },
+              message: { type: 'STRING' },
+              scheduledFor: { type: 'STRING', description: 'YYYY-MM-DDTHH:mm' },
+            },
+            required: ['pageId', 'message', 'scheduledFor'],
+          },
+        },
       ],
     },
   ];
@@ -1270,6 +1376,14 @@ ${JSON.stringify(metaContext)}`;
       label = `Responder a ${fc.args.author}`;
     } else if (fc.name === 'reply_dm') {
       label = `Responder DM a ${fc.args.participantName}`;
+    } else if (fc.name === 'duplicate_ad') {
+      label = `Duplicar anuncio "${fc.args.adName}"`;
+    } else if (fc.name === 'update_lead_status') {
+      label = `Marcar lead "${fc.args.leadName}" como ${fc.args.status}`;
+    } else if (fc.name === 'create_rule') {
+      label = `Crear regla "${fc.args.name}"`;
+    } else if (fc.name === 'schedule_post') {
+      label = `Programar publicación (${fc.args.scheduledFor})`;
     }
     return {
       id: `act_${Date.now()}_${idx}`,
