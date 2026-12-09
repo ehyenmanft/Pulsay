@@ -1,24 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Activity, Send, CheckCircle2, XCircle, Loader2, Zap } from 'lucide-react';
 import { api } from '../api';
+import { buildProactiveBriefing } from '../clientEngine';
 
 const QUICK_PROMPTS = [
+  'Planifica mi semana en todas las cuentas',
   'Audita salud, fatiga creativa y leads',
   '¿Qué campaña debo pausar o escalar hoy?',
   'Revisa comentarios pendientes por responder',
   'Revisa mis mensajes sin leer',
-  'Crea una regla de protección CPA',
 ];
 
-export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
-  const [messages, setMessages] = useState([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      text: '¡Hola! Estoy conectado a tus cuentas de Meta. Pregúntame por tus métricas o pídeme que ejecute optimizaciones (siempre te pediré confirmación antes de aplicar cambios).',
-      proposedActions: [],
-    },
-  ]);
+export default function GeminiCopilot({ user, metaData, geminiConfigured, onExecuteAction }) {
+  const [messages, setMessages] = useState([]);
+  const briefedUserRef = useRef(null);
+
+  useEffect(() => {
+    if (!metaData || !user?.id) return;
+    if (briefedUserRef.current === user.id) return;
+    briefedUserRef.current = user.id;
+
+    const briefing = buildProactiveBriefing(metaData, user);
+    setMessages([
+      {
+        id: `brief_${user.id}_${Date.now()}`,
+        role: 'assistant',
+        text: briefing.reply,
+        proposedActions: (briefing.proposedActions || []).map((a) => ({ ...a, status: 'pending' })),
+      },
+    ]);
+  }, [metaData, user]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [executingId, setExecutingId] = useState(null);

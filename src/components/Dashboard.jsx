@@ -1191,6 +1191,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
           {/* Asistente Pulsay lateral (colapsable) */}
           {assistantOpen && (
             <GeminiCopilot
+              user={user}
+              metaData={data}
               geminiConfigured={configStatus.geminiConfigured}
               onExecuteAction={handleExecuteGeminiAction}
             />

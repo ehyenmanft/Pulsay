@@ -1169,10 +1169,100 @@ function buildLocalFallback(message, metaContext) {
     });
   }
 
+  if (q.includes('plan') || q.includes('semana') || q.includes('estrateg') || q.includes('calendario')) {
+    const pages = metaContext.pages || [];
+    const primaryPage = pages[0];
+    lines.push('**Plan semanal sugerido (Ads + Contenido + Leads):**');
+    if (bestCmp) {
+      lines.push(`- **Ads:** Mantener/escalar **${bestCmp.name}** (ROAS ${bestCmp.roas}x) y revisar creatividades con frecuencia > 3.2x.`);
+    }
+    if (primaryPage) {
+      lines.push(`- **Contenido (${primaryPage.name}):** 3 piezas esta semana (Lunes: Educativo/Objeciones, Miércoles: Prueba social/Caso real, Viernes: Oferta directa).`);
+      proposedActions.push({
+        id: `act_${Date.now()}_plan1`,
+        type: 'schedule_post',
+        label: `Programar post de prueba social en ${primaryPage.name}`,
+        params: {
+          pageId: primaryPage.id,
+          platforms: ['Facebook', 'Instagram', 'Threads'],
+          message: `Resultados reales de nuestra comunidad en ${primaryPage.name}. Escríbenos si quieres conocer cómo funciona.`,
+          scheduledFor: '2026-12-11T11:00',
+        },
+      });
+    }
+    if (newLead || unreadDm) {
+      lines.push('- **Conversión:** Dar seguimiento prioritario a los leads nuevos y DMs sin leer detectados hoy.');
+    }
+  }
+
   if (proposedActions.length === 0) {
     lines.push(
-      '\nPrueba preguntando: *"Audita salud, fatiga creativa y leads"*, *"¿Qué campaña debo pausar o escalar?"*, *"Revisa comentarios o mensajes sin leer"* o *"Crea una regla de protección"*.'
+      '\nPrueba preguntando: *"Planifica mi semana en todas las cuentas"*, *"Audita salud, fatiga creativa y leads"* o *"¿Qué campaña debo pausar o escalar?"*.'
     );
+  }
+
+  return { reply: lines.join('\n'), proposedActions };
+}
+
+export function buildProactiveBriefing(metaContext, user) {
+  const adAccounts = metaContext?.adAccounts || [];
+  const campaigns = metaContext?.campaigns || [];
+  const pages = metaContext?.pages || [];
+  const unreadDms = (metaContext?.conversations || []).filter((c) => c.unread);
+  const newLeads = (metaContext?.leads || []).filter((l) => l.status === 'Nuevo');
+  const rejectedAds = (metaContext?.ads || []).filter((a) => a.status === 'DISAPPROVED');
+  const fatiguedAds = (metaContext?.ads || []).filter((a) => a.frequency >= 3.2 && a.ctr < 2.2);
+  const pendingComments = (metaContext?.posts || []).flatMap((p) => p.comments || []).filter((c) => !c.replied);
+
+  const totalSpend = adAccounts.reduce((s, a) => s + a.spend, 0);
+  const totalRev = adAccounts.reduce((s, a) => s + a.revenue, 0);
+  const avgRoas = totalSpend > 0 ? (totalRev / totalSpend).toFixed(2) : '0.00';
+
+  const lines = [
+    `Hola **${user?.name || 'usuario'}**, ya estoy conectado a toda tu operación en Meta:`,
+    `- **Alcance conectado:** ${adAccounts.length} cuentas publicitarias · ${campaigns.length} campañas · ${pages.length} marcas/páginas (FB, IG, Threads, WA).`,
+    `- **Rendimiento global:** Gasto **$${totalSpend.toFixed(2)}** · Ingresos **$${totalRev.toFixed(2)}** · ROAS **${avgRoas}x**.`,
+  ];
+
+  const alerts = [];
+  if (rejectedAds.length > 0) alerts.push(`${rejectedAds.length} anuncio rechazado`);
+  if (fatiguedAds.length > 0) alerts.push(`${fatiguedAds.length} con fatiga creativa`);
+  if (unreadDms.length > 0) alerts.push(`${unreadDms.length} DMs sin leer`);
+  if (pendingComments.length > 0) alerts.push(`${pendingComments.length} comentarios pendientes`);
+  if (newLeads.length > 0) alerts.push(`${newLeads.length} leads nuevos`);
+
+  if (alerts.length > 0) {
+    lines.push(`- **Prioridades detectadas hoy:** ${alerts.join(' · ')}.`);
+  }
+
+  lines.push('\nPuedo sugerir optimizaciones, planificar tu semana o ejecutar acciones en cualquiera de tus cuentas. ¿Por dónde empezamos?');
+
+  const proposedActions = [];
+  const worstCmp = [...campaigns].filter((c) => c.status === 'ACTIVE').sort((a, b) => a.roas - b.roas)[0];
+  if (worstCmp && worstCmp.roas < 2.2) {
+    proposedActions.push({
+      id: `brief_pause_${Date.now()}`,
+      type: 'toggle_campaign_status',
+      label: `Pausar campaña baja "${worstCmp.name}" (${worstCmp.roas}x)`,
+      params: {
+        campaignId: worstCmp.id,
+        campaignName: worstCmp.name,
+        nextStatus: 'PAUSED',
+        reason: `ROAS actual de ${worstCmp.roas}x por debajo del objetivo.`,
+      },
+    });
+  }
+  if (unreadDms[0]) {
+    proposedActions.push({
+      id: `brief_dm_${Date.now()}`,
+      type: 'reply_dm',
+      label: `Responder DM a ${unreadDms[0].participantName}`,
+      params: {
+        conversationId: unreadDms[0].id,
+        participantName: unreadDms[0].participantName,
+        replyText: `Hola ${unreadDms[0].participantName}, con gusto te atendemos. Aquí tienes la información solicitada.`,
+      },
+    });
   }
 
   return { reply: lines.join('\n'), proposedActions };
