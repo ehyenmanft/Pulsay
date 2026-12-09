@@ -5,6 +5,6 @@
 // 3. (Opcional) Si despliegas el backend proxy con tu GEMINI_API_KEY, coloca su URL en BACKEND_URL.
 
 export const APP_CONFIG = {
-  META_APP_ID: import.meta.env.VITE_META_APP_ID || '',
+  META_APP_ID: import.meta.env.VITE_META_APP_ID || '1620753846754399',
   BACKEND_URL: import.meta.env.VITE_BACKEND_URL || '',
 };
