@@ -31,6 +31,10 @@ import {
   CartesianGrid,
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from 'recharts';
 import { api } from '../api';
 import GeminiCopilot from './GeminiCopilot';
@@ -261,8 +265,37 @@ export default function Dashboard({ user, configStatus, onLogout }) {
     }
   };
 
+  const META_IG_COLORS = ['#0866FF', '#E1306C', '#833AB4', '#F77737', '#10B981'];
+
+  const spendPieData = useMemo(
+    () =>
+      filteredAccounts
+        .filter((a) => a.spend > 0)
+        .map((a) => ({ name: a.name, value: Number(a.spend.toFixed(2)) })),
+    [filteredAccounts]
+  );
+
+  const revenuePieData = useMemo(
+    () =>
+      filteredCampaigns
+        .filter((c) => c.revenue > 0)
+        .map((c) => ({ name: c.name, value: Number(c.revenue.toFixed(2)) })),
+    [filteredCampaigns]
+  );
+
+  const communityPieData = useMemo(
+    () =>
+      (data?.pages || [])
+        .filter((p) => p.followers > 0)
+        .map((p) => ({ name: p.name, value: p.followers })),
+    [data]
+  );
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-[#070912] text-slate-100 relative overflow-x-hidden">
+      <div className="fixed -top-40 -left-40 w-[520px] h-[520px] bg-[#0866FF]/15 rounded-full blur-[140px] pointer-events-none" />
+      <div className="fixed top-1/3 -right-40 w-[460px] h-[460px] bg-[#E1306C]/12 rounded-full blur-[140px] pointer-events-none" />
+      <div className="fixed -bottom-40 left-1/3 w-[420px] h-[420px] bg-[#833AB4]/12 rounded-full blur-[140px] pointer-events-none" />
       {/* Toast */}
       {toast && (
         <div
@@ -277,7 +310,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
       )}
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
+      <header className="sticky top-0 z-30 bg-[#070912]/70 backdrop-blur-2xl border-b border-white/[0.08]">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <BrandLogo size={36} />
@@ -340,12 +373,12 @@ export default function Dashboard({ user, configStatus, onLogout }) {
         {/* Columna principal */}
         <div className="flex-1 min-w-0 space-y-6">
           {/* Tabs */}
-          <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3.5">
             <button
               onClick={() => setActiveTab('overview')}
               className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'overview'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
+                : 'glass-subtle text-slate-300 hover:text-white'
                 }`}
             >
               <BarChart3 className="w-4 h-4" /> Resumen & Métricas
@@ -353,8 +386,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               onClick={() => setActiveTab('campaigns')}
               className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'campaigns'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
+                : 'glass-subtle text-slate-300 hover:text-white'
                 }`}
             >
               <Layers className="w-4 h-4" /> Campañas Ads ({filteredCampaigns.length})
@@ -362,8 +395,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               onClick={() => setActiveTab('organic')}
               className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'organic'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
+                : 'glass-subtle text-slate-300 hover:text-white'
                 }`}
             >
               <Globe className="w-4 h-4" /> Publicaciones ({data?.posts?.length || 0})
@@ -371,8 +404,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               onClick={() => setActiveTab('inbox')}
               className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'inbox'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[#0866FF] text-white shadow-lg shadow-[#0866FF]/25'
+                : 'glass-subtle text-slate-300 hover:text-white'
                 }`}
             >
               <Inbox className="w-4 h-4" /> Mensajes ({(data?.conversations || []).filter((c) => c.unread).length} nuevos)
@@ -380,8 +413,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               onClick={() => setActiveTab('studio')}
               className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'studio'
-                ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
-                : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
+                ? 'meta-ig-gradient text-white shadow-lg shadow-[#833AB4]/25'
+                : 'glass-subtle text-slate-300 hover:text-white'
                 }`}
             >
               <Wand2 className="w-4 h-4" /> Estudio Creativo IA
@@ -426,8 +459,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
-                  <h3 className="text-sm font-semibold text-white mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
+                <div className="glass-panel rounded-3xl p-5">
+                  <h3 className="font-display text-sm font-semibold text-white mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={data?.timeseries || []}>
@@ -459,8 +492,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
-                  <h3 className="text-sm font-semibold text-white mb-4">ROAS por Cuenta Publicitaria</h3>
+                <div className="glass-panel rounded-3xl p-5">
+                  <h3 className="font-display text-sm font-semibold text-white mb-4">ROAS por Cuenta Publicitaria</h3>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={filteredAccounts}>
@@ -475,15 +508,39 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                             fontSize: '12px',
                           }}
                         />
-                        <Bar dataKey="roas" name="ROAS (x)" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+                        <Bar dataKey="roas" name="ROAS (x)" fill="#0866FF" radius={[8, 8, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
               </div>
 
+              {/* Gráficas de Torta (Donut Charts) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <DonutCard
+                  title="Distribución de Gasto"
+                  subtitle="Por cuenta publicitaria ($)"
+                  data={spendPieData}
+                  colors={META_IG_COLORS}
+                  prefix="$"
+                />
+                <DonutCard
+                  title="Ingresos por Campaña"
+                  subtitle="Contribución total ($)"
+                  data={revenuePieData}
+                  colors={META_IG_COLORS}
+                  prefix="$"
+                />
+                <DonutCard
+                  title="Comunidad por Marca"
+                  subtitle="Seguidores conectados"
+                  data={communityPieData}
+                  colors={META_IG_COLORS}
+                />
+              </div>
+
               {/* Matriz Cruzada Multi-Cuenta */}
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
+              <div className="glass-panel rounded-3xl overflow-hidden">
                 <div className="p-4 border-b border-slate-800 flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-white">
                     Análisis Cruzado de Cuentas (Ads + Orgánico + Mensajería)
@@ -538,7 +595,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
           {/* TAB 2: CAMPAÑAS ADS */}
           {activeTab === 'campaigns' && (
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="glass-panel rounded-3xl overflow-hidden">
               <div className="p-4 border-b border-slate-800 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">Gestión de Campañas en Tiempo Real</h3>
                 <span className="text-xs text-slate-400">Pausa, activa o ajusta presupuestos directamente</span>
@@ -638,7 +695,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               {/* Publicar nuevo post multi-canal */}
               <form
                 onSubmit={handlePublishPost}
-                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4"
+                className="glass-panel rounded-3xl p-5 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -721,7 +778,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               {/* Lista de publicaciones y comentarios */}
               <div className="space-y-4">
                 {(data?.posts || []).map((post) => (
-                  <div key={post.id} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+                  <div key={post.id} className="glass-panel rounded-3xl p-5 space-y-3">
                     <div className="flex items-center justify-between text-xs gap-2">
                       <span className="font-semibold text-white">
                         {post.pageName} · <span className="text-blue-400">{post.platform}</span>
@@ -823,7 +880,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
           {/* TAB 4: MENSAJES / INBOX (MESSENGER & IG DM) */}
           {activeTab === 'inbox' && (
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
+            <div className="glass-panel rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
               {/* Lista de conversaciones */}
               <div className="border-b md:border-b-0 md:border-r border-slate-800 divide-y divide-slate-800/70">
                 <div className="p-3.5 text-xs font-semibold text-slate-300 bg-slate-950/40">
@@ -955,13 +1012,67 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
 function KpiCard({ icon, label, value, sub }) {
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+    <div className="glass-panel rounded-2xl p-4 space-y-1.5">
       <div className="flex items-center justify-between">
         <span className="text-[11px] text-slate-400 font-medium">{label}</span>
         {icon}
       </div>
-      <div className="text-xl font-bold text-white tracking-tight">{value}</div>
-      <div className="text-[11px] text-slate-500">{sub}</div>
+      <div className="font-display text-xl font-bold text-white tracking-tight tabular-nums">{value}</div>
+      <div className="text-[11px] text-slate-400">{sub}</div>
+    </div>
+  );
+}
+
+function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
+  return (
+    <div className="glass-panel rounded-3xl p-5 flex flex-col">
+      <div className="mb-2">
+        <h3 className="font-display text-sm font-semibold text-white">{title}</h3>
+        <p className="text-[11px] text-slate-400">{subtitle}</p>
+      </div>
+      <div className="h-56 w-full">
+        {data.length === 0 ? (
+          <div className="h-full flex items-center justify-center text-xs text-slate-500">
+            Sin datos disponibles
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={data}
+                cx="50%"
+                cy="45%"
+                innerRadius={46}
+                outerRadius={72}
+                paddingAngle={4}
+                dataKey="value"
+                stroke="rgba(255,255,255,0.06)"
+              >
+                {data.map((_, idx) => (
+                  <Cell key={idx} fill={colors[idx % colors.length]} />
+                ))}
+              </Pie>
+              <Tooltip
+                formatter={(val) => `${prefix}${Number(val).toLocaleString('en-US')}`}
+                contentStyle={{
+                  backgroundColor: 'rgba(11, 15, 26, 0.92)',
+                  borderColor: 'rgba(255, 255, 255, 0.12)',
+                  borderRadius: '14px',
+                  fontSize: '12px',
+                  color: '#fff',
+                }}
+              />
+              <Legend
+                verticalAlign="bottom"
+                height={32}
+                iconType="circle"
+                iconSize={8}
+                wrapperStyle={{ fontSize: '11px', color: '#cbd5e1' }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        )}
+      </div>
     </div>
   );
 }

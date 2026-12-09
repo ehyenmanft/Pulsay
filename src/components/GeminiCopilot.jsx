@@ -102,22 +102,22 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
   };
 
   return (
-    <aside className="w-full lg:w-96 bg-slate-900/90 border border-slate-800 rounded-2xl flex flex-col h-[680px] lg:h-[calc(100vh-7rem)] sticky top-20">
+    <aside className="w-full lg:w-96 glass-panel rounded-3xl flex flex-col h-[680px] lg:h-[calc(100vh-7rem)] sticky top-20 overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div className="p-4 border-b border-white/[0.08] flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center">
-            <Activity className="w-4 h-4 text-blue-400" />
+          <div className="w-8 h-8 rounded-xl bg-[#0866FF]/15 border border-[#0866FF]/30 flex items-center justify-center">
+            <Activity className="w-4 h-4 text-[#0866FF]" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Asistente Pulsay</h3>
+            <h3 className="font-display text-sm font-semibold text-white">Asistente Pulsay</h3>
             <p className="text-[11px] text-slate-400">
               {geminiConfigured ? 'Motor IA conectado' : 'Modo análisis inteligente'}
             </p>
           </div>
         </div>
         <span
-          className={`w-2 h-2 rounded-full ${geminiConfigured ? 'bg-emerald-400' : 'bg-blue-400'}`}
+          className={`w-2 h-2 rounded-full ${geminiConfigured ? 'bg-emerald-400' : 'bg-[#0866FF]'}`}
           title={geminiConfigured ? 'Motor IA activo' : 'Modo local activo'}
         />
       </div>
@@ -128,8 +128,8 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
           <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
             <div
               className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${msg.role === 'user'
-                ? 'bg-blue-600 text-white rounded-br-sm'
-                : 'bg-slate-800 text-slate-200 border border-slate-700/70 rounded-bl-sm'
+                ? 'bg-[#0866FF] text-white rounded-br-sm shadow-md shadow-[#0866FF]/20'
+                : 'glass-subtle text-slate-200 rounded-bl-sm'
                 }`}
             >
               {msg.text}
@@ -230,12 +230,12 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Pregunta o pide una acción al asistente..."
-          className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
+          className="flex-1 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#0866FF]"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="p-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white transition disabled:opacity-40 cursor-pointer"
+          className="p-2 rounded-xl bg-[#0866FF] hover:bg-[#0758DE] text-white transition disabled:opacity-40 cursor-pointer"
         >
           <Send className="w-4 h-4" />
         </button>

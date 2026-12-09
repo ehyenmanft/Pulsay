@@ -48,21 +48,21 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
       {/* Formulario de generación */}
       <form
         onSubmit={handleGenerate}
-        className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4"
+        className="glass-panel rounded-3xl p-5 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center">
-              <Wand2 className="w-4 h-4 text-blue-400" />
+            <div className="w-8 h-8 rounded-xl bg-[#E1306C]/15 border border-[#E1306C]/30 flex items-center justify-center">
+              <Wand2 className="w-4 h-4 text-[#E1306C]" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-white">Estudio Creativo IA</h3>
+              <h3 className="font-display text-sm font-semibold text-white">Estudio Creativo IA</h3>
               <p className="text-[11px] text-slate-400">
                 Analiza tus campañas, posts top y preguntas de clientes para generar contenido que convierte.
               </p>
             </div>
           </div>
-          <span className="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          <span className="text-[11px] px-2.5 py-1 rounded-full glass-subtle text-slate-300">
             {geminiConfigured ? 'IA Activa' : 'Modo Inteligente Local'}
           </span>
         </div>
@@ -140,7 +140,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl meta-ig-gradient hover:opacity-95 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-lg shadow-[#833AB4]/20"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <PenLine className="w-4 h-4" />}
             Generar 3 propuestas
@@ -156,7 +156,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
           {proposals.map((item, idx) => (
             <div
               key={item.id}
-              className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3.5 hover:border-violet-500/40 transition"
+              className="glass-panel rounded-3xl p-5 space-y-3.5 hover:border-white/20 transition"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
