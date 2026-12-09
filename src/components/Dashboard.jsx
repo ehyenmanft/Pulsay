@@ -373,11 +373,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       {/* Toast Pop Art */}
       {toast && (
         <div
-          className={`fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] flex items-center gap-2 text-xs font-bold ${
-            toast.type === 'error'
+          className={`fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] flex items-center gap-2 text-xs font-bold ${toast.type === 'error'
               ? 'bg-[#FF2A85] text-white'
               : 'bg-[#FFE600] text-[#0B0B0F]'
-          }`}
+            }`}
         >
           {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
           {toast.message}
@@ -409,11 +408,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                     ? { backgroundColor: item.accent, color: item.accentText }
                     : undefined
                 }
-                className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between btn-tactile cursor-pointer ${
-                  isActive
+                className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between btn-tactile cursor-pointer ${isActive
                     ? 'border-2 border-[#0B0B0F] shadow-[3px_3px_0px_#0B0B0F]'
                     : 'border-2 border-transparent text-slate-700 hover:text-[#0B0B0F] hover:bg-[#FFF8D6] hover:border-[#0B0B0F]'
-                }`}
+                  }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon className="w-4 h-4 shrink-0" />
@@ -421,13 +419,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 </span>
                 {item.badge !== undefined && (
                   <span
-                    className={`text-[10px] font-metric font-bold px-1.5 py-0.5 rounded border border-[#0B0B0F] ${
-                      isActive
+                    className={`text-[10px] font-metric font-bold px-1.5 py-0.5 rounded border border-[#0B0B0F] ${isActive
                         ? 'bg-white text-[#0B0B0F]'
                         : item.highlight
                           ? 'bg-[#FF2A85] text-white'
                           : 'bg-slate-100 text-slate-800'
-                    }`}
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -530,11 +527,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <button
               onClick={() => setAssistantOpen((v) => !v)}
               aria-expanded={assistantOpen}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center gap-1.5 btn-tactile cursor-pointer ${
-                assistantOpen
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center gap-1.5 btn-tactile cursor-pointer ${assistantOpen
                   ? 'bg-[#FF2A85] text-white'
                   : 'bg-[#FFE600] text-[#0B0B0F] hover:bg-[#FFEA2B]'
-              }`}
+                }`}
             >
               <Activity className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Asistente</span>
@@ -887,6 +883,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       data={data}
                       kpis={kpis}
                       campaigns={filteredCampaigns}
+                      artStyle={artStyle}
                       onNavigateTab={(tab) => setActiveTab(tab)}
                       onOpenAssistant={() => setAssistantOpen(true)}
                     />
@@ -1250,11 +1247,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               key={tab.id}
                               type="button"
                               onClick={() => setNetworkFilter(tab.id)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-medium btn-tactile cursor-pointer ${
-                                networkFilter === tab.id
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium btn-tactile cursor-pointer ${networkFilter === tab.id
                                   ? 'bg-[#0866FF] text-white'
                                   : 'glass-subtle text-slate-600 hover:text-slate-900'
-                              }`}
+                                }`}
                             >
                               {tab.label}
                             </button>
@@ -1284,135 +1280,135 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       {(data?.posts || [])
                         .filter((p) => networkFilter === 'all' || p.platform.toLowerCase().includes(networkFilter.toLowerCase()))
                         .map((post) => (
-                        <div key={post.id} className="glass-panel rounded-xl p-5 space-y-3">
-                          <div className="flex items-center justify-between text-xs gap-2">
-                            <span className="font-semibold text-slate-900">
-                              {post.pageName} · <span className="text-[#0866FF]">{post.platform}</span>
-                            </span>
-                            <div className="flex items-center gap-3">
-                              <span className="text-slate-500 font-metric">
-                                {post.likes} likes · {post.commentsCount} com · {post.reach.toLocaleString('en-US')} alc
+                          <div key={post.id} className="glass-panel rounded-xl p-5 space-y-3">
+                            <div className="flex items-center justify-between text-xs gap-2">
+                              <span className="font-semibold text-slate-900">
+                                {post.pageName} · <span className="text-[#0866FF]">{post.platform}</span>
                               </span>
-                              {post.permalink && (
-                                <a
-                                  href={post.permalink}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-[11px] font-bold text-[#0866FF] hover:underline"
-                                >
-                                  Ver original
-                                </a>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewPostText(post.message || '');
-                                  setNewPostImageUrl(post.imageUrl || '');
-                                  selectAllTargets();
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  showToast(`Publicación de ${post.platform} lista para cruzar/republicar en tus canales.`);
-                                }}
-                                className="px-2.5 py-1 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFEA2B] text-[#0B0B0F] text-[11px] font-extrabold inline-flex items-center gap-1 btn-tactile cursor-pointer"
-                                title="Cruzar o republicar en otras redes"
-                              >
-                                <Repeat2 className="w-3.5 h-3.5" /> Cruzar / Republicar
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setEditingPostId(post.id);
-                                  setEditPostText(post.message);
-                                }}
-                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
-                                title="Editar publicación"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleDeletePost(post.id)}
-                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-900/60 text-rose-300 cursor-pointer"
-                                title="Eliminar publicación"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          {editingPostId === post.id ? (
-                            <div className="space-y-2">
-                              <textarea
-                                rows={2}
-                                value={editPostText}
-                                onChange={(e) => setEditPostText(e.target.value)}
-                                className="w-full bg-white border border-blue-500 rounded-xl p-2.5 text-xs text-slate-900"
-                              />
-                              <div className="flex justify-end gap-2">
+                              <div className="flex items-center gap-3">
+                                <span className="text-slate-500 font-metric">
+                                  {post.likes} likes · {post.commentsCount} com · {post.reach.toLocaleString('en-US')} alc
+                                </span>
+                                {post.permalink && (
+                                  <a
+                                    href={post.permalink}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[11px] font-bold text-[#0866FF] hover:underline"
+                                  >
+                                    Ver original
+                                  </a>
+                                )}
                                 <button
-                                  onClick={() => setEditingPostId(null)}
-                                  className="px-3 py-1 rounded-lg bg-slate-100 text-xs text-slate-600 cursor-pointer"
+                                  type="button"
+                                  onClick={() => {
+                                    setNewPostText(post.message || '');
+                                    setNewPostImageUrl(post.imageUrl || '');
+                                    selectAllTargets();
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    showToast(`Publicación de ${post.platform} lista para cruzar/republicar en tus canales.`);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFEA2B] text-[#0B0B0F] text-[11px] font-extrabold inline-flex items-center gap-1 btn-tactile cursor-pointer"
+                                  title="Cruzar o republicar en otras redes"
                                 >
-                                  Cancelar
+                                  <Repeat2 className="w-3.5 h-3.5" /> Cruzar / Republicar
                                 </button>
                                 <button
-                                  onClick={() => handleSaveEditPost(post.id)}
-                                  className="px-3 py-1 rounded-lg bg-blue-600 text-xs text-white cursor-pointer"
+                                  onClick={() => {
+                                    setEditingPostId(post.id);
+                                    setEditPostText(post.message);
+                                  }}
+                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+                                  title="Editar publicación"
                                 >
-                                  Guardar cambios
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeletePost(post.id)}
+                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-900/60 text-rose-300 cursor-pointer"
+                                  title="Eliminar publicación"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
-                          ) : (
-                            <div className="space-y-2.5">
-                              {post.imageUrl && (
-                                <img
-                                  src={post.imageUrl}
-                                  alt="Vista previa de publicación"
-                                  className="max-h-64 rounded-lg border border-slate-200 object-cover"
+
+                            {editingPostId === post.id ? (
+                              <div className="space-y-2">
+                                <textarea
+                                  rows={2}
+                                  value={editPostText}
+                                  onChange={(e) => setEditPostText(e.target.value)}
+                                  className="w-full bg-white border border-blue-500 rounded-xl p-2.5 text-xs text-slate-900"
                                 />
-                              )}
-                              <p className="text-sm text-slate-800">{post.message}</p>
-                            </div>
-                          )}
-
-                          {post.comments?.length > 0 && (
-                            <div className="pt-3 border-t border-slate-200 space-y-2.5">
-                              <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
-                                <MessageSquare className="w-3.5 h-3.5" /> Comentarios
-                              </div>
-                              {post.comments.map((c) => (
-                                <div key={c.id} className="bg-white/75 rounded-xl p-3 text-xs space-y-2">
-                                  <div>
-                                    <span className="font-semibold text-slate-800">{c.author}: </span>
-                                    <span className="text-slate-600">{c.text}</span>
-                                  </div>
-                                  {c.replied ? (
-                                    <div className="text-emerald-400 text-[11px]">
-                                      ↳ Respondido: "{c.replyText}"
-                                    </div>
-                                  ) : (
-                                    <div className="flex items-center gap-2">
-                                      <input
-                                        type="text"
-                                        value={replyDrafts[c.id] || ''}
-                                        onChange={(e) =>
-                                          setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
-                                        }
-                                        placeholder="Escribe una respuesta..."
-                                        className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
-                                      />
-                                      <button
-                                        onClick={() => handleReplyComment(c.id)}
-                                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer"
-                                      >
-                                        Responder
-                                      </button>
-                                    </div>
-                                  )}
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    onClick={() => setEditingPostId(null)}
+                                    className="px-3 py-1 rounded-lg bg-slate-100 text-xs text-slate-600 cursor-pointer"
+                                  >
+                                    Cancelar
+                                  </button>
+                                  <button
+                                    onClick={() => handleSaveEditPost(post.id)}
+                                    className="px-3 py-1 rounded-lg bg-blue-600 text-xs text-white cursor-pointer"
+                                  >
+                                    Guardar cambios
+                                  </button>
                                 </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                              </div>
+                            ) : (
+                              <div className="space-y-2.5">
+                                {post.imageUrl && (
+                                  <img
+                                    src={post.imageUrl}
+                                    alt="Vista previa de publicación"
+                                    className="max-h-64 rounded-lg border border-slate-200 object-cover"
+                                  />
+                                )}
+                                <p className="text-sm text-slate-800">{post.message}</p>
+                              </div>
+                            )}
+
+                            {post.comments?.length > 0 && (
+                              <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                                <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                                  <MessageSquare className="w-3.5 h-3.5" /> Comentarios
+                                </div>
+                                {post.comments.map((c) => (
+                                  <div key={c.id} className="bg-white/75 rounded-xl p-3 text-xs space-y-2">
+                                    <div>
+                                      <span className="font-semibold text-slate-800">{c.author}: </span>
+                                      <span className="text-slate-600">{c.text}</span>
+                                    </div>
+                                    {c.replied ? (
+                                      <div className="text-emerald-400 text-[11px]">
+                                        ↳ Respondido: "{c.replyText}"
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center gap-2">
+                                        <input
+                                          type="text"
+                                          value={replyDrafts[c.id] || ''}
+                                          onChange={(e) =>
+                                            setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
+                                          }
+                                          placeholder="Escribe una respuesta..."
+                                          className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                        />
+                                        <button
+                                          onClick={() => handleReplyComment(c.id)}
+                                          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer"
+                                        >
+                                          Responder
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
                     </div>
                   </div>
                 )}
@@ -1604,9 +1600,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               style={isActive ? { backgroundColor: item.accent, color: item.accentText } : undefined}
-              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold btn-tactile cursor-pointer ${
-                isActive ? 'border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]' : 'text-slate-600'
-              }`}
+              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold btn-tactile cursor-pointer ${isActive ? 'border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]' : 'text-slate-600'
+                }`}
             >
               <Icon className="w-4 h-4" />
               <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>

@@ -10,11 +10,126 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
+import { ART_STYLES } from '../artStyles';
+
+function ArtStyleIllustration({ artStyle = 'warhol', slideId, realImage, metricValue, metricLabel, Icon }) {
+  const styleObj = ART_STYLES.find((s) => s.id === artStyle) || ART_STYLES.find((s) => s.id === 'warhol');
+
+  // Motivo SVG adaptado a la corriente artística activa
+  const renderMotif = () => {
+    if (['soto', 'manaure', 'gramcko', 'lempicka'].includes(artStyle)) {
+      // Arte cinético / Geometría moderna / Art déco: líneas ópticas y planos
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="var(--art-subtle)" />
+          {[0, 14, 28, 42, 56, 70, 84, 98, 112].map((y) => (
+            <line key={y} x1="0" y1={y} x2="240" y2={y} stroke="var(--art-border)" strokeWidth="1.5" strokeOpacity="0.22" />
+          ))}
+          <circle cx="176" cy="60" r="40" fill="var(--art-a1)" stroke="var(--art-border)" strokeWidth="2.5" />
+          <rect x="24" y="24" width="64" height="64" fill="var(--art-a2)" stroke="var(--art-border)" strokeWidth="2.5" />
+          <polygon points="118,18 156,98 80,98" fill="var(--art-a3)" stroke="var(--art-border)" strokeWidth="2.5" />
+        </svg>
+      );
+    }
+
+    if (['picasso', 'kandinsky'].includes(artStyle)) {
+      // Cubismo / Abstracción geométrica
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="var(--art-subtle)" />
+          <polygon points="0,0 135,0 90,120 0,120" fill="var(--art-a3)" opacity="0.85" />
+          <polygon points="115,0 240,0 240,120 155,120" fill="var(--art-a1)" opacity="0.85" />
+          <circle cx="120" cy="60" r="34" fill="var(--art-a2)" stroke="var(--art-border)" strokeWidth="2.5" />
+          <line x1="20" y1="100" x2="220" y2="20" stroke="var(--art-border)" strokeWidth="3" />
+          <circle cx="48" cy="34" r="10" fill="var(--art-a4)" stroke="var(--art-border)" strokeWidth="2" />
+        </svg>
+      );
+    }
+
+    if (['matisse', 'derain', 'kahlo', 'dali', 'miro', 'vigas'].includes(artStyle)) {
+      // Fauvismo / Surrealismo / Formas orgánicas
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="var(--art-subtle)" />
+          <path d="M0,90 Q65,25 130,75 T240,55 L240,120 L0,120 Z" fill="var(--art-a3)" stroke="var(--art-border)" strokeWidth="2" />
+          <path d="M22,22 C55,5 85,48 52,74 C22,94 8,44 22,22 Z" fill="var(--art-a2)" stroke="var(--art-border)" strokeWidth="2.5" />
+          <circle cx="184" cy="38" r="24" fill="var(--art-a1)" stroke="var(--art-border)" strokeWidth="2.5" />
+          <circle cx="132" cy="40" r="8" fill="var(--art-a4)" stroke="var(--art-border)" strokeWidth="2" />
+        </svg>
+      );
+    }
+
+    if (['pollock', 'basquiat', 'rothko', 'hopper', 'reveron'].includes(artStyle)) {
+      // Expresionismo / Action Painting / Color Field / Atmósfera
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="var(--art-subtle)" />
+          <rect x="16" y="14" width="208" height="42" rx="6" fill="var(--art-a2)" stroke="var(--art-border)" strokeWidth="2" />
+          <rect x="28" y="64" width="184" height="42" rx="6" fill="var(--art-a1)" stroke="var(--art-border)" strokeWidth="2" />
+          <path d="M18,95 C60,15 110,105 160,22 C185,68 208,35 226,88" fill="none" stroke="var(--art-a3)" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="62" cy="35" r="7" fill="var(--art-a4)" stroke="var(--art-border)" strokeWidth="1.8" />
+          <circle cx="195" cy="84" r="9" fill="var(--art-a3)" stroke="var(--art-border)" strokeWidth="1.8" />
+        </svg>
+      );
+    }
+
+    // Pop Art por defecto (Warhol / Haring): retícula serigráfica y puntos Ben-Day
+    return (
+      <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+        <rect x="0" y="0" width="120" height="60" fill="var(--art-a1)" />
+        <rect x="120" y="0" width="120" height="60" fill="var(--art-a2)" />
+        <rect x="0" y="60" width="120" height="60" fill="var(--art-a3)" />
+        <rect x="120" y="60" width="120" height="60" fill="var(--art-a4)" />
+        <line x1="120" y1="0" x2="120" y2="120" stroke="var(--art-border)" strokeWidth="2.5" />
+        <line x1="0" y1="60" x2="240" y2="60" stroke="var(--art-border)" strokeWidth="2.5" />
+        <circle cx="60" cy="30" r="16" fill="var(--art-card)" stroke="var(--art-border)" strokeWidth="2" />
+        <circle cx="180" cy="90" r="16" fill="var(--art-card)" stroke="var(--art-border)" strokeWidth="2" />
+      </svg>
+    );
+  };
+
+  return (
+    <div className="relative h-28 rounded-xl overflow-hidden border-2 border-[#0B0B0F] shadow-[2.5px_2.5px_0px_#0B0B0F]">
+      {renderMotif()}
+
+      {/* Superposición con imagen real de la cuenta si existe + métrica */}
+      <div className="absolute inset-0 p-3 flex items-center justify-between gap-3 bg-gradient-to-r from-black/35 via-transparent to-black/30">
+        <div className="flex items-center gap-2.5">
+          {realImage ? (
+            <img
+              src={realImage}
+              alt="Vista de cuenta"
+              className="w-12 h-12 rounded-xl border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] object-cover bg-white shrink-0"
+            />
+          ) : (
+            <span
+              className="w-11 h-11 rounded-xl border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--art-card)', color: 'var(--art-ink)' }}
+            >
+              <Icon className="w-5 h-5" />
+            </span>
+          )}
+          <span className="px-2 py-0.5 rounded-md bg-white/95 border-2 border-[#0B0B0F] text-[10px] font-extrabold text-[#0B0B0F]">
+            Estilo {styleObj.surname}
+          </span>
+        </div>
+
+        <div className="px-3 py-1.5 rounded-xl bg-white/95 border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-right">
+          <div className="font-metric text-sm sm:text-base font-extrabold text-[#0B0B0F] leading-none">
+            {metricValue}
+          </div>
+          <div className="text-[10px] font-bold text-slate-600 mt-0.5">{metricLabel}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ExecutivePresentation({
   data,
   kpis,
   campaigns = [],
+  artStyle = 'warhol',
   onNavigateTab,
   onOpenAssistant,
 }) {
@@ -40,6 +155,9 @@ export default function ExecutivePresentation({
     );
     const topPost = sortedPosts[0];
 
+    const avatarImg = data?.userProfile?.avatar || igProfiles[0]?.avatar || pages[0]?.avatar || '';
+    const organicImg = topPost?.imageUrl || igProfiles[0]?.avatar || pages[0]?.avatar || '';
+
     // 1. Diagnóstico General
     let generalSummary = '';
     let generalWhy = '';
@@ -47,7 +165,7 @@ export default function ExecutivePresentation({
       generalSummary =
         'Tu cuenta de Meta está conectada, pero todavía no registra activos con datos ni inversión publicitaria en los últimos 30 días.';
       generalWhy =
-        '¿Por qué ocurre esto? Meta aún no devolvió Páginas de Facebook con Control Total ni cuentas publicitarias con gasto activo en este periodo. En cuanto vincules una Página/Instagram con Control Total o actives campañas, esta presentación calculará tus tendencias automáticamente.';
+        '¿Por qué ocurre esto? Meta aún no devolvió Páginas de Facebook con Control Total ni cuentas publicitarias con gasto activo en este periodo. En cuanto vincules una Página/Instagram con Control Total o actives campañas, este informe calculará tus tendencias automáticamente.';
     } else if (kpis.roas >= 3) {
       generalSummary = `Tu operación genera un retorno sólido de ${kpis.roas.toFixed(2)}x ROAS ($${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })} ingresados frente a $${kpis.spend.toLocaleString('en-US', { maximumFractionDigits: 2 })} invertidos) con ${kpis.followers.toLocaleString('en-US')} seguidores totales.`;
       generalWhy = `¿Por qué funciona? Mantienes un CTR promedio de ${kpis.ctr.toFixed(2)}% y un CPA de $${kpis.cpa.toFixed(2)}, lo que indica buena sintonía entre tus anuncios y la audiencia alcanzada en tus ${adAccounts.length} cuentas publicitarias.`;
@@ -111,10 +229,13 @@ export default function ExecutivePresentation({
       {
         id: 'general',
         shortLabel: 'Diagnóstico',
-        badge: 'Diapositiva 1 · Visión Global',
-        accent: '#FFE600',
-        accentText: '#0B0B0F',
+        badge: '01 · Visión Global',
+        accent: 'var(--art-a1)',
+        accentText: 'var(--art-a1-fg)',
         icon: TrendingUp,
+        realImage: avatarImg,
+        metricValue: `${kpis.roas.toFixed(2)}x`,
+        metricLabel: 'ROAS Global',
         title: 'Diagnóstico General del Negocio',
         summary: generalSummary,
         why: generalWhy,
@@ -124,10 +245,13 @@ export default function ExecutivePresentation({
       {
         id: 'ads',
         shortLabel: 'Ads & ROAS',
-        badge: 'Diapositiva 2 · Publicidad Pagada',
-        accent: '#FF2A85',
-        accentText: '#FFFFFF',
+        badge: '02 · Publicidad Pagada',
+        accent: 'var(--art-a2)',
+        accentText: 'var(--art-a2-fg)',
         icon: Layers,
+        realImage: '',
+        metricValue: `${campaigns.length}`,
+        metricLabel: 'Campañas',
         title: 'Por qué tu ROAS y CPA están así',
         summary: adsSummary,
         why: adsWhy,
@@ -137,10 +261,13 @@ export default function ExecutivePresentation({
       {
         id: 'organic',
         shortLabel: 'Orgánico',
-        badge: 'Diapositiva 3 · Contenido Orgánico',
-        accent: '#00D4FF',
-        accentText: '#0B0B0F',
+        badge: '03 · Contenido Orgánico',
+        accent: 'var(--art-a3)',
+        accentText: 'var(--art-a3-fg)',
         icon: Globe,
+        realImage: organicImg,
+        metricValue: `${posts.length}`,
+        metricLabel: 'Publicaciones',
         title: 'Qué impulsa tu Comunidad y Alcance',
         summary: organicSummary,
         why: organicWhy,
@@ -150,10 +277,13 @@ export default function ExecutivePresentation({
       {
         id: 'inbox',
         shortLabel: 'Inbox & Leads',
-        badge: 'Diapositiva 4 · Conversión y DMs',
-        accent: '#B8FF00',
-        accentText: '#0B0B0F',
+        badge: '04 · Conversión y DMs',
+        accent: 'var(--art-a4)',
+        accentText: 'var(--art-a4-fg)',
         icon: Inbox,
+        realImage: avatarImg,
+        metricValue: `${unreadDms}/${leads.length}`,
+        metricLabel: 'Sin leer / Leads',
         title: 'Estado de Mensajes y Oportunidades',
         summary: inboxSummary,
         why: inboxWhy,
@@ -182,7 +312,7 @@ export default function ExecutivePresentation({
               <span className="pop-mark-pink text-[10px]">En Vivo</span>
             </h3>
             <p className="text-[11px] font-medium text-slate-600">
-              Generada al instante a partir de tus métricas actuales y el porqué de cada resultado.
+              Generada al instante con tus cuentas, imágenes y el porqué de cada resultado.
             </p>
           </div>
         </div>
@@ -193,14 +323,14 @@ export default function ExecutivePresentation({
             onClick={() => setShowAll((v) => !v)}
             className="px-3 py-1.5 rounded-lg bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-[11px] font-extrabold text-[#0B0B0F] btn-tactile cursor-pointer"
           >
-            {showAll ? 'Modo Diapositivas' : 'Ver las 4 juntas'}
+            {showAll ? 'Vista Individual' : 'Ver las 4 juntas'}
           </button>
 
           {!showAll && (
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                aria-label="Diapositiva anterior"
+                aria-label="Lámina anterior"
                 onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}
                 className="p-1.5 rounded-lg bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#00D4FF] text-[#0B0B0F] btn-tactile cursor-pointer"
               >
@@ -211,7 +341,7 @@ export default function ExecutivePresentation({
               </span>
               <button
                 type="button"
-                aria-label="Siguiente diapositiva"
+                aria-label="Siguiente lámina"
                 onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}
                 className="p-1.5 rounded-lg bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#00D4FF] text-[#0B0B0F] btn-tactile cursor-pointer"
               >
@@ -222,7 +352,7 @@ export default function ExecutivePresentation({
         </div>
       </div>
 
-      {/* Selector rápido de diapositivas */}
+      {/* Selector rápido de láminas */}
       {!showAll && (
         <div className="px-5 pt-3 flex flex-wrap gap-2">
           {slides.map((s, idx) => {
@@ -244,23 +374,23 @@ export default function ExecutivePresentation({
         </div>
       )}
 
-      {/* Contenido de diapositiva(s) */}
+      {/* Contenido de lámina(s) */}
       <div className="p-5">
         {showAll ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {slides.map((s) => (
-              <SlideCard key={s.id} slide={s} />
+              <SlideCard key={s.id} slide={s} artStyle={artStyle} />
             ))}
           </div>
         ) : (
-          <SlideCard slide={current} expanded />
+          <SlideCard slide={current} artStyle={artStyle} expanded />
         )}
       </div>
     </section>
   );
 }
 
-function SlideCard({ slide, expanded = false }) {
+function SlideCard({ slide, artStyle, expanded = false }) {
   const Icon = slide.icon;
   return (
     <div className="rounded-xl p-4 sm:p-5 bg-white border-2 border-[#0B0B0F] shadow-[3px_3px_0px_#0B0B0F] flex flex-col justify-between gap-4">
@@ -279,6 +409,16 @@ function SlideCard({ slide, expanded = false }) {
             <Icon className="w-4 h-4" />
           </span>
         </div>
+
+        {/* Ilustración artística dinámica según el estilo + imagen real de la cuenta */}
+        <ArtStyleIllustration
+          artStyle={artStyle}
+          slideId={slide.id}
+          realImage={slide.realImage}
+          metricValue={slide.metricValue}
+          metricLabel={slide.metricLabel}
+          Icon={Icon}
+        />
 
         <h4 className={`font-display font-extrabold text-slate-900 ${expanded ? 'text-lg sm:text-xl' : 'text-base'}`}>
           {slide.title}
