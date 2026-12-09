@@ -32,6 +32,53 @@ function saveStoredUsers(users) {
   localStorage.setItem(LS_USERS, JSON.stringify(users));
 }
 
+async function amplifyAuthRequest(path, body) {
+  const baseUrl = APP_CONFIG.AMPLIFY_API_URL;
+  const apiKey = APP_CONFIG.AMPLIFY_PUBLISHABLE_KEY;
+  if (!baseUrl || !apiKey) return null;
+
+  const res = await fetch(`${baseUrl}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: apiKey,
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || `Error Amplify Auth (${res.status})`);
+  }
+  return data;
+}
+
+async function syncProfileToAmplifyRest(profile) {
+  const baseUrl = APP_CONFIG.AMPLIFY_API_URL;
+  const apiKey = APP_CONFIG.AMPLIFY_PUBLISHABLE_KEY;
+  if (!baseUrl || !apiKey) return;
+  try {
+    await fetch(`${baseUrl}/rest/user_profiles`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: apiKey,
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        user_id: profile.id,
+        full_name: profile.name,
+        email: profile.email,
+        phone: profile.phone || '',
+        company: profile.company || '',
+      }),
+    });
+  } catch {
+    // Si aún no existe la tabla user_profiles en PostgreSQL, se mantiene en sesión local
+  }
+}
+
 export async function registerPulSayUser({ fullName, email, phone, company = '', password }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanName = String(fullName || '').trim();
@@ -45,14 +92,30 @@ export async function registerPulSayUser({ fullName, email, phone, company = '',
     throw new Error('La contraseña debe tener al menos 6 caracteres.');
   }
 
+  let amplifyUserId = null;
+  try {
+    const authRes = await amplifyAuthRequest('/auth/sign-up/email', {
+      name: cleanName,
+      email: cleanEmail,
+      password: String(password),
+    });
+    amplifyUserId = authRes?.user?.id || null;
+  } catch (err) {
+    // Si Amplify rechazó por usuario duplicado o validación, propagar error real
+    if (err.message && !err.message.toLowerCase().includes('failed to fetch')) {
+      throw err;
+    }
+  }
+
   const users = getStoredUsers();
-  if (users.some((u) => u.email === cleanEmail)) {
+  const existingIdx = users.findIndex((u) => u.email === cleanEmail);
+  if (!amplifyUserId && existingIdx >= 0) {
     throw new Error('Ya existe una cuenta registrada con ese correo electrónico.');
   }
 
   const passwordHash = await hashPassword(password);
   const newUser = {
-    id: `usr_${Date.now()}`,
+    id: amplifyUserId || `usr_${Date.now()}`,
     name: cleanName,
     email: cleanEmail,
     phone: cleanPhone,
@@ -61,8 +124,13 @@ export async function registerPulSayUser({ fullName, email, phone, company = '',
     createdAt: new Date().toISOString(),
   };
 
-  users.push(newUser);
+  if (existingIdx >= 0) {
+    users[existingIdx] = { ...users[existingIdx], ...newUser };
+  } else {
+    users.push(newUser);
+  }
   saveStoredUsers(users);
+  await syncProfileToAmplifyRest(newUser);
 
   const session = {
     mode: 'pulsay',
@@ -89,30 +157,55 @@ export async function loginPulSayUser({ email, password }) {
     throw new Error('Ingresa tu correo electrónico y contraseña.');
   }
 
+  let amplifyUser = null;
+  try {
+    const authRes = await amplifyAuthRequest('/auth/sign-in/email', {
+      email: cleanEmail,
+      password: String(password),
+    });
+    amplifyUser = authRes?.user || null;
+  } catch (err) {
+    if (err.message && !err.message.toLowerCase().includes('failed to fetch')) {
+      throw err;
+    }
+  }
+
   const users = getStoredUsers();
   const found = users.find((u) => u.email === cleanEmail);
-  if (!found) {
-    throw new Error('No encontramos una cuenta con ese correo. Regístrate primero.');
+
+  if (!amplifyUser) {
+    if (!found) {
+      throw new Error('No encontramos una cuenta con ese correo. Regístrate primero.');
+    }
+    const passwordHash = await hashPassword(password);
+    if (found.passwordHash !== passwordHash) {
+      throw new Error('Contraseña incorrecta.');
+    }
   }
 
-  const passwordHash = await hashPassword(password);
-  if (found.passwordHash !== passwordHash) {
-    throw new Error('Contraseña incorrecta.');
-  }
+  const profile = {
+    id: amplifyUser?.id || found?.id || `usr_${Date.now()}`,
+    name: found?.name || amplifyUser?.name || cleanEmail.split('@')[0],
+    email: amplifyUser?.email || found?.email || cleanEmail,
+    phone: found?.phone || '',
+    company: found?.company || '',
+    avatar: found?.avatar || amplifyUser?.image || '',
+    metaAccessToken: found?.metaAccessToken || '',
+  };
 
   const session = {
-    mode: found.metaAccessToken ? 'meta' : 'pulsay',
-    accessToken: found.metaAccessToken || '',
+    mode: profile.metaAccessToken ? 'meta' : 'pulsay',
+    accessToken: profile.metaAccessToken,
     user: {
-      id: found.id,
-      name: found.name,
-      email: found.email,
-      phone: found.phone || '',
-      company: found.company || '',
-      avatar: found.avatar || '',
-      mode: found.metaAccessToken ? 'meta' : 'pulsay',
-      metaConnected: Boolean(found.metaAccessToken),
-      role: found.company || (found.metaAccessToken ? 'Cuenta Meta Conectada' : 'Cuenta PulSay'),
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      company: profile.company,
+      avatar: profile.avatar,
+      mode: profile.metaAccessToken ? 'meta' : 'pulsay',
+      metaConnected: Boolean(profile.metaAccessToken),
+      role: profile.company || (profile.metaAccessToken ? 'Cuenta Meta Conectada' : 'Cuenta PulSay'),
     },
   };
   saveClientSession(session);
@@ -143,6 +236,7 @@ export function updatePulSayProfile(session, patch) {
     };
     saveStoredUsers(users);
   }
+  syncProfileToAmplifyRest(nextUser);
   return nextSession;
 }
 
