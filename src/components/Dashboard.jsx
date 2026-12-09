@@ -559,19 +559,63 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               </div>
             ) : (
               <>
-                {user.mode === 'meta' && (data?.pages?.length || 0) === 0 && (
-                  <div className="glass-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#0866FF]">
-                    <div className="text-xs text-slate-700">
-                      <strong className="text-slate-900">No se detectaron Páginas de Facebook ni cuentas de Instagram en este token.</strong>{' '}
-                      En el cuadro de inicio de sesión de Meta, marca las Páginas donde tienes control total para ver tus posts, visualizaciones y DMs.
+                {user.mode === 'meta' && ((data?.pages?.length || 0) === 0 || (data?.metaDiagnostics?.errors?.length || 0) > 0) && (
+                  <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 bg-[#FFF8D6]">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1 max-w-2xl">
+                        <div className="flex items-center gap-2">
+                          <span className="pop-mark-pink text-[11px]">Diagnóstico Meta en Vivo</span>
+                          <span className="text-xs font-extrabold text-slate-900">
+                            {(data?.pages?.length || 0) === 0
+                              ? 'Meta no devolvió ninguna Página de Facebook ni cuenta de Instagram en este token.'
+                              : 'Algunas consultas de Meta reportaron restricciones de permisos.'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          Por eso <strong>Publicaciones</strong>, <strong>Mensajes</strong> y <strong>Campañas</strong> aparecen en <strong>0</strong>. Si Meta bloqueó tus páginas por falta de <em>“control total”</em> en Login for Business, prueba reconectar con permisos estándar o selecciona tus páginas nuevamente.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => api.startMetaOAuth(true, true)}
+                          className="px-3.5 py-2 rounded-xl pop-btn-primary text-xs btn-tactile cursor-pointer"
+                        >
+                          Reconectar con permisos estándar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => api.startMetaOAuth(true, false)}
+                          className="px-3.5 py-2 rounded-xl pop-btn-pink text-xs btn-tactile cursor-pointer"
+                        >
+                          Seleccionar páginas (Business)
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => api.startMetaOAuth(true)}
-                      className="px-3.5 py-2 rounded-lg bg-[#0866FF] hover:bg-[#0758DE] text-white text-xs font-medium btn-tactile cursor-pointer shrink-0"
-                    >
-                      Seleccionar páginas y cuentas en Meta
-                    </button>
+
+                    {data?.metaDiagnostics && (
+                      <div className="pt-2 border-t-2 border-[#0B0B0F]/15 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px]">
+                        <div className="bg-white rounded-xl p-2.5 border-2 border-[#0B0B0F]">
+                          <div className="font-extrabold text-slate-900 mb-1">
+                            Permisos activos ({data.metaDiagnostics.granted?.length || 0}):
+                          </div>
+                          <div className="text-slate-600 break-words">
+                            {data.metaDiagnostics.granted?.length
+                              ? data.metaDiagnostics.granted.join(', ')
+                              : 'Ninguno detectado'}
+                          </div>
+                        </div>
+                        <div className="bg-white rounded-xl p-2.5 border-2 border-[#0B0B0F]">
+                          <div className="font-extrabold text-slate-900 mb-1">
+                            Errores / permisos faltantes ({(data.metaDiagnostics.errors?.length || 0) + (data.metaDiagnostics.declined?.length || 0)}):
+                          </div>
+                          <div className="text-[#FF2A85] font-semibold break-words">
+                            {[...(data.metaDiagnostics.declined || []), ...(data.metaDiagnostics.errors || [])].join(' · ') || 'Sin errores de API; el token no tiene páginas asignadas.'}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

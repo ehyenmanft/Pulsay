@@ -498,7 +498,7 @@ async function metaFetch(endpoint, accessToken, options = {}) {
   return data;
 }
 
-export function startMetaBrowserOAuth(metaAppId, metaConfigId = '', reauthorize = false) {
+export function startMetaBrowserOAuth(metaAppId, metaConfigId = '', reauthorize = false, useStandardScopes = false) {
   const redirectUri = `${window.location.origin}${window.location.pathname}`;
   const authUrl = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
   authUrl.searchParams.set('client_id', metaAppId);
@@ -508,7 +508,7 @@ export function startMetaBrowserOAuth(metaAppId, metaConfigId = '', reauthorize 
     authUrl.searchParams.set('auth_type', 'rerequest');
   }
 
-  if (metaConfigId) {
+  if (metaConfigId && !useStandardScopes) {
     authUrl.searchParams.set('config_id', metaConfigId);
     authUrl.searchParams.set('override_default_response_type', 'true');
   } else {
@@ -604,10 +604,31 @@ export async function clientGetOverview(session) {
   }
 
   const token = session.accessToken;
-  const adAccountsRes = await metaFetch(
-    '/me/adaccounts?fields=id,name,currency,account_status,spend_cap,amount_spent,balance,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}',
-    token
-  );
+  const metaDiagnostics = {
+    granted: [],
+    declined: [],
+    errors: [],
+  };
+
+  try {
+    const permsRes = await metaFetch('/me/permissions', token);
+    for (const p of permsRes.data || []) {
+      if (p.status === 'granted') metaDiagnostics.granted.push(p.permission);
+      else metaDiagnostics.declined.push(`${p.permission} (${p.status})`);
+    }
+  } catch (err) {
+    metaDiagnostics.errors.push(`Permisos (/me/permissions): ${err.message}`);
+  }
+
+  let adAccountsRes = { data: [] };
+  try {
+    adAccountsRes = await metaFetch(
+      '/me/adaccounts?fields=id,name,currency,account_status,spend_cap,amount_spent,balance,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}',
+      token
+    );
+  } catch (err) {
+    metaDiagnostics.errors.push(`Cuentas Ads (/me/adaccounts): ${err.message}`);
+  }
 
   const adAccounts = (adAccountsRes.data || []).map((acc) => {
     const ins = acc.insights?.data?.[0] || {};
@@ -751,12 +772,17 @@ export async function clientGetOverview(session) {
     }
   }
 
-  const pagesRes = await metaFetch(
-    '/me/accounts?fields=id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}',
-    token
-  );
+  let pagesRes = { data: [] };
+  try {
+    pagesRes = await metaFetch(
+      '/me/accounts?fields=id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}',
+      token
+    );
+  } catch (err) {
+    metaDiagnostics.errors.push(`Páginas (/me/accounts): ${err.message}`);
+  }
 
-  // También consultar Business Manager por páginas y cuentas de WhatsApp Business
+  // También consultar Business Manager por páginas (propias y de cliente) y cuentas de WhatsApp Business
   const pageMap = new Map();
   for (const pg of pagesRes.data || []) {
     pageMap.set(pg.id, pg);
@@ -764,11 +790,11 @@ export async function clientGetOverview(session) {
   const whatsappAccounts = [];
   try {
     const bizRes = await metaFetch(
-      '/me/businesses?fields=id,name,owned_pages{id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+      '/me/businesses?fields=id,name,owned_pages{id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}},client_pages{id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
       token
     );
     for (const biz of bizRes.data || []) {
-      for (const pg of biz.owned_pages?.data || []) {
+      for (const pg of [...(biz.owned_pages?.data || []), ...(biz.client_pages?.data || [])]) {
         if (!pageMap.has(pg.id)) pageMap.set(pg.id, pg);
       }
       for (const wa of biz.owned_whatsapp_business_accounts?.data || []) {
@@ -780,8 +806,8 @@ export async function clientGetOverview(session) {
         });
       }
     }
-  } catch {
-    // Ignorar si no hay Business Manager o falta permiso
+  } catch (err) {
+    metaDiagnostics.errors.push(`Business Manager (/me/businesses): ${err.message}`);
   }
 
   const pages = [];
@@ -848,8 +874,8 @@ export async function clientGetOverview(session) {
           })),
         });
       }
-    } catch {
-      // Ignorar si falta permiso
+    } catch (err) {
+      metaDiagnostics.errors.push(`Posts FB (${pg.name}): ${err.message}`);
     }
 
     // 2. Publicaciones de Instagram Business
@@ -881,8 +907,8 @@ export async function clientGetOverview(session) {
             })),
           });
         }
-      } catch {
-        // Ignorar
+      } catch (err) {
+        metaDiagnostics.errors.push(`Media IG (${pg.name}): ${err.message}`);
       }
     }
 
@@ -915,8 +941,8 @@ export async function clientGetOverview(session) {
           messages: msgs,
         });
       }
-    } catch {
-      // Ignorar
+    } catch (err) {
+      metaDiagnostics.errors.push(`Messenger (${pg.name}): ${err.message}`);
     }
 
     // 4. Conversaciones de Instagram Direct (IG DM)
@@ -948,8 +974,8 @@ export async function clientGetOverview(session) {
           messages: msgs,
         });
       }
-    } catch {
-      // Ignorar
+    } catch (err) {
+      metaDiagnostics.errors.push(`IG DM (${pg.name}): ${err.message}`);
     }
 
     // 5. Publicaciones programadas
@@ -1024,6 +1050,7 @@ export async function clientGetOverview(session) {
 
   return {
     mode: 'meta',
+    metaDiagnostics,
     adAccounts,
     campaigns,
     pages,
