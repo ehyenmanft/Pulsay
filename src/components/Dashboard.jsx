@@ -23,6 +23,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Activity,
+  Download,
+  Printer,
+  Zap,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -43,6 +46,10 @@ import { api } from '../api';
 import GeminiCopilot from './GeminiCopilot';
 import ContentStudio from './ContentStudio';
 import BrandLogo from './BrandLogo';
+import AdsGranularPanel from './AdsGranularPanel';
+import AutomationPanel from './AutomationPanel';
+import LeadsCrmPanel from './LeadsCrmPanel';
+import CalendarPanel from './CalendarPanel';
 
 export default function Dashboard({ user, configStatus, onLogout }) {
   const [data, setData] = useState(null);
@@ -296,13 +303,43 @@ export default function Dashboard({ user, configStatus, onLogout }) {
     [data]
   );
 
+  const handleExportCsv = () => {
+    if (!data?.campaigns?.length) return;
+    const headers = ['Cuenta', 'Campaña', 'Estado', 'Presupuesto Diario', 'Gasto', 'Ingresos', 'ROAS', 'CPA', 'CTR'];
+    const rows = filteredCampaigns.map((c) => [
+      `"${c.accountName}"`,
+      `"${c.name}"`,
+      c.status,
+      c.dailyBudget,
+      c.spend,
+      c.revenue,
+      c.roas,
+      c.cpa,
+      c.ctr,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pulsay-reporte-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Reporte CSV descargado');
+  };
+
+  const handlePrintPdf = () => {
+    window.print();
+  };
+
   const unreadCount = (data?.conversations || []).filter((c) => c.unread).length;
 
   const navItems = [
     { id: 'overview', label: 'Resumen y métricas', icon: BarChart3 },
-    { id: 'campaigns', label: 'Campañas Ads', icon: Layers, badge: filteredCampaigns.length },
-    { id: 'organic', label: 'Publicaciones', icon: Globe, badge: data?.posts?.length || 0 },
-    { id: 'inbox', label: 'Mensajes', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0 },
+    { id: 'campaigns', label: 'Campañas y Ads', icon: Layers, badge: filteredCampaigns.length },
+    { id: 'organic', label: 'Publicaciones y calendario', icon: Globe, badge: data?.posts?.length || 0 },
+    { id: 'inbox', label: 'Mensajes y leads', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0 },
+    { id: 'automation', label: 'Automatización', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length },
     { id: 'studio', label: 'Estudio creativo', icon: Wand2 },
   ];
 
@@ -356,7 +393,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
         </div>
 
         <nav className="flex-1 p-3 space-y-1.5" aria-label="Navegación principal">
-          {navItems.map((item) => {
+          {navItems.slice(0, 5).map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -458,6 +495,24 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                 className="p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                onClick={handleExportCsv}
+                title="Exportar CSV"
+                className="hidden sm:inline-flex p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
+                aria-label="Exportar reporte CSV"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={handlePrintPdf}
+                title="Imprimir / Guardar PDF"
+                className="hidden sm:inline-flex p-2.5 rounded-xl glass-subtle hover:bg-white/[0.08] text-slate-300 btn-tactile cursor-pointer"
+                aria-label="Imprimir o guardar PDF"
+              >
+                <Printer className="w-4 h-4" />
               </button>
 
               <button
@@ -677,7 +732,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
           {/* TAB 2: CAMPAÑAS ADS */}
           {activeTab === 'campaigns' && (
-            <div className="glass-panel rounded-3xl overflow-hidden">
+            <div className="space-y-6">
+              <div className="glass-panel rounded-3xl overflow-hidden">
               <div className="p-4 border-b border-slate-800 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">Gestión de Campañas en Tiempo Real</h3>
                 <span className="text-xs text-slate-400">Pausa, activa o ajusta presupuestos directamente</span>
@@ -769,6 +825,9 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                 </table>
               </div>
             </div>
+
+            <AdsGranularPanel data={data} onRefresh={loadData} showToast={showToast} />
+            </div>
           )}
 
           {/* TAB 3: ORGÁNICO FB & IG */}
@@ -856,6 +915,13 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                   </button>
                 </div>
               </form>
+
+              <CalendarPanel
+                pages={data?.pages || []}
+                scheduledPosts={data?.scheduledPosts || []}
+                onRefresh={loadData}
+                showToast={showToast}
+              />
 
               {/* Lista de publicaciones y comentarios */}
               <div className="space-y-4">
@@ -958,11 +1024,24 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                 ))}
               </div>
             </div>
+
+              <LeadsCrmPanel
+                leads={data?.leads || []}
+                onRefresh={loadData}
+                showToast={showToast}
+              />
+            </div>
+          )}
+
+          {/* TAB 5: AUTOMATIZACIÓN */}
+          {activeTab === 'automation' && (
+            <AutomationPanel data={data} onRefresh={loadData} showToast={showToast} />
           )}
 
           {/* TAB 4: MENSAJES / INBOX (MESSENGER & IG DM) */}
           {activeTab === 'inbox' && (
-            <div className="glass-panel rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
+            <div className="space-y-6">
+              <div className="glass-panel rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
               {/* Lista de conversaciones */}
               <div className="border-b md:border-b-0 md:border-r border-slate-800 divide-y divide-slate-800/70">
                 <div className="p-3.5 text-xs font-semibold text-slate-300 bg-slate-950/40">
@@ -1035,7 +1114,23 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                         ))}
                       </div>
 
-                      <form onSubmit={handleSendDm} className="p-3.5 border-t border-slate-800 flex items-center gap-2">
+                      {/* Respuestas rápidas */}
+                      {(data?.quickReplies || []).length > 0 && (
+                        <div className="px-3.5 pt-2.5 flex flex-wrap gap-1.5 border-t border-white/[0.06]">
+                          {(data?.quickReplies || []).map((qr, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => setDmDraft(qr)}
+                              className="text-[11px] px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-slate-300 truncate max-w-[260px] btn-tactile cursor-pointer"
+                            >
+                              {qr}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <form onSubmit={handleSendDm} className="p-3.5 border-t border-white/[0.08] flex items-center gap-2">
                         <input
                           type="text"
                           value={dmDraft}
@@ -1056,6 +1151,18 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                 })()}
               </div>
             </div>
+
+              <LeadsCrmPanel
+                leads={data?.leads || []}
+                onRefresh={loadData}
+                showToast={showToast}
+              />
+            </div>
+          )}
+
+          {/* TAB 5: AUTOMATIZACIÓN */}
+          {activeTab === 'automation' && (
+            <AutomationPanel data={data} onRefresh={loadData} showToast={showToast} />
           )}
           {/* TAB 5: ESTUDIO CREATIVO IA */}
           {activeTab === 'studio' && (
@@ -1099,7 +1206,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
         aria-label="Navegación móvil"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#070912]/90 backdrop-blur-2xl border-t border-white/[0.08] px-2 py-1.5 flex items-center justify-around"
       >
-        {navItems.map((item) => {
+        {navItems.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (

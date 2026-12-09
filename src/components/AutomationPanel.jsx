@@ -1,0 +1,240 @@
+import React, { useState } from 'react';
+import { Zap, Play, Plus, Trash2, MessageSquare, Power } from 'lucide-react';
+import { api } from '../api';
+
+export default function AutomationPanel({ data, onRefresh, showToast }) {
+  // Reglas Ads
+  const [ruleName, setRuleName] = useState('');
+  const [metric, setMetric] = useState('roas');
+  const [operator, setOperator] = useState('<');
+  const [threshold, setThreshold] = useState('2.0');
+  const [action, setAction] = useState('PAUSE');
+
+  // Disparadores Comentarios / DM
+  const [keyword, setKeyword] = useState('');
+  const [replyPublic, setReplyPublic] = useState('');
+  const [replyDm, setReplyDm] = useState('');
+
+  const handleCreateRule = async (e) => {
+    e.preventDefault();
+    if (!ruleName.trim()) return;
+    try {
+      await api.createRule({ name: ruleName, metric, operator, threshold, action });
+      setRuleName('');
+      showToast('Regla automatizada creada');
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleEvaluateRules = async () => {
+    try {
+      const res = await api.evaluateRules();
+      showToast(`Evaluación completada: ${res.executed} acciones aplicadas`);
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleToggleRule = async (id) => {
+    try {
+      await api.toggleRule(id);
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleCreateTrigger = async (e) => {
+    e.preventDefault();
+    if (!keyword.trim()) return;
+    try {
+      await api.createTrigger({ keyword, replyPublic, replyDm });
+      setKeyword('');
+      setReplyPublic('');
+      setReplyDm('');
+      showToast('Disparador de comentarios/DM guardado');
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleDeleteTrigger = async (id) => {
+    try {
+      await api.deleteTrigger(id);
+      showToast('Disparador eliminado');
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Motor de Reglas de Meta Ads */}
+      <section className="glass-panel rounded-3xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#0866FF]/15 border border-[#0866FF]/30 flex items-center justify-center">
+              <Zap className="w-4 h-4 text-[#0866FF]" />
+            </div>
+            <div>
+              <h3 className="font-display text-sm font-semibold text-white">Reglas Automatizadas de Meta Ads</h3>
+              <p className="text-[11px] text-slate-400">Protege tu ROAS y escala presupuestos sin herramientas externas</p>
+            </div>
+          </div>
+          <button
+            onClick={handleEvaluateRules}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium inline-flex items-center gap-1.5 btn-tactile cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" /> Evaluar y ejecutar ahora
+          </button>
+        </div>
+
+        <form onSubmit={handleCreateRule} className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+          <input
+            type="text"
+            value={ruleName}
+            onChange={(e) => setRuleName(e.target.value)}
+            placeholder="Nombre (ej. Pausar si CPA > 30)"
+            className="sm:col-span-2 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+          />
+          <select
+            value={metric}
+            onChange={(e) => setMetric(e.target.value)}
+            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+          >
+            <option value="roas" className="bg-slate-900">ROAS</option>
+            <option value="cpa" className="bg-slate-900">CPA ($)</option>
+            <option value="ctr" className="bg-slate-900">CTR (%)</option>
+          </select>
+          <div className="flex gap-1.5">
+            <select
+              value={operator}
+              onChange={(e) => setOperator(e.target.value)}
+              className="bg-white/[0.04] border border-white/10 rounded-xl px-2 py-2 text-xs text-white"
+            >
+              <option value=">" className="bg-slate-900">&gt;</option>
+              <option value="<" className="bg-slate-900">&lt;</option>
+            </select>
+            <input
+              type="number"
+              step="0.1"
+              value={threshold}
+              onChange={(e) => setThreshold(e.target.value)}
+              className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white font-metric"
+            />
+          </div>
+          <select
+            value={action}
+            onChange={(e) => setAction(e.target.value)}
+            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+          >
+            <option value="PAUSE" className="bg-slate-900">Pausar campaña</option>
+            <option value="SCALE_20" className="bg-slate-900">Subir presupuesto +20%</option>
+          </select>
+          <button
+            type="submit"
+            disabled={!ruleName.trim()}
+            className="px-3 py-2 rounded-xl bg-[#0866FF] hover:bg-[#0758DE] text-white text-xs font-medium inline-flex items-center justify-center gap-1 btn-tactile cursor-pointer disabled:opacity-40"
+          >
+            <Plus className="w-3.5 h-3.5" /> Crear
+          </button>
+        </form>
+
+        <div className="space-y-2">
+          {(data?.rules || []).map((r) => (
+            <div key={r.id} className="p-3.5 rounded-2xl glass-subtle flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-white">{r.name}</div>
+                <div className="text-[11px] text-slate-400 font-metric">
+                  Si {r.metric.toUpperCase()} {r.operator} {r.threshold} → {r.action === 'PAUSE' ? 'Pausar' : 'Escalar +20%'} · Última ejecución: {r.lastTriggered}
+                </div>
+              </div>
+              <button
+                onClick={() => handleToggleRule(r.id)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-medium inline-flex items-center gap-1.5 btn-tactile cursor-pointer ${
+                  r.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-slate-400'
+                }`}
+              >
+                <Power className="w-3 h-3" /> {r.active ? 'Activa' : 'Inactiva'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Disparadores de Comentarios y DMs */}
+      <section className="glass-panel rounded-3xl p-5 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#E1306C]/15 border border-[#E1306C]/30 flex items-center justify-center">
+            <MessageSquare className="w-4 h-4 text-[#E1306C]" />
+          </div>
+          <div>
+            <h3 className="font-display text-sm font-semibold text-white">Disparadores por Palabra Clave (Comentarios → DM)</h3>
+            <p className="text-[11px] text-slate-400">Automatiza respuestas públicas y mensajes privados cuando alguien comenta una palabra clave</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleCreateTrigger} className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+          <input
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Palabra clave (ej. INFO, PRECIO)"
+            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white uppercase"
+          />
+          <input
+            type="text"
+            value={replyPublic}
+            onChange={(e) => setReplyPublic(e.target.value)}
+            placeholder="Respuesta en el comentario..."
+            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+          />
+          <input
+            type="text"
+            value={replyDm}
+            onChange={(e) => setReplyDm(e.target.value)}
+            placeholder="Mensaje privado (DM) automático..."
+            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+          />
+          <button
+            type="submit"
+            disabled={!keyword.trim()}
+            className="px-4 py-2 rounded-xl bg-[#E1306C] hover:bg-[#c9265d] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 btn-tactile cursor-pointer disabled:opacity-40"
+          >
+            <Plus className="w-3.5 h-3.5" /> Agregar disparador
+          </button>
+        </form>
+
+        <div className="space-y-2">
+          {(data?.commentTriggers || []).map((t) => (
+            <div key={t.id} className="p-3.5 rounded-2xl glass-subtle flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <span className="px-2 py-0.5 rounded-md bg-[#E1306C]/20 text-[#F472B6] font-metric text-[11px] font-semibold">
+                  {t.keyword}
+                </span>
+                <div className="text-xs text-slate-300">
+                  <strong className="text-slate-400">Comentario:</strong> {t.replyPublic}
+                </div>
+                <div className="text-xs text-slate-300">
+                  <strong className="text-slate-400">DM:</strong> {t.replyDm}
+                </div>
+              </div>
+              <button
+                onClick={() => handleDeleteTrigger(t.id)}
+                className="p-2 rounded-xl glass-subtle hover:bg-rose-900/50 text-rose-300 btn-tactile cursor-pointer"
+                aria-label="Eliminar disparador"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

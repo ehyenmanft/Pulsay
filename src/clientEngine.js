@@ -163,6 +163,37 @@ function buildInitialDemoData(demoUserId) {
         { date: '08 Dic', spend: 285, revenue: 1140, organicReach: 14900 },
         { date: '09 Dic', spend: 270.5, revenue: 1046.05, organicReach: 13600 },
       ],
+      adSets: [
+        { id: 'adset_901', campaignId: 'cmp_901', name: 'Mujeres 24-42 Moda', status: 'ACTIVE', dailyBudget: 40, spend: 780, frequency: 2.1, ctr: 3.4, roas: 4.9 },
+        { id: 'adset_902', campaignId: 'cmp_902', name: 'Visitantes Web 14d', status: 'PAUSED', dailyBudget: 25, spend: 630, frequency: 4.1, ctr: 1.6, roas: 3.14 },
+      ],
+      ads: [
+        { id: 'ad_901', adSetId: 'adset_901', name: 'Reel Vestido Lino - Hook Verano', status: 'ACTIVE', spend: 510, ctr: 3.6, frequency: 2.0, conversions: 64, rejectedReason: '' },
+        { id: 'ad_902', adSetId: 'adset_902', name: 'Carrusel Carrito 10% OFF', status: 'PAUSED', spend: 630, ctr: 1.6, frequency: 4.1, conversions: 21, rejectedReason: '' },
+      ],
+      audiences: [
+        { id: 'aud_901', accountId: 'act_881029301', name: 'Compradores Web 180d', subtype: 'CUSTOM', size: 8400 },
+        { id: 'aud_902', accountId: 'act_881029301', name: 'Lookalike 1% Compradores MX', subtype: 'LOOKALIKE', size: 420000 },
+      ],
+      scheduledPosts: [
+        { id: 'sch_901', pageId: 'page_771', pageName: 'Boutique Luna Oficial', platforms: ['Facebook', 'Instagram'], message: 'Llegaron nuevos colores de lino para este fin de semana.', scheduledFor: '2026-12-11T17:00', status: 'PROGRAMADO' },
+      ],
+      rules: [
+        { id: 'rule_901', name: 'Pausar si CPA > $22', metric: 'cpa', operator: '>', threshold: 22, action: 'PAUSE', active: true, lastTriggered: 'Nunca' },
+      ],
+      leads: [
+        { id: 'lead_901', name: 'Mariana Paredes', email: 'mariana.p@gmail.com', phone: '+52 55 4120 8891', campaignName: 'Colección Verano - Conversiones', status: 'Nuevo', createdAt: '2026-12-09T11:10:00Z' },
+      ],
+      commentTriggers: [
+        { id: 'trg_901', keyword: 'ENVIO', replyPublic: 'Hacemos envíos a todo el país en 24-48h. Te enviamos detalles por DM.', replyDm: 'Hola, aquí tienes nuestras tarifas y tiempos de envío a tu ciudad.' },
+      ],
+      quickReplies: [
+        '¡Hola! Con gusto te comparto el catálogo y precios vigentes.',
+        'Hacemos envíos a todo el país con entrega en 24 a 48 horas.',
+      ],
+      accountHealth: [
+        { accountId: 'act_881029301', accountName: 'Boutique Luna - Ads', spendCap: 5000, currentSpend: 1840.5, balanceDue: 120.4, pixelStatus: 'ACTIVO', events24h: 418, rejectedAds: 0 },
+      ],
     };
   }
 
@@ -379,6 +410,48 @@ function buildInitialDemoData(demoUserId) {
       { date: '08 Dic', spend: 1460, revenue: 5040, organicReach: 42300 },
       { date: '09 Dic', spend: 1510, revenue: 4731, organicReach: 42200 },
     ],
+    adSets: [
+      { id: 'adset_101', campaignId: 'cmp_101', name: 'Abierto MX 25-45', status: 'ACTIVE', dailyBudget: 110, spend: 1980, frequency: 1.9, ctr: 3.5, roas: 5.2 },
+      { id: 'adset_102', campaignId: 'cmp_102', name: 'Intereses Tecnología', status: 'ACTIVE', dailyBudget: 95, spend: 2180, frequency: 3.6, ctr: 1.8, roas: 2.9 },
+      { id: 'adset_301', campaignId: 'cmp_301', name: 'Radio 10km Clínica', status: 'ACTIVE', dailyBudget: 55, spend: 1290, frequency: 4.4, ctr: 1.4, roas: 1.7 },
+    ],
+    ads: [
+      { id: 'ad_101', adSetId: 'adset_101', name: 'UGC Unboxing Kit Nova', status: 'ACTIVE', spend: 1980, ctr: 3.5, frequency: 1.9, conversions: 215, rejectedReason: '' },
+      { id: 'ad_102', adSetId: 'adset_102', name: 'Estático Promoción 20% OFF', status: 'ACTIVE', spend: 1420, ctr: 1.8, frequency: 3.6, conversions: 64, rejectedReason: '' },
+      { id: 'ad_301', adSetId: 'adset_301', name: 'Antes y Después Implantes', status: 'DISAPPROVED', spend: 0, ctr: 0, frequency: 0, conversions: 0, rejectedReason: 'Atributos personales (salud dental): evita el enfoque de antes/después directo.' },
+    ],
+    audiences: [
+      { id: 'aud_101', accountId: 'act_104928110', name: 'Interactuaron IG 90d', subtype: 'ENGAGEMENT', size: 48200 },
+      { id: 'aud_102', accountId: 'act_104928110', name: 'Lookalike 2% Compradores', subtype: 'LOOKALIKE', size: 680000 },
+      { id: 'aud_201', accountId: 'act_209384712', name: 'Visitantes Página Pricing 30d', subtype: 'WEBSITE', size: 12400 },
+    ],
+    scheduledPosts: [
+      { id: 'sch_101', pageId: 'page_101', pageName: 'Tienda Nova MX', platforms: ['Facebook', 'Instagram', 'Threads'], message: 'Preventa exclusiva de diciembre: 24 horas de envío gratis.', scheduledFor: '2026-12-10T18:00', status: 'PROGRAMADO' },
+      { id: 'sch_201', pageId: 'page_201', pageName: 'CloudFlow SaaS', platforms: ['Facebook', 'Threads'], message: 'Caso de éxito: cómo reducir 6 horas semanales de conciliación.', scheduledFor: '2026-12-12T10:30', status: 'PROGRAMADO' },
+    ],
+    rules: [
+      { id: 'rule_101', name: 'Pausar si ROAS < 2.0x', metric: 'roas', operator: '<', threshold: 2.0, action: 'PAUSE', active: true, lastTriggered: 'Hoy 09:30' },
+      { id: 'rule_102', name: 'Escalar +20% si ROAS > 4.2x', metric: 'roas', operator: '>', threshold: 4.2, action: 'SCALE_20', active: true, lastTriggered: 'Ayer 18:15' },
+    ],
+    leads: [
+      { id: 'lead_101', name: 'Ing. Fernando Soto', email: 'fsoto@grupo-alfa.mx', phone: '+52 55 8832 1044', campaignName: 'Leads Demo - Directores TI', status: 'Nuevo', createdAt: '2026-12-09T14:15:00Z' },
+      { id: 'lead_102', name: 'Dra. Lucía Méndez', email: 'lucia.mendez@clinicapro.mx', phone: '+52 33 2190 4412', campaignName: 'Implantes - Alcance Local 10km', status: 'Contactado', createdAt: '2026-12-09T11:40:00Z' },
+      { id: 'lead_103', name: 'Carlos Villalobos', email: 'cvillalobos@fintech.io', phone: '+52 81 9012 3309', campaignName: 'Leads Demo - Directores TI', status: 'Cerrado', createdAt: '2026-12-08T16:20:00Z' },
+    ],
+    commentTriggers: [
+      { id: 'trg_101', keyword: 'PRECIO', replyPublic: 'Te enviamos la lista de precios y promociones vigentes por mensaje directo.', replyDm: 'Hola, aquí tienes el catálogo con el 20% OFF de esta semana.' },
+      { id: 'trg_201', keyword: 'SAP', replyPublic: 'Sí contamos con conector nativo para SAP. Te compartimos la ficha técnica por DM.', replyDm: 'Hola, te comparto cómo funciona nuestra integración con SAP en 5 minutos.' },
+    ],
+    quickReplies: [
+      '¡Hola! Claro, te compartimos los detalles y disponibilidad por aquí.',
+      'Con gusto agendamos una llamada de 15 minutos, ¿qué horario prefieres?',
+      'El envío tarda de 24 a 48 horas hábiles a cualquier ciudad.',
+    ],
+    accountHealth: [
+      { accountId: 'act_104928110', accountName: 'E-Commerce Principal MX', spendCap: 15000, currentSpend: 5420, balanceDue: 412.8, pixelStatus: 'ACTIVO', events24h: 1842, rejectedAds: 0 },
+      { accountId: 'act_209384712', accountName: 'SaaS B2B Latam', spendCap: 10000, currentSpend: 3180, balanceDue: 280.0, pixelStatus: 'ACTIVO', events24h: 492, rejectedAds: 0 },
+      { accountId: 'act_309112844', accountName: 'Clínica Dental Pro', spendCap: 2500, currentSpend: 1290, balanceDue: 95.5, pixelStatus: 'ALERTA', events24h: 18, rejectedAds: 1 },
+    ],
   };
 }
 
@@ -498,6 +571,7 @@ export async function loginWithMetaToken(accessToken) {
 export async function clientGetOverview(session) {
   if (session.mode === 'demo') {
     const state = getDemoState(session.user.id);
+    const defaults = buildInitialDemoData(session.user.id);
     return {
       mode: 'demo',
       adAccounts: state.adAccounts,
@@ -506,6 +580,15 @@ export async function clientGetOverview(session) {
       posts: state.posts,
       conversations: state.conversations || [],
       timeseries: state.timeseries,
+      adSets: state.adSets || defaults.adSets,
+      ads: state.ads || defaults.ads,
+      audiences: state.audiences || defaults.audiences,
+      scheduledPosts: state.scheduledPosts || defaults.scheduledPosts,
+      rules: state.rules || defaults.rules,
+      leads: state.leads || defaults.leads,
+      commentTriggers: state.commentTriggers || defaults.commentTriggers,
+      quickReplies: state.quickReplies || defaults.quickReplies,
+      accountHealth: state.accountHealth || defaults.accountHealth,
     };
   }
 
@@ -687,7 +770,36 @@ export async function clientGetOverview(session) {
     }
   }
 
-  return { mode: 'meta', adAccounts, campaigns, pages, posts, conversations, timeseries };
+  return {
+    mode: 'meta',
+    adAccounts,
+    campaigns,
+    pages,
+    posts,
+    conversations,
+    timeseries,
+    adSets: [],
+    ads: [],
+    audiences: [],
+    scheduledPosts: [],
+    rules: [],
+    leads: [],
+    commentTriggers: [],
+    quickReplies: [
+      '¡Hola! Con gusto te compartimos los detalles.',
+      '¿En qué podemos ayudarte hoy?',
+    ],
+    accountHealth: adAccounts.map((a) => ({
+      accountId: a.id,
+      accountName: a.name,
+      spendCap: 0,
+      currentSpend: a.spend,
+      balanceDue: 0,
+      pixelStatus: 'ACTIVO',
+      events24h: a.conversions,
+      rejectedAds: 0,
+    })),
+  };
 }
 
 export async function clientToggleCampaign(session, id, status) {
@@ -1294,4 +1406,214 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta (sin markdow
     })),
     usedFallback: false,
   };
+}
+
+// ============================================================================
+// Centro de Mandos Completo: Calendario, Reglas, Leads, AdSets, Audiencias, Triggers
+// ============================================================================
+function ensureDemoDefaults(session) {
+  const state = getDemoState(session.user.id);
+  const defaults = buildInitialDemoData(session.user.id);
+  state.adSets = state.adSets || defaults.adSets;
+  state.ads = state.ads || defaults.ads;
+  state.audiences = state.audiences || defaults.audiences;
+  state.scheduledPosts = state.scheduledPosts || defaults.scheduledPosts;
+  state.rules = state.rules || defaults.rules;
+  state.leads = state.leads || defaults.leads;
+  state.commentTriggers = state.commentTriggers || defaults.commentTriggers;
+  state.quickReplies = state.quickReplies || defaults.quickReplies;
+  state.accountHealth = state.accountHealth || defaults.accountHealth;
+  return state;
+}
+
+export async function clientSchedulePost({ session, pageId, platforms, message, scheduledFor }) {
+  if (!message?.trim()) throw new Error('El texto no puede estar vacío');
+  if (!scheduledFor) throw new Error('Selecciona fecha y hora de programación');
+
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const page = state.pages.find((p) => p.id === pageId) || state.pages[0];
+    state.scheduledPosts.unshift({
+      id: `sch_${Date.now()}`,
+      pageId: page.id,
+      pageName: page.name,
+      platforms: platforms.length ? platforms : ['Facebook'],
+      message: message.trim(),
+      scheduledFor,
+      status: 'PROGRAMADO',
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+
+  const unixTs = Math.floor(new Date(scheduledFor).getTime() / 1000);
+  const pagesRes = await metaFetch('/me/accounts?fields=id,access_token', session.accessToken);
+  const pg = (pagesRes.data || []).find((p) => p.id === pageId);
+  await metaFetch(`/${pageId}/feed`, pg?.access_token || session.accessToken, {
+    method: 'POST',
+    body: { message: message.trim(), published: false, scheduled_publish_time: unixTs },
+  });
+  return { ok: true };
+}
+
+export async function clientDeleteScheduledPost(session, id) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    state.scheduledPosts = state.scheduledPosts.filter((s) => s.id !== id);
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  await metaFetch(`/${id}`, session.accessToken, { method: 'DELETE' });
+  return { ok: true };
+}
+
+export async function clientToggleAdSet(session, adSetId, status) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const adSet = state.adSets.find((a) => a.id === adSetId);
+    if (!adSet) throw new Error('Conjunto no encontrado');
+    adSet.status = status;
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  await metaFetch(`/${adSetId}`, session.accessToken, { method: 'POST', body: { status } });
+  return { ok: true };
+}
+
+export async function clientDuplicateAd(session, adId) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const orig = state.ads.find((a) => a.id === adId);
+    if (!orig) throw new Error('Anuncio no encontrado');
+    state.ads.unshift({
+      ...orig,
+      id: `ad_${Date.now()}`,
+      name: `${orig.name} (Copia)`,
+      status: 'ACTIVE',
+      frequency: 1.0,
+      spend: 0,
+      conversions: 0,
+      rejectedReason: '',
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  await metaFetch(`/${adId}/copies`, session.accessToken, { method: 'POST', body: { status_option: 'ACTIVE' } });
+  return { ok: true };
+}
+
+export async function clientCreateAudience({ session, accountId, name, subtype }) {
+  if (!name?.trim()) throw new Error('Ingresa un nombre para la audiencia');
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    state.audiences.unshift({
+      id: `aud_${Date.now()}`,
+      accountId: accountId || state.adAccounts[0]?.id,
+      name: name.trim(),
+      subtype: subtype || 'CUSTOM',
+      size: subtype === 'LOOKALIKE' ? 350000 : 14200,
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  await metaFetch(`/${accountId}/customaudiences`, session.accessToken, {
+    method: 'POST',
+    body: { name: name.trim(), subtype: subtype || 'CUSTOM', customer_file_source: 'USER_PROVIDED_ONLY' },
+  });
+  return { ok: true };
+}
+
+export async function clientCreateRule({ session, name, metric, operator, threshold, action }) {
+  if (!name?.trim()) throw new Error('Ingresa un nombre para la regla');
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    state.rules.unshift({
+      id: `rule_${Date.now()}`,
+      name: name.trim(),
+      metric,
+      operator,
+      threshold: Number(threshold),
+      action,
+      active: true,
+      lastTriggered: 'Pendiente',
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  throw new Error('Las reglas locales operan sobre cuentas sincronizadas.');
+}
+
+export async function clientToggleRule(session, ruleId) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const r = state.rules.find((item) => item.id === ruleId);
+    if (!r) throw new Error('Regla no encontrada');
+    r.active = !r.active;
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  return { ok: true };
+}
+
+export async function clientEvaluateRules(session) {
+  const state = session.mode === 'demo' ? ensureDemoDefaults(session) : null;
+  if (!state) return { executed: 0 };
+  let executed = 0;
+  for (const rule of state.rules.filter((r) => r.active)) {
+    for (const cmp of state.campaigns) {
+      const val = Number(cmp[rule.metric] || 0);
+      const hit = rule.operator === '>' ? val > rule.threshold : val < rule.threshold;
+      if (hit) {
+        if (rule.action === 'PAUSE' && cmp.status === 'ACTIVE') {
+          cmp.status = 'PAUSED';
+          rule.lastTriggered = 'Ahora mismo';
+          executed++;
+        } else if (rule.action === 'SCALE_20' && cmp.status === 'ACTIVE') {
+          cmp.dailyBudget = Math.round(cmp.dailyBudget * 1.2);
+          rule.lastTriggered = 'Ahora mismo';
+          executed++;
+        }
+      }
+    }
+  }
+  saveDemoState(session.user.id, state);
+  return { executed };
+}
+
+export async function clientUpdateLeadStatus(session, leadId, status) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const lead = state.leads.find((l) => l.id === leadId);
+    if (!lead) throw new Error('Lead no encontrado');
+    lead.status = status;
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  return { ok: true };
+}
+
+export async function clientCreateTrigger({ session, keyword, replyPublic, replyDm }) {
+  if (!keyword?.trim()) throw new Error('Ingresa una palabra clave');
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    state.commentTriggers.unshift({
+      id: `trg_${Date.now()}`,
+      keyword: keyword.trim().toUpperCase(),
+      replyPublic: replyPublic?.trim() || 'Te enviamos la información por mensaje directo.',
+      replyDm: replyDm?.trim() || 'Hola, aquí tienes los detalles solicitados.',
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  return { ok: true };
+}
+
+export async function clientDeleteTrigger(session, id) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    state.commentTriggers = state.commentTriggers.filter((t) => t.id !== id);
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  return { ok: true };
 }

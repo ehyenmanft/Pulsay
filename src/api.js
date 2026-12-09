@@ -1,15 +1,26 @@
 import {
   clientAskGemini,
+  clientCreateAudience,
+  clientCreateRule,
+  clientCreateTrigger,
   clientDeletePost,
+  clientDeleteScheduledPost,
+  clientDeleteTrigger,
+  clientDuplicateAd,
   clientEditPost,
+  clientEvaluateRules,
   clientGenerateContentIdeas,
   clientGetOverview,
   clientPublishMulti,
   clientPublishPost,
   clientReplyComment,
+  clientSchedulePost,
   clientSendDm,
+  clientToggleAdSet,
   clientToggleCampaign,
+  clientToggleRule,
   clientUpdateBudget,
+  clientUpdateLeadStatus,
   completeMetaBrowserOAuthFromHash,
   getClientConfig,
   getClientSession,
@@ -127,5 +138,49 @@ export const api = {
   generateContent: async (params) => {
     const session = getClientSession();
     return clientGenerateContentIdeas({ session, ...params });
+  },
+  schedulePost: async (params) => {
+    const session = getClientSession();
+    return clientSchedulePost({ session, ...params });
+  },
+  deleteScheduledPost: async (id) => {
+    const session = getClientSession();
+    return clientDeleteScheduledPost(session, id);
+  },
+  toggleAdSet: async (id, status) => {
+    const session = getClientSession();
+    return clientToggleAdSet(session, id, status);
+  },
+  duplicateAd: async (id) => {
+    const session = getClientSession();
+    return clientDuplicateAd(session, id);
+  },
+  createAudience: async (params) => {
+    const session = getClientSession();
+    return clientCreateAudience({ session, ...params });
+  },
+  createRule: async (params) => {
+    const session = getClientSession();
+    return clientCreateRule({ session, ...params });
+  },
+  toggleRule: async (id) => {
+    const session = getClientSession();
+    return clientToggleRule(session, id);
+  },
+  evaluateRules: async () => {
+    const session = getClientSession();
+    return clientEvaluateRules(session);
+  },
+  updateLeadStatus: async (leadId, status) => {
+    const session = getClientSession();
+    return clientUpdateLeadStatus(session, leadId, status);
+  },
+  createTrigger: async (params) => {
+    const session = getClientSession();
+    return clientCreateTrigger({ session, ...params });
+  },
+  deleteTrigger: async (id) => {
+    const session = getClientSession();
+    return clientDeleteTrigger(session, id);
   },
 };
