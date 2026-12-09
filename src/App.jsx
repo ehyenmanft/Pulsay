@@ -3,7 +3,8 @@ import { Loader2 } from 'lucide-react';
 import { api } from './api';
 import LoginScreen from './components/LoginScreen';
 import Dashboard from './components/Dashboard';
-import { applyTheme, getSavedTheme } from './theme';
+import { applyTheme, getSavedTheme, resolveTheme } from './theme';
+import { applyArtStyle, getSavedArtStyle } from './artStyles';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -11,11 +12,21 @@ export default function App() {
   const [configStatus, setConfigStatus] = useState({ metaConfigured: false, geminiConfigured: false, config: {} });
   const [authError, setAuthError] = useState('');
   const [themeMode, setThemeMode] = useState(getSavedTheme);
+  const [artStyle, setArtStyle] = useState(getSavedArtStyle);
 
   const handleThemeChange = (nextMode) => {
     setThemeMode(nextMode);
-    applyTheme(nextMode);
+    applyTheme(nextMode, artStyle);
   };
+
+  const handleArtStyleChange = (nextStyle) => {
+    setArtStyle(nextStyle);
+    applyArtStyle(nextStyle, resolveTheme(themeMode));
+  };
+
+  useEffect(() => {
+    applyTheme(themeMode, artStyle);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -55,6 +66,8 @@ export default function App() {
         authError={authError}
         themeMode={themeMode}
         onThemeChange={handleThemeChange}
+        artStyle={artStyle}
+        onArtStyleChange={handleArtStyleChange}
         onLoginSuccess={(loggedUser) => setUser(loggedUser)}
         onConfigUpdated={(updated) => setConfigStatus(updated)}
       />
@@ -67,6 +80,8 @@ export default function App() {
       configStatus={configStatus}
       themeMode={themeMode}
       onThemeChange={handleThemeChange}
+      artStyle={artStyle}
+      onArtStyleChange={handleArtStyleChange}
       onLogout={handleLogout}
     />
   );

@@ -18,6 +18,7 @@ import {
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
 import ThemeNotch from './ThemeNotch';
+import ArtStyleDropdown from './ArtStyleDropdown';
 
 const CHANNELS = [
   {
@@ -186,7 +187,7 @@ const ROADMAP = [
   },
 ];
 
-export default function LoginScreen({ configStatus, authError, themeMode, onThemeChange }) {
+export default function LoginScreen({ configStatus, authError, themeMode, onThemeChange, artStyle, onArtStyleChange }) {
   const [error, setError] = useState(authError || '');
   const [activeChannelId, setActiveChannelId] = useState('ads');
   const [capFilter, setCapFilter] = useState('all');
@@ -226,7 +227,10 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
             <a href="./privacy.html" className="hover:text-[#0B0B0F] transition-colors">Privacidad</a>
           </nav>
 
-          <ThemeNotch value={themeMode} onChange={onThemeChange} />
+          <div className="flex items-center gap-2">
+            <ArtStyleDropdown value={artStyle} onChange={onArtStyleChange} />
+            <ThemeNotch value={themeMode} onChange={onThemeChange} />
+          </div>
         </div>
       </header>
 

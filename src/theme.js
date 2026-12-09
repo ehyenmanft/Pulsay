@@ -1,3 +1,5 @@
+import { applyArtStyle, getSavedArtStyle } from './artStyles';
+
 const LS_THEME = 'pulsay_theme_v1';
 
 export function getSavedTheme() {
@@ -15,7 +17,7 @@ export function resolveTheme(mode) {
   return mode === 'dark' ? 'dark' : 'light';
 }
 
-export function applyTheme(mode) {
+export function applyTheme(mode, artStyleId) {
   try {
     localStorage.setItem(LS_THEME, mode);
   } catch {
@@ -23,5 +25,6 @@ export function applyTheme(mode) {
   }
   const effective = resolveTheme(mode);
   document.documentElement.setAttribute('data-theme', effective);
+  applyArtStyle(artStyleId || getSavedArtStyle(), effective);
   return effective;
 }

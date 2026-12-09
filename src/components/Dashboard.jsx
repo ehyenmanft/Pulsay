@@ -56,8 +56,9 @@ import BusinessSuiteHub from './BusinessSuiteHub';
 import ExecutivePresentation from './ExecutivePresentation';
 import MetaSetupGuide from './MetaSetupGuide';
 import ThemeNotch from './ThemeNotch';
+import ArtStyleDropdown from './ArtStyleDropdown';
 
-export default function Dashboard({ user, configStatus, themeMode, onThemeChange, onLogout }) {
+export default function Dashboard({ user, configStatus, themeMode, onThemeChange, artStyle, onArtStyleChange, onLogout }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState('all');
@@ -496,6 +497,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               ))}
             </select>
 
+            <ArtStyleDropdown value={artStyle} onChange={onArtStyleChange} />
             <ThemeNotch value={themeMode} onChange={onThemeChange} />
 
             <button

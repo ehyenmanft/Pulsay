@@ -1,15 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --warhol-yellow: #FFE600;
-  --warhol-pink: #FF2A85;
-  --warhol-cyan: #00D4FF;
-  --warhol-orange: #FF5A00;
-  --warhol-lime: #B8FF00;
-  --warhol-ink: #0B0B0F;
-  --warhol-paper: #FFFDF5;
-  --warhol-card: #FFFFFF;
-  --warhol-subtle: #FFF4B8;
+  --art-bg: #FFFDF5;
+  --art-card: #FFFFFF;
+  --art-subtle: #FFF8D6;
+  --art-ink: #0B0B0F;
+  --art-muted: #52525B;
+  --art-border: #0B0B0F;
+  --art-shadow: 5px 5px 0px #0B0B0F;
+  --art-shadow-sm: 3px 3px 0px #0B0B0F;
+  --art-a1: #FFE600;
+  --art-a1-fg: #0B0B0F;
+  --art-a2: #FF2A85;
+  --art-a2-fg: #FFFFFF;
+  --art-a3: #00D4FF;
+  --art-a3-fg: #0B0B0F;
+  --art-a4: #B8FF00;
+  --art-a4-fg: #0B0B0F;
+  --art-pattern: radial-gradient(rgba(11, 11, 15, 0.085) 1.25px, transparent 1.25px);
+  --art-pattern-size: 16px 16px;
+  --art-radius: 12px;
+  --art-bw: 2.5px;
   --meta-blue: #0866FF;
 }
 
@@ -20,8 +31,8 @@
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: var(--warhol-paper);
-    color: var(--warhol-ink);
+    background-color: var(--art-bg);
+    color: var(--art-ink);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -40,64 +51,55 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 3px solid var(--warhol-pink);
+    outline: 3px solid var(--art-a2);
     outline-offset: 2px;
   }
 }
 
 /* ============================================================================
-   Andy Warhol Pop Art — Silkscreen Canvas, Halftones & Tactile Ink Shadows
+   Sistema Dinámico de Estilos Pictóricos (Warhol por defecto + 18 pintores)
    ============================================================================ */
 .bg-daylight-mesh {
-  background-color: #FFFDF5;
-  background-image: radial-gradient(rgba(11, 11, 15, 0.085) 1.25px, transparent 1.25px);
-  background-size: 16px 16px;
-}
-
-.pop-halftone-pink {
-  background-image: radial-gradient(rgba(255, 42, 133, 0.22) 1.5px, transparent 1.5px);
-  background-size: 10px 10px;
-}
-
-.pop-halftone-cyan {
-  background-image: radial-gradient(rgba(0, 212, 255, 0.24) 1.5px, transparent 1.5px);
-  background-size: 10px 10px;
+  background-color: var(--art-bg) !important;
+  background-image: var(--art-pattern) !important;
+  background-size: var(--art-pattern-size) !important;
+  color: var(--art-ink) !important;
 }
 
 .glass-panel {
-  background-color: #FFFFFF;
-  border: 2.5px solid #0B0B0F;
-  box-shadow: 5px 5px 0px #0B0B0F;
-  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  background-color: var(--art-card) !important;
+  border: var(--art-bw) solid var(--art-border) !important;
+  box-shadow: var(--art-shadow) !important;
+  border-radius: var(--art-radius);
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease;
 }
 
 .pop-card-interactive:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 7px 7px 0px #0B0B0F;
+  box-shadow: 7px 7px 0px var(--art-border) !important;
 }
 
 .pop-card-interactive:active {
   transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px #0B0B0F;
+  box-shadow: 2px 2px 0px var(--art-border) !important;
 }
 
 .glass-dock {
-  background-color: #FFFFFF;
-  border: 2.5px solid #0B0B0F;
-  box-shadow: 6px 6px 0px #0B0B0F;
+  background-color: var(--art-card) !important;
+  border: var(--art-bw) solid var(--art-border) !important;
+  box-shadow: var(--art-shadow) !important;
 }
 
 .glass-subtle {
-  background-color: #FFF8D6;
-  border: 2px solid #0B0B0F;
+  background-color: var(--art-subtle) !important;
+  border: 2px solid var(--art-border) !important;
 }
 
 .meta-ig-gradient,
 .ig-sunset-gradient {
-  background-color: #FF2A85;
+  background-color: var(--art-a2);
 }
 
-/* Botones táctiles con física de serigrafía Pop Art */
 .btn-tactile {
   transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 120ms ease, background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
@@ -109,37 +111,31 @@
 }
 
 .pop-btn-primary {
-  background-color: #FFE600;
-  color: #0B0B0F;
-  border: 2.5px solid #0B0B0F;
-  box-shadow: 4px 4px 0px #0B0B0F;
-  font-weight: 700;
+  background-color: var(--art-a1) !important;
+  color: var(--art-a1-fg) !important;
+  border: var(--art-bw) solid var(--art-border) !important;
+  box-shadow: var(--art-shadow-sm) !important;
+  font-weight: 800;
 }
 .pop-btn-primary:hover:not(:disabled) {
-  background-color: #FFEA2B;
-  box-shadow: 6px 6px 0px #0B0B0F;
-}
-.pop-btn-primary:active:not(:disabled) {
-  box-shadow: 1px 1px 0px #0B0B0F;
+  filter: brightness(1.04);
+  box-shadow: var(--art-shadow) !important;
 }
 
 .pop-btn-pink {
-  background-color: #FF2A85;
-  color: #FFFFFF;
-  border: 2.5px solid #0B0B0F;
-  box-shadow: 4px 4px 0px #0B0B0F;
-  font-weight: 700;
+  background-color: var(--art-a2) !important;
+  color: var(--art-a2-fg) !important;
+  border: var(--art-bw) solid var(--art-border) !important;
+  box-shadow: var(--art-shadow-sm) !important;
+  font-weight: 800;
 }
 .pop-btn-pink:hover:not(:disabled) {
-  background-color: #FF4293;
-  box-shadow: 6px 6px 0px #0B0B0F;
-}
-.pop-btn-pink:active:not(:disabled) {
-  box-shadow: 1px 1px 0px #0B0B0F;
+  filter: brightness(1.06);
+  box-shadow: var(--art-shadow) !important;
 }
 
 /* ============================================================================
-   Frases y palabras de énfasis estilizadas y marcadas (Pop Art Highlighters)
+   Frases y palabras de énfasis estilizadas y marcadas
    ============================================================================ */
 .pop-mark-yellow,
 .pop-mark-pink,
@@ -148,8 +144,8 @@
   display: inline-block;
   padding: 0.04em 0.34em;
   margin: 0 0.04em;
-  border: 2px solid #0B0B0F;
-  box-shadow: 2.5px 2.5px 0px #0B0B0F;
+  border: 2px solid var(--art-border);
+  box-shadow: var(--art-shadow-sm);
   font-weight: 800;
   line-height: 1.15;
   transform: rotate(-1.2deg);
@@ -164,25 +160,25 @@
 }
 
 .pop-mark-yellow {
-  background-color: #FFE600;
-  color: #0B0B0F;
+  background-color: var(--art-a1);
+  color: var(--art-a1-fg);
 }
 
 .pop-mark-pink {
-  background-color: #FF2A85;
-  color: #FFFFFF;
+  background-color: var(--art-a2);
+  color: var(--art-a2-fg);
   transform: rotate(1deg);
 }
 
 .pop-mark-cyan {
-  background-color: #00D4FF;
-  color: #0B0B0F;
+  background-color: var(--art-a3);
+  color: var(--art-a3-fg);
   transform: rotate(-0.8deg);
 }
 
 .pop-mark-lime {
-  background-color: #B8FF00;
-  color: #0B0B0F;
+  background-color: var(--art-a4);
+  color: var(--art-a4-fg);
   transform: rotate(1.1deg);
 }
 
@@ -191,8 +187,8 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
-  border: 2px solid #0B0B0F;
-  box-shadow: 3px 3px 0px #0B0B0F;
+  border: 2px solid var(--art-border);
+  box-shadow: var(--art-shadow-sm);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 700;
   text-transform: uppercase;
@@ -201,7 +197,7 @@
 
 .pop-underline {
   text-decoration: underline;
-  text-decoration-color: #FF2A85;
+  text-decoration-color: var(--art-a2);
   text-decoration-thickness: 4px;
   text-underline-offset: 4px;
   font-weight: 700;
@@ -242,93 +238,57 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #0B0B0F;
+  background: var(--art-border);
   border-radius: 9999px;
   border: 2px solid transparent;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #FF2A85;
+  background: var(--art-a2);
 }
 
 /* ============================================================================
-   Modo Oscuro: "Factory Night" (Neon Pop Art) activado con [data-theme="dark"]
+   Adaptación de texto y superficies para Modo Claro / Modo Oscuro dinámico
    ============================================================================ */
-[data-theme="dark"] body,
-[data-theme="dark"] .bg-daylight-mesh {
-  background-color: #0D0D14 !important;
-  background-image: radial-gradient(rgba(255, 230, 0, 0.11) 1.25px, transparent 1.25px) !important;
-  background-size: 16px 16px !important;
-  color: #FFFDF5 !important;
-}
-
-[data-theme="dark"] .glass-panel,
-[data-theme="dark"] .glass-dock {
-  background-color: #161622 !important;
-  border: 2.5px solid #FFE600 !important;
-  box-shadow: 5px 5px 0px #FF2A85 !important;
-}
-
-[data-theme="dark"] .pop-card-interactive:hover {
-  box-shadow: 7px 7px 0px #00D4FF !important;
-}
-
-[data-theme="dark"] .glass-subtle {
-  background-color: #1F1F2E !important;
-  border: 2px solid #00D4FF !important;
-}
-
-[data-theme="dark"] .pop-stamp,
-[data-theme="dark"] .pop-btn-primary,
-[data-theme="dark"] .pop-btn-pink {
-  border-color: #FFFDF5 !important;
-  box-shadow: 4px 4px 0px #00D4FF !important;
-}
-
-[data-theme="dark"] .pop-mark-yellow,
-[data-theme="dark"] .pop-mark-pink,
-[data-theme="dark"] .pop-mark-cyan,
-[data-theme="dark"] .pop-mark-lime {
-  border-color: #FFFDF5 !important;
-  box-shadow: 2.5px 2.5px 0px #0B0B0F !important;
-}
-
 [data-theme="dark"] .text-slate-900,
 [data-theme="dark"] .text-zinc-900,
-[data-theme="dark"] .text-\[\#0B0B0F\] { color: #FFFDF5 !important; }
+[data-theme="dark"] .text-\[\#0B0B0F\] { color: var(--art-ink) !important; }
 [data-theme="dark"] .text-slate-800,
-[data-theme="dark"] .text-zinc-800 { color: #F4F4F5 !important; }
+[data-theme="dark"] .text-zinc-800 { color: var(--art-ink) !important; }
 [data-theme="dark"] .text-slate-700,
-[data-theme="dark"] .text-zinc-700 { color: #E4E4E7 !important; }
+[data-theme="dark"] .text-zinc-700 { color: var(--art-ink) !important; opacity: 0.9; }
 [data-theme="dark"] .text-slate-600,
-[data-theme="dark"] .text-zinc-600 { color: #D4D4D8 !important; }
+[data-theme="dark"] .text-zinc-600 { color: var(--art-muted) !important; }
 [data-theme="dark"] .text-slate-500,
-[data-theme="dark"] .text-zinc-500 { color: #A1A1AA !important; }
+[data-theme="dark"] .text-zinc-500 { color: var(--art-muted) !important; }
 
-/* Mantener texto oscuro dentro de bloques brillantes en modo oscuro */
 [data-theme="dark"] .pop-mark-yellow,
+[data-theme="dark"] .bg-\[\#FFE600\] {
+  color: var(--art-a1-fg) !important;
+}
 [data-theme="dark"] .pop-mark-cyan,
+[data-theme="dark"] .bg-\[\#00D4FF\] {
+  color: var(--art-a3-fg) !important;
+}
 [data-theme="dark"] .pop-mark-lime,
-[data-theme="dark"] .pop-btn-primary,
-[data-theme="dark"] .bg-\[\#FFE600\],
-[data-theme="dark"] .bg-\[\#00D4FF\],
 [data-theme="dark"] .bg-\[\#B8FF00\] {
-  color: #0B0B0F !important;
+  color: var(--art-a4-fg) !important;
 }
 
 [data-theme="dark"] .bg-white,
 [data-theme="dark"] .bg-\[\#FFFDF5\],
+[data-theme="dark"] .bg-\[\#FFF8D6\],
 [data-theme="dark"] .bg-white\/90,
 [data-theme="dark"] .bg-white\/85,
 [data-theme="dark"] .bg-white\/80,
 [data-theme="dark"] .bg-white\/75,
 [data-theme="dark"] .bg-white\/60,
 [data-theme="dark"] .bg-white\/50 {
-  background-color: #161622 !important;
+  background-color: var(--art-card) !important;
 }
 
 [data-theme="dark"] .bg-slate-100,
 [data-theme="dark"] .bg-zinc-100 {
-  background-color: #1F1F2E !important;
+  background-color: var(--art-subtle) !important;
 }
 
 [data-theme="dark"] .border-slate-200,
@@ -340,19 +300,19 @@
 [data-theme="dark"] .border-slate-900\/\[0\.08\],
 [data-theme="dark"] .border-slate-900\/\[0\.07\],
 [data-theme="dark"] .border-slate-900\/\[0\.06\] {
-  border-color: #3F3F55 !important;
+  border-color: var(--art-border) !important;
 }
 
 [data-theme="dark"] .divide-slate-200\/70 > :not(:last-child) {
-  border-color: #2E2E42 !important;
+  border-color: var(--art-subtle) !important;
 }
 
 [data-theme="dark"] .hover\:bg-white:hover,
 [data-theme="dark"] .hover\:bg-zinc-100:hover {
-  background-color: #232336 !important;
+  background-color: var(--art-subtle) !important;
 }
 
 [data-theme="dark"] select option {
-  background-color: #161622;
-  color: #FFFDF5;
+  background-color: var(--art-card);
+  color: var(--art-ink);
 }
