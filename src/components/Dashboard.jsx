@@ -282,7 +282,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
           <div className="flex items-center gap-3">
             <BrandLogo size={36} />
             <div>
-              <span className="font-bold text-white tracking-tight">MetaPulse</span>
+              <span className="font-bold text-white tracking-tight">Pulsay</span>
               <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
                 {user.mode === 'meta' ? 'Meta Live' : 'Modo Demo'}
               </span>
@@ -518,11 +518,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                             <td className="px-4 py-3 text-emerald-400 font-semibold">{pg.engagementRate}%</td>
                             <td className="px-4 py-3">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                                  unreadDms > 0
-                                    ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
-                                    : 'bg-slate-800 text-slate-400'
-                                }`}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${unreadDms > 0
+                                  ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
+                                  : 'bg-slate-800 text-slate-400'
+                                  }`}
                               >
                                 {unreadDms} pendientes
                               </span>
@@ -677,11 +676,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                               key={plat}
                               type="button"
                               onClick={() => togglePublishTarget(p, plat)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
-                                active
-                                  ? 'bg-blue-600 border-blue-500 text-white'
-                                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-                              }`}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${active
+                                ? 'bg-blue-600 border-blue-500 text-white'
+                                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                                }`}
                             >
                               {plat === 'WhatsApp' ? 'WhatsApp Difusión' : plat}
                             </button>

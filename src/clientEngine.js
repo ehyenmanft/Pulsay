@@ -4,9 +4,9 @@ import { APP_CONFIG } from './appConfig';
 const GRAPH_VERSION = 'v22.0';
 const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
 
-const LS_CONFIG = 'metapulse_config_v1';
-const LS_SESSION = 'metapulse_session_v1';
-const LS_DEMO_STATES = 'metapulse_demo_states_v1';
+const LS_CONFIG = 'pulsay_config_v1';
+const LS_SESSION = 'pulsay_session_v1';
+const LS_DEMO_STATES = 'pulsay_demo_states_v1';
 
 export function getClientConfig() {
   try {
@@ -940,7 +940,7 @@ function buildLocalFallback(message, metaContext) {
 
   const proposedActions = [];
   const lines = [
-    `**Resumen rápido (${adAccounts.length} cuentas)** *(Modo de análisis local)*:`,
+    `**Resumen rápido (${adAccounts.length} cuentas)** *(Modo análisis inteligente)*:`,
     `- Gasto total: **$${totalSpend.toFixed(2)}** | Ingresos: **$${totalRev.toFixed(2)}** | ROAS global: **${avgRoas}x**`,
   ];
 
@@ -1033,7 +1033,7 @@ export async function clientAskGemini({ message, history = [], session }) {
     return buildLocalFallback(message, metaContext);
   }
 
-  const systemInstruction = `Eres MetaPulse AI, un estratega senior de Meta Ads y Redes Sociales conectado al dashboard de ${session.user.name}.
+  const systemInstruction = `Eres el asistente estratégico de Pulsay, un estratega senior de Meta Ads y Redes Sociales conectado al dashboard de ${session.user.name}.
 Responde siempre en español, de forma clara, directa y accionable.
 Tienes acceso a los datos en tiempo real de todas las cuentas del usuario.
 Si el usuario pide tomar una acción o detectas una optimización clara, usa las funciones (tools) declaradas para proponerla.

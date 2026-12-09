@@ -63,7 +63,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
             </div>
           </div>
           <span className="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-            {geminiConfigured ? 'Gemini API Activa' : 'Modo Local (sin API Key)'}
+            {geminiConfigured ? 'IA Activa' : 'Modo Inteligente Local'}
           </span>
         </div>
 
@@ -134,7 +134,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
             type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="Tema o producto (opcional: si lo dejas vacío, Gemini elige según tus métricas)..."
+            placeholder="Tema o producto (opcional: si lo dejas vacío, el asistente elige según tus métricas)..."
             className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
           />
           <button

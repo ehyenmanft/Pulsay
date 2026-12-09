@@ -54,7 +54,7 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
         {
           id: `e_${Date.now()}`,
           role: 'assistant',
-          text: `Error al consultar Gemini: ${err.message}`,
+          text: `No se pudo procesar la consulta: ${err.message}`,
           proposedActions: [],
         },
       ]);
@@ -72,11 +72,11 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
           m.id !== msgId
             ? m
             : {
-                ...m,
-                proposedActions: m.proposedActions.map((a) =>
-                  a.id === action.id ? { ...a, status: 'executed' } : a
-                ),
-              }
+              ...m,
+              proposedActions: m.proposedActions.map((a) =>
+                a.id === action.id ? { ...a, status: 'executed' } : a
+              ),
+            }
         )
       );
     } catch {
@@ -92,11 +92,11 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
         m.id !== msgId
           ? m
           : {
-              ...m,
-              proposedActions: m.proposedActions.map((a) =>
-                a.id === actionId ? { ...a, status: 'dismissed' } : a
-              ),
-            }
+            ...m,
+            proposedActions: m.proposedActions.map((a) =>
+              a.id === actionId ? { ...a, status: 'dismissed' } : a
+            ),
+          }
       )
     );
   };
@@ -110,15 +110,15 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
             <Activity className="w-4 h-4 text-blue-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Asistente de Estrategia</h3>
+            <h3 className="text-sm font-semibold text-white">Asistente Pulsay</h3>
             <p className="text-[11px] text-slate-400">
-              {geminiConfigured ? 'Gemini API conectada' : 'Modo análisis local (sin API Key)'}
+              {geminiConfigured ? 'Motor IA conectado' : 'Modo análisis inteligente'}
             </p>
           </div>
         </div>
         <span
-          className={`w-2 h-2 rounded-full ${geminiConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`}
-          title={geminiConfigured ? 'Gemini activo' : 'Agrega GEMINI_API_KEY en .env'}
+          className={`w-2 h-2 rounded-full ${geminiConfigured ? 'bg-emerald-400' : 'bg-blue-400'}`}
+          title={geminiConfigured ? 'Motor IA activo' : 'Modo local activo'}
         />
       </div>
 
@@ -127,11 +127,10 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
         {messages.map((msg) => (
           <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
             <div
-              className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
-                msg.role === 'user'
-                  ? 'bg-blue-600 text-white rounded-br-sm'
-                  : 'bg-slate-800 text-slate-200 border border-slate-700/70 rounded-bl-sm'
-              }`}
+              className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${msg.role === 'user'
+                ? 'bg-blue-600 text-white rounded-br-sm'
+                : 'bg-slate-800 text-slate-200 border border-slate-700/70 rounded-bl-sm'
+                }`}
             >
               {msg.text}
             </div>
@@ -230,7 +229,7 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Pregunta o pide una acción a Gemini..."
+          placeholder="Pregunta o pide una acción al asistente..."
           className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
         />
         <button

@@ -44,7 +44,7 @@ export default function LoginScreen({ configStatus, authError, onLoginSuccess })
         <div className="flex items-center gap-3 mb-6">
           <BrandLogo size={42} />
           <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">MetaPulse</h1>
+            <h1 className="text-xl font-bold text-white tracking-tight">Pulsay</h1>
             <p className="text-xs text-slate-400">Gestión unificada de cuentas Meta</p>
           </div>
         </div>
