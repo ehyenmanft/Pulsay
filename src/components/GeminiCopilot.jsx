@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Send, CheckCircle2, XCircle, Loader2, Zap } from 'lucide-react';
+import { Activity, Send, CheckCircle2, XCircle, Loader2, Zap } from 'lucide-react';
 import { api } from '../api';
 
 const QUICK_PROMPTS = [
@@ -106,11 +106,11 @@ export default function GeminiCopilot({ geminiConfigured, onExecuteAction }) {
       {/* Header */}
       <div className="p-4 border-b border-slate-800 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-white" />
+          <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center">
+            <Activity className="w-4 h-4 text-blue-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Copiloto Gemini</h3>
+            <h3 className="text-sm font-semibold text-white">Asistente de Estrategia</h3>
             <p className="text-[11px] text-slate-400">
               {geminiConfigured ? 'Gemini API conectada' : 'Modo análisis local (sin API Key)'}
             </p>

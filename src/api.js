@@ -46,7 +46,7 @@ export const api = {
   startMetaOAuth: () => {
     const { metaAppId } = getClientConfig();
     if (!metaAppId) {
-      throw new Error('Configura primero tu Meta App ID en el botón de Configuración (⚙️).');
+      throw new Error('Falta configurar el Meta App ID en appConfig.js.');
     }
     startMetaBrowserOAuth(metaAppId);
   },
@@ -60,21 +60,21 @@ export const api = {
       user:
         demoUserId === 'demo-client'
           ? {
-              id: 'demo-client',
-              name: 'Sofía Martínez (Cliente)',
-              email: 'sofia@boutique-luna.com',
-              avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sofia',
-              mode: 'demo',
-              role: 'Cliente / Marca Única',
-            }
+            id: 'demo-client',
+            name: 'Sofía Martínez (Cliente)',
+            email: 'sofia@boutique-luna.com',
+            avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sofia',
+            mode: 'demo',
+            role: 'Cliente / Marca Única',
+          }
           : {
-              id: 'demo-admin',
-              name: 'James (Admin Multi-Cuenta)',
-              email: 'james@agencia-growth.com',
-              avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=James',
-              mode: 'demo',
-              role: 'Administrador de Portafolio',
-            },
+            id: 'demo-admin',
+            name: 'James (Admin Multi-Cuenta)',
+            email: 'james@agencia-growth.com',
+            avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=James',
+            mode: 'demo',
+            role: 'Administrador de Portafolio',
+          },
     };
     saveClientSession(session);
     return { ok: true, user: session.user };

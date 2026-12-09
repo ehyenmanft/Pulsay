@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Wand2, Copy, Check, Send, ArrowUpRight, Loader2, Lightbulb, Video } from 'lucide-react';
+import { PenLine, Wand2, Copy, Check, Send, ArrowUpRight, Loader2, Lightbulb, Video } from 'lucide-react';
 import { api } from '../api';
 
 const OBJECTIVES = ['Ventas / Conversión', 'Engagement / Comunidad', 'Educativo / Autoridad', 'Lanzamiento / Oferta'];
@@ -52,8 +52,8 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center">
-              <Wand2 className="w-4 h-4 text-white" />
+            <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center">
+              <Wand2 className="w-4 h-4 text-blue-400" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-white">Estudio Creativo IA</h3>
@@ -140,9 +140,9 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <PenLine className="w-4 h-4" />}
             Generar 3 propuestas
           </button>
         </div>

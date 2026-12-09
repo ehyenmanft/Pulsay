@@ -129,7 +129,7 @@ function buildInitialDemoData(demoUserId) {
           pageId: 'page_771',
           pageName: 'Boutique Luna Oficial',
           platform: 'Instagram',
-          message: 'Nueva colección cápsula ya disponible en tienda online ✨',
+          message: 'Nueva colección cápsula ya disponible en tienda online.',
           createdAt: '2026-12-08T16:30:00Z',
           likes: 842,
           commentsCount: 34,
@@ -322,7 +322,7 @@ function buildInitialDemoData(demoUserId) {
         reach: 31500,
         comments: [
           { id: 'c_101_1', author: 'carlos_m92', text: '¿Cuál es el precio con envío a Monterrey?', replied: false, replyText: '' },
-          { id: 'c_101_2', author: 'ana.sofia', text: 'Me encantó el mío, llegó súper rápido 🙌', replied: true, replyText: '¡Gracias por tu compra Ana!' },
+          { id: 'c_101_2', author: 'ana.sofia', text: 'Me encantó el mío, llegó súper rápido.', replied: true, replyText: '¡Gracias por tu compra Ana!' },
         ],
       },
       {
@@ -940,7 +940,7 @@ function buildLocalFallback(message, metaContext) {
 
   const proposedActions = [];
   const lines = [
-    `📊 **Resumen rápido (${adAccounts.length} cuentas)** *(Modo local; agrega tu Gemini API Key en Configuración para IA completa)*:`,
+    `**Resumen rápido (${adAccounts.length} cuentas)** *(Modo de análisis local)*:`,
     `- Gasto total: **$${totalSpend.toFixed(2)}** | Ingresos: **$${totalRev.toFixed(2)}** | ROAS global: **${avgRoas}x**`,
   ];
 
@@ -949,7 +949,7 @@ function buildLocalFallback(message, metaContext) {
   }
 
   if ((q.includes('pausa') || q.includes('optimiz') || q.includes('peor') || q.includes('recomend') || q.includes('accion')) && worstCmp) {
-    lines.push(`- ⚠️ **${worstCmp.name}** tiene el rendimiento más bajo (ROAS **${worstCmp.roas}x**, CPA **$${worstCmp.cpa}**).`);
+    lines.push(`- Alerta: **${worstCmp.name}** tiene el rendimiento más bajo (ROAS **${worstCmp.roas}x**, CPA **$${worstCmp.cpa}**).`);
     proposedActions.push({
       id: `act_${Date.now()}_1`,
       type: 'toggle_campaign_status',
@@ -979,7 +979,7 @@ function buildLocalFallback(message, metaContext) {
   }
 
   if ((q.includes('coment') || q.includes('respond') || q.includes('orgánic') || q.includes('organic')) && pendingComment) {
-    lines.push(`- 💬 Comentario pendiente de **${pendingComment.author}**: *"${pendingComment.text}"*.`);
+    lines.push(`- Comentario pendiente de **${pendingComment.author}**: *"${pendingComment.text}"*.`);
     proposedActions.push({
       id: `act_${Date.now()}_3`,
       type: 'reply_comment',
@@ -987,14 +987,14 @@ function buildLocalFallback(message, metaContext) {
       params: {
         commentId: pendingComment.id,
         author: pendingComment.author,
-        replyText: `¡Hola ${pendingComment.author}! Con gusto te ayudamos por mensaje directo con todos los detalles. 😊`,
+        replyText: `Hola ${pendingComment.author}, con gusto te ayudamos por mensaje directo con todos los detalles.`,
       },
     });
   }
 
   if ((q.includes('mensaj') || q.includes('dm') || q.includes('inbox') || q.includes('chat')) && unreadDm) {
     const lastMsg = unreadDm.messages[unreadDm.messages.length - 1]?.text || '';
-    lines.push(`- ✉️ Tienes un mensaje sin leer de **${unreadDm.participantName}** (${unreadDm.platform}): *"${lastMsg}"*.`);
+    lines.push(`- Mensaje sin leer de **${unreadDm.participantName}** (${unreadDm.platform}): *"${lastMsg}"*.`);
     proposedActions.push({
       id: `act_${Date.now()}_4`,
       type: 'reply_dm',
@@ -1193,8 +1193,8 @@ function buildLocalContentProposals({ page, objective, format, tone, topic, meta
       id: `idea_${Date.now()}_1`,
       angle: `Ángulo de Prueba Social & Conversión (${objective})`,
       whyItWorks: `Aprovecha el impulso de ${hookRef} con un gancho directo orientado a acción.`,
-      hook: `¿Sigues dudando si ${subject} es para ti? Mira lo que logran nuestros clientes en su primera semana 👇`,
-      copy: `¿Sigues dudando si ${subject} es para ti? 👇\n\nEsta semana activamos beneficios especiales para nuestra comunidad de ${page?.name || 'Meta'}. Resultados comprobados, atención personalizada y envío rápido.\n\n💬 Comenta "INFO" o escríbenos por mensaje directo para recibir asesoría hoy mismo.\n\n#${(page?.name || 'marca').replace(/\s+/g, '')} #MetaAds #Resultados`,
+      hook: `¿Sigues dudando si ${subject} es para ti? Mira lo que logran nuestros clientes en su primera semana.`,
+      copy: `¿Sigues dudando si ${subject} es para ti?\n\nEsta semana activamos beneficios especiales para nuestra comunidad de ${page?.name || 'Meta'}. Resultados comprobados, atención personalizada y envío rápido.\n\nComenta "INFO" o escríbenos por mensaje directo para recibir asesoría hoy mismo.\n\n#${(page?.name || 'marca').replace(/\s+/g, '')} #MetaAds #Resultados`,
       visualIdea: format.includes('Reel')
         ? 'Video vertical 15s: 3s gancho con texto grande + 8s demostración rápida del producto + 4s testimonio real y CTA.'
         : 'Carrusel de 3 láminas: Portada con beneficio principal, lámina 2 con prueba social/reseña, lámina 3 con oferta y CTA.',
@@ -1206,8 +1206,8 @@ function buildLocalContentProposals({ page, objective, format, tone, topic, meta
       whyItWorks: pendingQuestion
         ? `Responde directamente a dudas reales detectadas en tus comentarios ("${pendingQuestion}").`
         : `Refuerza la autoridad de ${page?.name || 'tu marca'} con tono ${tone.toLowerCase()}.`,
-      hook: `Lo que nadie te cuenta antes de elegir ${subject} (guía rápida en 3 puntos) ✨`,
-      copy: `Lo que nadie te cuenta antes de elegir ${subject} ✨\n\n1️⃣ Calidad verificada desde el primer uso.\n2️⃣ Acompañamiento real si tienes dudas antes o después de tu compra.\n3️⃣ Garantía y soporte directo por este canal.\n\n${topPost ? `💡 Inspirado en lo que más les gustó de nuestra comunidad (${topPost.likes} reacciones).` : ''}\n\nGuarda este post para tenerlo a la mano y compártelo con alguien que lo necesite. 🔖`,
+      hook: `Lo que nadie te cuenta antes de elegir ${subject} (guía rápida en 3 puntos).`,
+      copy: `Lo que nadie te cuenta antes de elegir ${subject}:\n\n1. Calidad verificada desde el primer uso.\n2. Acompañamiento real si tienes dudas antes o después de tu compra.\n3. Garantía y soporte directo por este canal.\n\n${topPost ? `Inspirado en lo que más les gustó de nuestra comunidad (${topPost.likes} reacciones).` : ''}\n\nGuarda este post para tenerlo a la mano y compártelo con alguien que lo necesite.`,
       visualIdea: 'Imagen limpia con tipografía clara (fondo oscuro o de marca) enumerando los 3 puntos clave.',
       cta: 'Guardar publicación / Comentar duda',
     },
@@ -1215,8 +1215,8 @@ function buildLocalContentProposals({ page, objective, format, tone, topic, meta
       id: `idea_${Date.now()}_3`,
       angle: 'Ángulo Oferta / Urgencia Controlada',
       whyItWorks: `Diseñado para acelerar cierres en tráfico tibio y retargeting (${format}).`,
-      hook: `⏰ Últimas horas para aprovechar ${subject} con condiciones preferenciales.`,
-      copy: `⏰ Últimas horas para aprovechar ${subject} con condiciones preferenciales en ${page?.name || 'nuestra tienda'}.\n\nSi ya habías visto nuestras publicaciones anteriores, este es el mejor momento para dar el paso.\n\n👉 Escríbenos ahora o haz clic en el enlace de nuestra bio antes de que cierre la promoción.`,
+      hook: `Últimas horas para aprovechar ${subject} con condiciones preferenciales.`,
+      copy: `Últimas horas para aprovechar ${subject} con condiciones preferenciales en ${page?.name || 'nuestra tienda'}.\n\nSi ya habías visto nuestras publicaciones anteriores, este es el mejor momento para dar el paso.\n\nEscríbenos ahora o haz clic en el enlace de nuestra bio antes de que cierre la promoción.`,
       visualIdea: 'Foto de producto en primer plano con etiqueta minimalista de "Cupos limitados / Últimas horas".',
       cta: 'Aprovechar oferta hoy',
     },

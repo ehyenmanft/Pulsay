@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Sparkles,
   LogOut,
   RefreshCw,
   DollarSign,
@@ -36,6 +35,7 @@ import {
 import { api } from '../api';
 import GeminiCopilot from './GeminiCopilot';
 import ContentStudio from './ContentStudio';
+import BrandLogo from './BrandLogo';
 
 export default function Dashboard({ user, configStatus, onLogout }) {
   const [data, setData] = useState(null);
@@ -266,11 +266,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl border flex items-center gap-2.5 text-xs font-medium ${
-            toast.type === 'error'
-              ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
-              : 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
-          }`}
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl border flex items-center gap-2.5 text-xs font-medium ${toast.type === 'error'
+            ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+            : 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+            }`}
         >
           {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
           {toast.message}
@@ -281,11 +280,9 @@ export default function Dashboard({ user, configStatus, onLogout }) {
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
+            <BrandLogo size={36} />
             <div>
-              <span className="font-bold text-white tracking-tight">MetaPulse AI</span>
+              <span className="font-bold text-white tracking-tight">MetaPulse</span>
               <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
                 {user.mode === 'meta' ? 'Meta Live' : 'Modo Demo'}
               </span>
@@ -346,51 +343,46 @@ export default function Dashboard({ user, configStatus, onLogout }) {
           <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
             <button
               onClick={() => setActiveTab('overview')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
-                activeTab === 'overview'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'overview'
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
             >
               <BarChart3 className="w-4 h-4" /> Resumen & Métricas
             </button>
             <button
               onClick={() => setActiveTab('campaigns')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
-                activeTab === 'campaigns'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'campaigns'
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
             >
               <Layers className="w-4 h-4" /> Campañas Ads ({filteredCampaigns.length})
             </button>
             <button
               onClick={() => setActiveTab('organic')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
-                activeTab === 'organic'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'organic'
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
             >
               <Globe className="w-4 h-4" /> Publicaciones ({data?.posts?.length || 0})
             </button>
             <button
               onClick={() => setActiveTab('inbox')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
-                activeTab === 'inbox'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'inbox'
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
             >
               <Inbox className="w-4 h-4" /> Mensajes ({(data?.conversations || []).filter((c) => c.unread).length} nuevos)
             </button>
             <button
               onClick={() => setActiveTab('studio')}
-              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
-                activeTab === 'studio'
-                  ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
-                  : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${activeTab === 'studio'
+                ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
+                : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
+                }`}
             >
               <Wand2 className="w-4 h-4" /> Estudio Creativo IA
             </button>
@@ -574,11 +566,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                         </td>
                         <td className="px-4 py-3.5">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                              cmp.status === 'ACTIVE'
-                                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                : 'bg-slate-700/50 text-slate-300 border border-slate-600'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${cmp.status === 'ACTIVE'
+                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-slate-700/50 text-slate-300 border border-slate-600'
+                              }`}
                           >
                             {cmp.status === 'ACTIVE' ? 'Activa' : 'Pausada'}
                           </span>
@@ -618,11 +609,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                         <td className="px-4 py-3.5 text-right">
                           <button
                             onClick={() => handleToggleCampaign(cmp)}
-                            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
-                              cmp.status === 'ACTIVE'
-                                ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
-                                : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
-                            }`}
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${cmp.status === 'ACTIVE'
+                              ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
+                              : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                              }`}
                           >
                             {cmp.status === 'ACTIVE' ? (
                               <>
@@ -848,9 +838,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                     <button
                       key={conv.id}
                       onClick={() => setSelectedConvId(conv.id)}
-                      className={`w-full p-3.5 text-left transition cursor-pointer ${
-                        selectedConvId === conv.id ? 'bg-blue-600/15' : 'hover:bg-slate-800/40'
-                      }`}
+                      className={`w-full p-3.5 text-left transition cursor-pointer ${selectedConvId === conv.id ? 'bg-blue-600/15' : 'hover:bg-slate-800/40'
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-semibold text-white">{conv.participantName}</span>
@@ -898,11 +887,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                             className={`flex flex-col ${m.sender === 'page' ? 'items-end' : 'items-start'}`}
                           >
                             <div
-                              className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-xs ${
-                                m.sender === 'page'
-                                  ? 'bg-blue-600 text-white rounded-br-sm'
-                                  : 'bg-slate-800 text-slate-200 rounded-bl-sm'
-                              }`}
+                              className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-xs ${m.sender === 'page'
+                                ? 'bg-blue-600 text-white rounded-br-sm'
+                                : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                                }`}
                             >
                               {m.text}
                             </div>

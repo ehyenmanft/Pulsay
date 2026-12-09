@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Sparkles, ShieldCheck, Users, AlertCircle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Users, AlertCircle, ArrowRight } from 'lucide-react';
 import { api } from '../api';
+import BrandLogo from './BrandLogo';
 
 export default function LoginScreen({ configStatus, authError, onLoginSuccess }) {
   const [loadingId, setLoadingId] = useState(null);
@@ -41,12 +42,10 @@ export default function LoginScreen({ configStatus, authError, onLoginSuccess })
 
       <div className="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-8 shadow-2xl backdrop-blur-xl relative z-10">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <Sparkles className="w-6 h-6 text-white" />
-          </div>
+          <BrandLogo size={42} />
           <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">MetaPulse AI</h1>
-            <p className="text-xs text-slate-400">Tus cuentas de Meta e IA en un solo lugar</p>
+            <h1 className="text-xl font-bold text-white tracking-tight">MetaPulse</h1>
+            <p className="text-xs text-slate-400">Gestión unificada de cuentas Meta</p>
           </div>
         </div>
 
