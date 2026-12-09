@@ -116,6 +116,8 @@ function buildInitialDemoData(demoUserId) {
           name: 'Boutique Luna Oficial',
           platform: 'Facebook + Instagram',
           igHandle: '@boutiqueluna.of',
+          threadsHandle: '@boutiqueluna.of',
+          whatsappNumber: '+52 55 8810 2930',
           followers: 28400,
           reach30d: 95200,
           engagementRate: 4.8,
@@ -287,8 +289,10 @@ function buildInitialDemoData(demoUserId) {
       {
         id: 'page_101',
         name: 'Tienda Nova MX',
-        platform: 'Facebook + Instagram',
+        platform: 'Facebook + Instagram + Threads + WhatsApp',
         igHandle: '@tiendanova.mx',
+        threadsHandle: '@tiendanova.mx',
+        whatsappNumber: '+52 55 1049 2811',
         followers: 64200,
         reach30d: 218400,
         engagementRate: 4.3,
@@ -296,8 +300,10 @@ function buildInitialDemoData(demoUserId) {
       {
         id: 'page_201',
         name: 'CloudFlow SaaS',
-        platform: 'Facebook + Instagram',
+        platform: 'Facebook + Instagram + Threads',
         igHandle: '@cloudflow.latam',
+        threadsHandle: '@cloudflow.latam',
+        whatsappNumber: '+52 55 2093 8471',
         followers: 19800,
         reach30d: 54100,
         engagementRate: 3.1,
@@ -774,6 +780,51 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
     });
   }
   return { ok: true };
+}
+
+export async function clientPublishMulti({ session, targets = [], message, imageUrl = '' }) {
+  if (!message?.trim()) throw new Error('El texto no puede estar vacío');
+  if (!targets || targets.length === 0) throw new Error('Selecciona al menos una cuenta y plataforma destino');
+
+  const results = [];
+  for (const t of targets) {
+    try {
+      if (t.platform === 'Threads' || t.platform === 'WhatsApp') {
+        if (session.mode === 'demo') {
+          const state = getDemoState(session.user.id);
+          const page = state.pages.find((p) => p.id === t.pageId) || state.pages[0];
+          state.posts.unshift({
+            id: `post_${Date.now()}_${t.platform}`,
+            pageId: page.id,
+            pageName: page.name,
+            platform: t.platform === 'WhatsApp' ? 'WhatsApp Difusión' : 'Threads',
+            imageUrl: imageUrl?.trim() || '',
+            message: message.trim(),
+            createdAt: new Date().toISOString(),
+            likes: 0,
+            commentsCount: 0,
+            reach: t.platform === 'WhatsApp' ? 240 : 180,
+            comments: [],
+          });
+          saveDemoState(session.user.id, state);
+          results.push({ target: `${t.pageName} (${t.platform})`, ok: true });
+        } else {
+          // En Meta real, Threads API y WhatsApp Cloud API requieren endpoints/tokens específicos de Threads/WABA
+          throw new Error(
+            t.platform === 'Threads'
+              ? 'Threads requiere token OAuth de threads.net (threads_content_publish).'
+              : 'WhatsApp Cloud API requiere Phone Number ID y plantilla aprobada.'
+          );
+        }
+      } else {
+        await clientPublishPost(session, t.pageId, message, imageUrl, t.platform);
+        results.push({ target: `${t.pageName} (${t.platform})`, ok: true });
+      }
+    } catch (err) {
+      results.push({ target: `${t.pageName} (${t.platform})`, ok: false, error: err.message });
+    }
+  }
+  return { results };
 }
 
 export async function clientEditPost(session, postId, newMessage) {

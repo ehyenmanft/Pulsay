@@ -48,7 +48,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
   const [editingBudgetId, setEditingBudgetId] = useState(null);
   const [budgetInput, setBudgetInput] = useState('');
   const [newPostPageId, setNewPostPageId] = useState('');
-  const [newPostPlatform, setNewPostPlatform] = useState('Facebook');
+  const [selectedTargets, setSelectedTargets] = useState([]);
   const [newPostImageUrl, setNewPostImageUrl] = useState('');
   const [newPostText, setNewPostText] = useState('');
   const [editingPostId, setEditingPostId] = useState(null);
@@ -69,6 +69,11 @@ export default function Dashboard({ user, configStatus, onLogout }) {
       setData(res);
       if (res.pages?.length > 0 && !newPostPageId) {
         setNewPostPageId(res.pages[0].id);
+      }
+      if (res.pages?.length > 0 && selectedTargets.length === 0) {
+        setSelectedTargets([
+          { pageId: res.pages[0].id, pageName: res.pages[0].name, platform: 'Facebook' },
+        ]);
       }
       if (res.conversations?.length > 0 && !selectedConvId) {
         setSelectedConvId(res.conversations[0].id);
@@ -141,14 +146,47 @@ export default function Dashboard({ user, configStatus, onLogout }) {
     }
   };
 
+  const togglePublishTarget = (page, platform) => {
+    setSelectedTargets((prev) => {
+      const exists = prev.some((t) => t.pageId === page.id && t.platform === platform);
+      if (exists) {
+        return prev.filter((t) => !(t.pageId === page.id && t.platform === platform));
+      }
+      return [...prev, { pageId: page.id, pageName: page.name, platform }];
+    });
+  };
+
+  const selectAllTargets = () => {
+    const all = [];
+    for (const page of data?.pages || []) {
+      for (const platform of ['Facebook', 'Instagram', 'Threads', 'WhatsApp']) {
+        all.push({ pageId: page.id, pageName: page.name, platform });
+      }
+    }
+    setSelectedTargets(all);
+  };
+
   const handlePublishPost = async (e) => {
     e.preventDefault();
     if (!newPostText.trim()) return;
+    if (selectedTargets.length === 0) {
+      showToast('Selecciona al menos una cuenta/plataforma destino', 'error');
+      return;
+    }
     try {
-      await api.publishPost(newPostPageId, newPostText, newPostImageUrl, newPostPlatform);
+      const res = await api.publishMulti(selectedTargets, newPostText, newPostImageUrl);
+      const okCount = res.results.filter((r) => r.ok).length;
+      const failList = res.results.filter((r) => !r.ok);
       setNewPostText('');
       setNewPostImageUrl('');
-      showToast(`Publicación enviada a ${newPostPlatform} correctamente`);
+      if (failList.length === 0) {
+        showToast(`Publicado simultáneamente en ${okCount} destinos`);
+      } else {
+        showToast(
+          `Publicado en ${okCount}/${res.results.length} destinos. Error en: ${failList[0].target} (${failList[0].error})`,
+          okCount > 0 ? 'success' : 'error'
+        );
+      }
       await loadData();
     } catch (err) {
       showToast(err.message, 'error');
@@ -394,59 +432,114 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
-                <h3 className="text-sm font-semibold text-white mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={data?.timeseries || []}>
-                      <defs>
-                        <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                      <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                      <YAxis stroke="#64748b" fontSize={11} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#0f172a',
-                          borderColor: '#334155',
-                          borderRadius: '12px',
-                          fontSize: '12px',
-                        }}
-                      />
-                      <Area type="monotone" dataKey="revenue" name="Ingresos ($)" stroke="#10b981" fill="url(#revGrad)" />
-                      <Area type="monotone" dataKey="spend" name="Gasto ($)" stroke="#3b82f6" fill="url(#spendGrad)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+                  <h3 className="text-sm font-semibold text-white mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={data?.timeseries || []}>
+                        <defs>
+                          <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                          </linearGradient>
+                          <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
+                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
+                        <YAxis stroke="#64748b" fontSize={11} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#0f172a',
+                            borderColor: '#334155',
+                            borderRadius: '12px',
+                            fontSize: '12px',
+                          }}
+                        />
+                        <Area type="monotone" dataKey="revenue" name="Ingresos ($)" stroke="#10b981" fill="url(#revGrad)" />
+                        <Area type="monotone" dataKey="spend" name="Gasto ($)" stroke="#3b82f6" fill="url(#spendGrad)" />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+                  <h3 className="text-sm font-semibold text-white mb-4">ROAS por Cuenta Publicitaria</h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={filteredAccounts}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
+                        <YAxis stroke="#64748b" fontSize={11} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#0f172a',
+                            borderColor: '#334155',
+                            borderRadius: '12px',
+                            fontSize: '12px',
+                          }}
+                        />
+                        <Bar dataKey="roas" name="ROAS (x)" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               </div>
 
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
-                <h3 className="text-sm font-semibold text-white mb-4">ROAS por Cuenta Publicitaria</h3>
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={filteredAccounts}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                      <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-                      <YAxis stroke="#64748b" fontSize={11} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#0f172a',
-                          borderColor: '#334155',
-                          borderRadius: '12px',
-                          fontSize: '12px',
-                        }}
-                      />
-                      <Bar dataKey="roas" name="ROAS (x)" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+              {/* Matriz Cruzada Multi-Cuenta */}
+              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
+                <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-white">
+                    Análisis Cruzado de Cuentas (Ads + Orgánico + Mensajería)
+                  </h3>
+                  <span className="text-[11px] text-slate-400">
+                    Comparativa unificada de rendimiento por marca/portafolio
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-950/60 text-slate-400 uppercase text-[10px]">
+                      <tr>
+                        <th className="px-4 py-3">Página / Marca</th>
+                        <th className="px-4 py-3">Canales Conectados</th>
+                        <th className="px-4 py-3">Seguidores</th>
+                        <th className="px-4 py-3">Alcance 30d</th>
+                        <th className="px-4 py-3">Engagement</th>
+                        <th className="px-4 py-3">DMs Sin Leer</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70">
+                      {(data?.pages || []).map((pg) => {
+                        const unreadDms = (data?.conversations || []).filter(
+                          (c) => c.pageId === pg.id && c.unread
+                        ).length;
+                        return (
+                          <tr key={pg.id} className="hover:bg-slate-800/30">
+                            <td className="px-4 py-3 font-medium text-white">{pg.name}</td>
+                            <td className="px-4 py-3 text-blue-400">{pg.platform}</td>
+                            <td className="px-4 py-3 text-slate-200">{pg.followers.toLocaleString('en-US')}</td>
+                            <td className="px-4 py-3 text-slate-200">{pg.reach30d.toLocaleString('en-US')}</td>
+                            <td className="px-4 py-3 text-emerald-400 font-semibold">{pg.engagementRate}%</td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                  unreadDms > 0
+                                    ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
+                                    : 'bg-slate-800 text-slate-400'
+                                }`}
+                              >
+                                {unreadDms} pendientes
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -553,40 +646,67 @@ export default function Dashboard({ user, configStatus, onLogout }) {
           {/* TAB 3: ORGÁNICO FB & IG */}
           {activeTab === 'organic' && (
             <div className="space-y-6">
-              {/* Publicar nuevo post */}
+              {/* Publicar nuevo post multi-canal */}
               <form
                 onSubmit={handlePublishPost}
-                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3"
+                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-white">Crear publicación en Facebook / Instagram</h3>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={newPostPlatform}
-                      onChange={(e) => setNewPostPlatform(e.target.value)}
-                      className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200"
-                    >
-                      <option value="Facebook">Facebook</option>
-                      <option value="Instagram">Instagram (requiere URL imagen)</option>
-                    </select>
-                    <select
-                      value={newPostPageId}
-                      onChange={(e) => setNewPostPageId(e.target.value)}
-                      className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200"
-                    >
-                      {(data?.pages || []).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.igHandle})
-                        </option>
-                      ))}
-                    </select>
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">
+                      Publicador Simultáneo Multi-Cuenta y Multi-Canal
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Selecciona todos los canales y cuentas donde quieres publicar al mismo tiempo.
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={selectAllTargets}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-blue-300 cursor-pointer"
+                  >
+                    Seleccionar todo ({(data?.pages?.length || 0) * 4})
+                  </button>
                 </div>
+
+                {/* Selector de múltiples cuentas y plataformas */}
+                <div className="space-y-2.5">
+                  {(data?.pages || []).map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span className="text-xs font-medium text-white">{p.name}</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {['Facebook', 'Instagram', 'Threads', 'WhatsApp'].map((plat) => {
+                          const active = selectedTargets.some(
+                            (t) => t.pageId === p.id && t.platform === plat
+                          );
+                          return (
+                            <button
+                              key={plat}
+                              type="button"
+                              onClick={() => togglePublishTarget(p, plat)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+                                active
+                                  ? 'bg-blue-600 border-blue-500 text-white'
+                                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              {plat === 'WhatsApp' ? 'WhatsApp Difusión' : plat}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
                 <textarea
                   rows={2}
                   value={newPostText}
                   onChange={(e) => setNewPostText(e.target.value)}
-                  placeholder="Escribe el copy de tu nueva publicación..."
+                  placeholder="Escribe el copy de tu publicación para enviarlo a todas las redes seleccionadas..."
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                 />
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
@@ -596,16 +716,16 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                       type="url"
                       value={newPostImageUrl}
                       onChange={(e) => setNewPostImageUrl(e.target.value)}
-                      placeholder="URL pública de imagen (opcional en FB, obligatoria en IG)..."
+                      placeholder="URL pública de imagen (opcional en FB/Threads/WA, obligatoria en IG)..."
                       className="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    disabled={!newPostText.trim()}
+                    disabled={!newPostText.trim() || selectedTargets.length === 0}
                     className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition disabled:opacity-40 cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5" /> Publicar ahora
+                    <Send className="w-3.5 h-3.5" /> Publicar en {selectedTargets.length} destinos
                   </button>
                 </div>
               </form>

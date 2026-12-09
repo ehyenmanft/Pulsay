@@ -4,6 +4,7 @@ import {
   clientEditPost,
   clientGenerateContentIdeas,
   clientGetOverview,
+  clientPublishMulti,
   clientPublishPost,
   clientReplyComment,
   clientSendDm,
@@ -98,6 +99,10 @@ export const api = {
   publishPost: async (pageId, message, imageUrl, targetPlatform) => {
     const session = getClientSession();
     return clientPublishPost(session, pageId, message, imageUrl, targetPlatform);
+  },
+  publishMulti: async (targets, message, imageUrl) => {
+    const session = getClientSession();
+    return clientPublishMulti({ session, targets, message, imageUrl });
   },
   editPost: async (postId, newMessage) => {
     const session = getClientSession();
