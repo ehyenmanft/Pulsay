@@ -1017,21 +1017,24 @@ function KpiCard({ icon, label, value, sub }) {
         <span className="text-[11px] text-slate-400 font-medium">{label}</span>
         {icon}
       </div>
-      <div className="font-display text-xl font-bold text-white tracking-tight tabular-nums">{value}</div>
+      <div className="font-metric text-xl font-bold text-white tracking-tight">{value}</div>
       <div className="text-[11px] text-slate-400">{sub}</div>
     </div>
   );
 }
 
 function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
+  const sorted = [...data].sort((a, b) => b.value - a.value).slice(0, 5);
+  const total = sorted.reduce((sum, item) => sum + item.value, 0);
+
   return (
     <div className="glass-panel rounded-3xl p-5 flex flex-col">
       <div className="mb-2">
         <h3 className="font-display text-sm font-semibold text-white">{title}</h3>
         <p className="text-[11px] text-slate-400">{subtitle}</p>
       </div>
-      <div className="h-56 w-full">
-        {data.length === 0 ? (
+      <div className="h-44 w-full">
+        {sorted.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500">
             Sin datos disponibles
           </div>
@@ -1039,40 +1042,59 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={data}
+                data={sorted}
                 cx="50%"
-                cy="45%"
-                innerRadius={46}
-                outerRadius={72}
-                paddingAngle={4}
+                cy="50%"
+                startAngle={90}
+                endAngle={-270}
+                innerRadius={44}
+                outerRadius={68}
+                paddingAngle={3}
                 dataKey="value"
-                stroke="rgba(255,255,255,0.06)"
+                stroke="rgba(255,255,255,0.08)"
               >
-                {data.map((_, idx) => (
+                {sorted.map((_, idx) => (
                   <Cell key={idx} fill={colors[idx % colors.length]} />
                 ))}
               </Pie>
               <Tooltip
-                formatter={(val) => `${prefix}${Number(val).toLocaleString('en-US')}`}
+                formatter={(val) => {
+                  const pct = total > 0 ? ((Number(val) / total) * 100).toFixed(1) : '0.0';
+                  return `${prefix}${Number(val).toLocaleString('en-US')} (${pct}%)`;
+                }}
                 contentStyle={{
-                  backgroundColor: 'rgba(11, 15, 26, 0.92)',
-                  borderColor: 'rgba(255, 255, 255, 0.12)',
+                  backgroundColor: 'rgba(11, 15, 26, 0.94)',
+                  borderColor: 'rgba(255, 255, 255, 0.14)',
                   borderRadius: '14px',
                   fontSize: '12px',
                   color: '#fff',
                 }}
               />
-              <Legend
-                verticalAlign="bottom"
-                height={32}
-                iconType="circle"
-                iconSize={8}
-                wrapperStyle={{ fontSize: '11px', color: '#cbd5e1' }}
-              />
             </PieChart>
           </ResponsiveContainer>
         )}
       </div>
+
+      {/* Leyenda accesible con porcentajes exactos */}
+      {sorted.length > 0 && (
+        <div className="mt-2 space-y-1.5 border-t border-white/[0.06] pt-3">
+          {sorted.map((item, idx) => {
+            const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+            return (
+              <div key={item.name} className="flex items-center justify-between text-[11px] gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: colors[idx % colors.length] }}
+                  />
+                  <span className="text-slate-300 truncate">{item.name}</span>
+                </div>
+                <span className="font-metric text-slate-200 shrink-0">{pct}%</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
