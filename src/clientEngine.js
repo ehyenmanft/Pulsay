@@ -610,6 +610,24 @@ export async function clientGetOverview(session) {
     errors: [],
   };
 
+  let userProfile = {
+    id: session.user?.id || '',
+    name: session.user?.name || '',
+    email: session.user?.email || '',
+    avatar: session.user?.avatar || '',
+  };
+  try {
+    const meRes = await metaFetch('/me?fields=id,name,email,picture.type(large)', token);
+    userProfile = {
+      id: meRes.id || userProfile.id,
+      name: meRes.name || userProfile.name,
+      email: meRes.email || userProfile.email,
+      avatar: meRes.picture?.data?.url || userProfile.avatar,
+    };
+  } catch (err) {
+    metaDiagnostics.errors.push(`Perfil (/me): ${err.message}`);
+  }
+
   try {
     const permsRes = await metaFetch('/me/permissions', token);
     for (const p of permsRes.data || []) {
@@ -772,30 +790,89 @@ export async function clientGetOverview(session) {
     }
   }
 
+  // 7. Cuentas de Instagram Business en Portafolio sin página asociada
+  for (const igAcc of standaloneIgMap.values()) {
+    if (seenIgIds.has(igAcc.id)) continue;
+    seenIgIds.add(igAcc.id);
+    instagramProfiles.push({
+      id: igAcc.id,
+      username: igAcc.username || '',
+      name: igAcc.name || `@${igAcc.username || igAcc.id}`,
+      avatar: igAcc.profile_picture_url || '',
+      followers: igAcc.followers_count || 0,
+      follows: igAcc.follows_count || 0,
+      mediaCount: igAcc.media_count || 0,
+      biography: igAcc.biography || '',
+      linkedPageName: igAcc.businessName || 'Portafolio Business',
+    });
+    try {
+      const igMediaRes = await metaFetch(
+        `/${igAcc.id}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=12`,
+        token
+      );
+      for (const m of igMediaRes.data || []) {
+        posts.push({
+          id: m.id,
+          pageId: igAcc.id,
+          pageName: igAcc.username ? `@${igAcc.username}` : igAcc.name || 'Instagram',
+          platform: 'Instagram',
+          imageUrl: m.thumbnail_url || m.media_url || '',
+          permalink: m.permalink || '',
+          message: m.caption || `(${m.media_type || 'Media IG'})`,
+          createdAt: m.timestamp,
+          likes: m.like_count || 0,
+          commentsCount: m.comments_count || 0,
+          reach: 0,
+          comments: (m.comments?.data || []).map((c) => ({
+            id: c.id,
+            author: c.username || 'Usuario IG',
+            text: c.text,
+            replied: false,
+            replyText: '',
+          })),
+        });
+      }
+    } catch (err) {
+      metaDiagnostics.errors.push(`Media IG (${igAcc.username || igAcc.id}): ${err.message}`);
+    }
+  }
+
   let pagesRes = { data: [] };
   try {
     pagesRes = await metaFetch(
-      '/me/accounts?fields=id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}',
+      '/me/accounts?fields=id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}',
       token
     );
   } catch (err) {
     metaDiagnostics.errors.push(`Páginas (/me/accounts): ${err.message}`);
   }
 
-  // También consultar Business Manager por páginas (propias y de cliente) y cuentas de WhatsApp Business
+  // También consultar Business Manager por páginas (propias y de cliente), cuentas IG y WhatsApp Business
   const pageMap = new Map();
   for (const pg of pagesRes.data || []) {
     pageMap.set(pg.id, pg);
   }
+  const businesses = [];
+  const standaloneIgMap = new Map();
   const whatsappAccounts = [];
   try {
     const bizRes = await metaFetch(
-      '/me/businesses?fields=id,name,owned_pages{id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}},client_pages{id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+      '/me/businesses?fields=id,name,verification_status,owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
       token
     );
     for (const biz of bizRes.data || []) {
+      businesses.push({
+        id: biz.id,
+        name: biz.name,
+        verificationStatus: biz.verification_status || 'unverified',
+      });
       for (const pg of [...(biz.owned_pages?.data || []), ...(biz.client_pages?.data || [])]) {
         if (!pageMap.has(pg.id)) pageMap.set(pg.id, pg);
+      }
+      for (const igAcc of biz.owned_instagram_accounts?.data || []) {
+        if (igAcc?.id && !standaloneIgMap.has(igAcc.id)) {
+          standaloneIgMap.set(igAcc.id, { ...igAcc, businessName: biz.name });
+        }
       }
       for (const wa of biz.owned_whatsapp_business_accounts?.data || []) {
         whatsappAccounts.push({
@@ -811,6 +888,8 @@ export async function clientGetOverview(session) {
   }
 
   const pages = [];
+  const instagramProfiles = [];
+  const seenIgIds = new Set();
   const posts = [];
   const conversations = [];
   const scheduledPosts = [];
@@ -819,6 +898,20 @@ export async function clientGetOverview(session) {
   for (const pg of Array.from(pageMap.values()).slice(0, 10)) {
     const ig = pg.instagram_business_account;
     const pgToken = pg.access_token || token;
+    if (ig?.id && !seenIgIds.has(ig.id)) {
+      seenIgIds.add(ig.id);
+      instagramProfiles.push({
+        id: ig.id,
+        username: ig.username || '',
+        name: ig.name || pg.name,
+        avatar: ig.profile_picture_url || '',
+        followers: ig.followers_count || 0,
+        follows: ig.follows_count || 0,
+        mediaCount: ig.media_count || 0,
+        biography: ig.biography || '',
+        linkedPageName: pg.name,
+      });
+    }
 
     let reach30d = 0;
     let engagementRate = 0;
@@ -839,6 +932,9 @@ export async function clientGetOverview(session) {
       id: pg.id,
       igId: ig?.id || null,
       name: pg.name,
+      category: pg.category || 'Página de Facebook',
+      avatar: pg.picture?.data?.url || '',
+      link: pg.link || '',
       platform: ig ? 'Facebook + Instagram' : 'Facebook',
       igHandle: ig ? `@${ig.username}` : '-',
       followers: (pg.fan_count || 0) + (ig?.followers_count || 0),
@@ -1027,6 +1123,53 @@ export async function clientGetOverview(session) {
     }
   }
 
+  // 7. Cuentas de Instagram Business en Portafolio sin página asociada
+  for (const igAcc of standaloneIgMap.values()) {
+    if (seenIgIds.has(igAcc.id)) continue;
+    seenIgIds.add(igAcc.id);
+    instagramProfiles.push({
+      id: igAcc.id,
+      username: igAcc.username || '',
+      name: igAcc.name || `@${igAcc.username || igAcc.id}`,
+      avatar: igAcc.profile_picture_url || '',
+      followers: igAcc.followers_count || 0,
+      follows: igAcc.follows_count || 0,
+      mediaCount: igAcc.media_count || 0,
+      biography: igAcc.biography || '',
+      linkedPageName: igAcc.businessName || 'Portafolio Business',
+    });
+    try {
+      const igMediaRes = await metaFetch(
+        `/${igAcc.id}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=12`,
+        token
+      );
+      for (const m of igMediaRes.data || []) {
+        posts.push({
+          id: m.id,
+          pageId: igAcc.id,
+          pageName: igAcc.username ? `@${igAcc.username}` : igAcc.name || 'Instagram',
+          platform: 'Instagram',
+          imageUrl: m.thumbnail_url || m.media_url || '',
+          permalink: m.permalink || '',
+          message: m.caption || `(${m.media_type || 'Media IG'})`,
+          createdAt: m.timestamp,
+          likes: m.like_count || 0,
+          commentsCount: m.comments_count || 0,
+          reach: 0,
+          comments: (m.comments?.data || []).map((c) => ({
+            id: c.id,
+            author: c.username || 'Usuario IG',
+            text: c.text,
+            replied: false,
+            replyText: '',
+          })),
+        });
+      }
+    } catch (err) {
+      metaDiagnostics.errors.push(`Media IG (${igAcc.username || igAcc.id}): ${err.message}`);
+    }
+  }
+
   const timeseries = [];
   if (adAccounts.length > 0) {
     try {
@@ -1048,9 +1191,59 @@ export async function clientGetOverview(session) {
     }
   }
 
+  // 7. Cuentas de Instagram Business en Portafolio sin página asociada
+  for (const igAcc of standaloneIgMap.values()) {
+    if (seenIgIds.has(igAcc.id)) continue;
+    seenIgIds.add(igAcc.id);
+    instagramProfiles.push({
+      id: igAcc.id,
+      username: igAcc.username || '',
+      name: igAcc.name || `@${igAcc.username || igAcc.id}`,
+      avatar: igAcc.profile_picture_url || '',
+      followers: igAcc.followers_count || 0,
+      follows: igAcc.follows_count || 0,
+      mediaCount: igAcc.media_count || 0,
+      biography: igAcc.biography || '',
+      linkedPageName: igAcc.businessName || 'Portafolio Business',
+    });
+    try {
+      const igMediaRes = await metaFetch(
+        `/${igAcc.id}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=12`,
+        token
+      );
+      for (const m of igMediaRes.data || []) {
+        posts.push({
+          id: m.id,
+          pageId: igAcc.id,
+          pageName: igAcc.username ? `@${igAcc.username}` : igAcc.name || 'Instagram',
+          platform: 'Instagram',
+          imageUrl: m.thumbnail_url || m.media_url || '',
+          permalink: m.permalink || '',
+          message: m.caption || `(${m.media_type || 'Media IG'})`,
+          createdAt: m.timestamp,
+          likes: m.like_count || 0,
+          commentsCount: m.comments_count || 0,
+          reach: 0,
+          comments: (m.comments?.data || []).map((c) => ({
+            id: c.id,
+            author: c.username || 'Usuario IG',
+            text: c.text,
+            replied: false,
+            replyText: '',
+          })),
+        });
+      }
+    } catch (err) {
+      metaDiagnostics.errors.push(`Media IG (${igAcc.username || igAcc.id}): ${err.message}`);
+    }
+  }
+
   return {
     mode: 'meta',
     metaDiagnostics,
+    userProfile,
+    businesses,
+    instagramProfiles,
     adAccounts,
     campaigns,
     pages,

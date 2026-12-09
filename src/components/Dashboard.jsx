@@ -562,14 +562,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               </div>
             ) : (
               <>
-                {user.mode === 'meta' && ((data?.pages?.length || 0) === 0 || (data?.metaDiagnostics?.errors?.length || 0) > 0) && (
+                {user.mode === 'meta' && (((data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0) || (data?.metaDiagnostics?.errors?.length || 0) > 0) && (
                   <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 bg-[#FFF8D6]">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 max-w-2xl">
                         <div className="flex items-center gap-2">
                           <span className="pop-mark-pink text-[11px]">Diagnóstico Meta en Vivo</span>
                           <span className="text-xs font-extrabold text-slate-900">
-                            {(data?.pages?.length || 0) === 0
+                            {(data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0
                               ? 'Meta no devolvió ninguna Página de Facebook ni cuenta de Instagram en este token.'
                               : 'Algunas consultas de Meta reportaron restricciones de permisos.'}
                           </span>
@@ -748,6 +748,131 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 {/* TAB 1: OVERVIEW */}
                 {activeTab === 'overview' && (
                   <div className="space-y-6">
+                    {/* Perfil del Usuario y Activos Meta Conectados */}
+                    <div className="glass-panel rounded-2xl p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          {(data?.userProfile?.avatar || user.avatar) ? (
+                            <img
+                              src={data?.userProfile?.avatar || user.avatar}
+                              alt={data?.userProfile?.name || user.name}
+                              className="w-14 h-14 rounded-2xl border-2 border-[#0B0B0F] shadow-[3px_3px_0px_#0B0B0F] object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-2xl bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[3px_3px_0px_#0B0B0F] flex items-center justify-center font-display text-lg font-extrabold text-[#0B0B0F] shrink-0">
+                              {(data?.userProfile?.name || user.name || 'US').slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-display text-base font-extrabold text-slate-900">
+                                {data?.userProfile?.name || user.name}
+                              </h3>
+                              <span className="pop-mark-lime text-[10px]">
+                                {user.mode === 'meta' ? 'Meta Live' : 'Demo'}
+                              </span>
+                            </div>
+                            <div className="text-xs font-medium text-slate-600">
+                              {data?.userProfile?.email || user.email || 'Correo protegido por Meta'} · ID: <span className="font-metric font-bold text-slate-800">{data?.userProfile?.id || user.id}</span>
+                            </div>
+                            {(data?.businesses || []).length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-1">
+                                {data.businesses.map((b) => (
+                                  <span
+                                    key={b.id}
+                                    className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#00D4FF] text-[#0B0B0F] border border-[#0B0B0F]"
+                                  >
+                                    Portafolio: {b.name}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#FFF8D6] border-2 border-[#0B0B0F] font-bold text-slate-900">
+                            {data?.pages?.length || 0} Páginas FB
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#FF2A85] border-2 border-[#0B0B0F] font-bold text-white">
+                            {data?.instagramProfiles?.length || 0} Instagram
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#B8FF00] border-2 border-[#0B0B0F] font-bold text-[#0B0B0F]">
+                            {data?.adAccounts?.length || 0} Ads
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#00D4FF] border-2 border-[#0B0B0F] font-bold text-[#0B0B0F]">
+                            {data?.whatsappAccounts?.length || 0} WhatsApp
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Tarjetas de Perfiles Instagram y Páginas conectadas */}
+                      {((data?.instagramProfiles?.length || 0) > 0 || (data?.pages?.length || 0) > 0) && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t-2 border-[#0B0B0F]/15">
+                          {(data?.instagramProfiles || []).map((ig) => (
+                            <div
+                              key={ig.id}
+                              className="rounded-xl p-3 bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-start gap-3"
+                            >
+                              {ig.avatar ? (
+                                <img src={ig.avatar} alt={ig.username} className="w-10 h-10 rounded-full border-2 border-[#0B0B0F] object-cover shrink-0" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-full bg-[#FF2A85] text-white border-2 border-[#0B0B0F] flex items-center justify-center font-bold text-xs shrink-0">
+                                  IG
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-extrabold text-slate-900 truncate">
+                                    @{ig.username || ig.name}
+                                  </span>
+                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#FF2A85] text-white border border-[#0B0B0F]">
+                                    Instagram
+                                  </span>
+                                </div>
+                                {ig.biography && (
+                                  <p className="text-[11px] text-slate-600 line-clamp-2">{ig.biography}</p>
+                                )}
+                                <div className="flex items-center gap-2.5 text-[10px] font-metric font-bold text-slate-700">
+                                  <span>{ig.followers.toLocaleString('en-US')} seg.</span>
+                                  <span>{ig.follows.toLocaleString('en-US')} sig.</span>
+                                  <span>{ig.mediaCount} posts</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+
+                          {(data?.pages || []).map((pg) => (
+                            <div
+                              key={pg.id}
+                              className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-start gap-3"
+                            >
+                              {pg.avatar ? (
+                                <img src={pg.avatar} alt={pg.name} className="w-10 h-10 rounded-xl border-2 border-[#0B0B0F] object-cover shrink-0" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-xl bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] flex items-center justify-center font-bold text-xs shrink-0">
+                                  FB
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-extrabold text-slate-900 truncate">{pg.name}</span>
+                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#00D4FF] text-[#0B0B0F] border border-[#0B0B0F]">
+                                    {pg.platform}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-500 truncate">{pg.category || 'Página Meta'}</div>
+                                <div className="flex items-center gap-2.5 text-[10px] font-metric font-bold text-slate-700">
+                                  <span>{pg.followers.toLocaleString('en-US')} seg.</span>
+                                  <span>{pg.reach30d.toLocaleString('en-US')} alcance</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                       <div className="glass-panel rounded-xl p-5">
                         <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
