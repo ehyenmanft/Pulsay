@@ -52,6 +52,7 @@ import AutomationPanel from './AutomationPanel';
 import LeadsCrmPanel from './LeadsCrmPanel';
 import CalendarPanel from './CalendarPanel';
 import BusinessSuiteHub from './BusinessSuiteHub';
+import ExecutivePresentation from './ExecutivePresentation';
 import ThemeNotch from './ThemeNotch';
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, onLogout }) {
@@ -872,6 +873,15 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         </div>
                       )}
                     </div>
+
+                    {/* Presentación Explicativa Automática basada en métricas */}
+                    <ExecutivePresentation
+                      data={data}
+                      kpis={kpis}
+                      campaigns={filteredCampaigns}
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                      onOpenAssistant={() => setAssistantOpen(true)}
+                    />
 
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                       <div className="glass-panel rounded-xl p-5">
