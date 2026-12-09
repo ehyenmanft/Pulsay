@@ -50,6 +50,7 @@ import AdsGranularPanel from './AdsGranularPanel';
 import AutomationPanel from './AutomationPanel';
 import LeadsCrmPanel from './LeadsCrmPanel';
 import CalendarPanel from './CalendarPanel';
+import ThemeNotch from './ThemeNotch';
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, onLogout }) {
   const [data, setData] = useState(null);
@@ -477,16 +478,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               ))}
             </select>
 
-            <select
-              aria-label="Seleccionar tema"
-              value={themeMode}
-              onChange={(e) => onThemeChange(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-700 cursor-pointer"
-            >
-              <option value="light">Claro</option>
-              <option value="dark">Oscuro</option>
-              <option value="system">Auto</option>
-            </select>
+            <ThemeNotch value={themeMode} onChange={onThemeChange} />
 
             <button
               onClick={loadData}

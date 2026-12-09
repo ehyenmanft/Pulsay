@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
+import ThemeNotch from './ThemeNotch';
 
 const CAPABILITIES = [
   {
@@ -109,16 +110,7 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
             <a href="./privacy.html" className="hover:text-slate-900">Privacidad</a>
           </nav>
 
-          <select
-            aria-label="Seleccionar tema"
-            value={themeMode}
-            onChange={(e) => onThemeChange(e.target.value)}
-            className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 cursor-pointer"
-          >
-            <option value="light">Claro</option>
-            <option value="dark">Oscuro</option>
-            <option value="system">Auto</option>
-          </select>
+          <ThemeNotch value={themeMode} onChange={onThemeChange} />
         </div>
       </header>
 
