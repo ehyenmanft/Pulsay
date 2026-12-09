@@ -14,11 +14,13 @@ export function getClientConfig() {
     return {
       ...local,
       metaAppId: local.metaAppId || APP_CONFIG.META_APP_ID,
+      metaConfigId: local.metaConfigId || APP_CONFIG.META_CONFIG_ID,
       backendUrl: local.backendUrl || APP_CONFIG.BACKEND_URL,
     };
   } catch {
     return {
       metaAppId: APP_CONFIG.META_APP_ID,
+      metaConfigId: APP_CONFIG.META_CONFIG_ID,
       backendUrl: APP_CONFIG.BACKEND_URL,
     };
   }
@@ -496,29 +498,35 @@ async function metaFetch(endpoint, accessToken, options = {}) {
   return data;
 }
 
-export function startMetaBrowserOAuth(metaAppId) {
+export function startMetaBrowserOAuth(metaAppId, metaConfigId = '') {
   const redirectUri = `${window.location.origin}${window.location.pathname}`;
-  const scopes = [
-    'public_profile',
-    'email',
-    'ads_read',
-    'ads_management',
-    'business_management',
-    'pages_show_list',
-    'pages_read_engagement',
-    'pages_manage_posts',
-    'pages_messaging',
-    'instagram_basic',
-    'instagram_manage_insights',
-    'instagram_content_publish',
-    'instagram_manage_messages',
-  ].join(',');
-
   const authUrl = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
   authUrl.searchParams.set('client_id', metaAppId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
-  authUrl.searchParams.set('scope', scopes);
   authUrl.searchParams.set('response_type', 'token');
+
+  if (metaConfigId) {
+    authUrl.searchParams.set('config_id', metaConfigId);
+    authUrl.searchParams.set('override_default_response_type', 'true');
+  } else {
+    const scopes = [
+      'public_profile',
+      'email',
+      'ads_read',
+      'ads_management',
+      'business_management',
+      'pages_show_list',
+      'pages_read_engagement',
+      'pages_manage_posts',
+      'pages_messaging',
+      'instagram_basic',
+      'instagram_manage_insights',
+      'instagram_content_publish',
+      'instagram_manage_messages',
+    ].join(',');
+    authUrl.searchParams.set('scope', scopes);
+  }
+
   window.location.href = authUrl.toString();
 }
 
