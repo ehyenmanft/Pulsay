@@ -34,8 +34,8 @@ export default function App() {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 gap-2 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
+      <div className="min-h-[100dvh] bg-daylight-mesh flex items-center justify-center text-slate-600 gap-2 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-[#0866FF]" />
         Cargando PulSay...
       </div>
     );

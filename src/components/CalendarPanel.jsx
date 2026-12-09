@@ -49,8 +49,8 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
               <CalendarClock className="w-4 h-4 text-[#C084FC]" />
             </div>
             <div>
-              <h3 className="font-display text-sm font-semibold text-white">Programador Nativo de Meta</h3>
-              <p className="text-[11px] text-slate-400">Programa publicaciones futuras sin usar Metricool ni Hootsuite</p>
+              <h3 className="font-display text-sm font-semibold text-slate-900">Programador Nativo de Meta</h3>
+              <p className="text-[11px] text-slate-500">Programa publicaciones futuras sin usar Metricool ni Hootsuite</p>
             </div>
           </div>
 
@@ -58,10 +58,10 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
             <select
               value={pageId || pages[0]?.id || ''}
               onChange={(e) => setPageId(e.target.value)}
-              className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white"
+              className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-1.5 text-xs text-slate-900"
             >
               {pages.map((p) => (
-                <option key={p.id} value={p.id} className="bg-slate-900">
+                <option key={p.id} value={p.id} className="bg-white">
                   {p.name}
                 </option>
               ))}
@@ -70,7 +70,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
               type="datetime-local"
               value={scheduledFor}
               onChange={(e) => setScheduledFor(e.target.value)}
-              className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-metric"
+              className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-1.5 text-xs text-slate-900 font-metric"
             />
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
                 type="button"
                 onClick={() => togglePlat(plat)}
                 className={`px-3 py-1 rounded-lg text-[11px] font-medium border btn-tactile cursor-pointer ${
-                  active ? 'bg-[#0866FF] border-[#0866FF] text-white' : 'glass-subtle text-slate-400 hover:text-white'
+                  active ? 'bg-[#0866FF] border-[#0866FF] text-white' : 'glass-subtle text-slate-500 hover:text-white'
                 }`}
               >
                 {plat}
@@ -98,7 +98,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Texto de la publicación programada..."
-          className="w-full bg-white/[0.04] border border-white/10 rounded-xl p-3 text-xs text-white placeholder-slate-500"
+          className="w-full bg-white/80 border border-slate-900/10 rounded-xl p-3 text-xs text-slate-900 placeholder-slate-500"
         />
 
         <div className="flex justify-end">
@@ -114,7 +114,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
 
       {/* Próximas publicaciones */}
       <section className="glass-panel rounded-3xl p-5 space-y-3">
-        <h3 className="font-display text-sm font-semibold text-white">Calendario Editorial ({scheduledPosts.length})</h3>
+        <h3 className="font-display text-sm font-semibold text-slate-900">Calendario Editorial ({scheduledPosts.length})</h3>
         {scheduledPosts.length === 0 ? (
           <p className="text-xs text-slate-500">No hay publicaciones programadas.</p>
         ) : (
@@ -123,13 +123,13 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
               <div key={item.id} className="p-3.5 rounded-2xl glass-subtle flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-white">{item.pageName}</span>
+                    <span className="font-semibold text-slate-900">{item.pageName}</span>
                     <span className="text-[#60A5FA]">{item.platforms.join(' · ')}</span>
-                    <span className="font-metric text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-slate-200">
+                    <span className="font-metric text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-slate-800">
                       {item.scheduledFor.replace('T', ' ')}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300">{item.message}</p>
+                  <p className="text-xs text-slate-600">{item.message}</p>
                 </div>
                 <button
                   onClick={() => handleDelete(item.id)}

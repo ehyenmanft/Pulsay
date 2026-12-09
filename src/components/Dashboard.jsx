@@ -359,7 +359,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
   const activeNavTitle = navItems.find((n) => n.id === activeTab)?.label || 'Resumen';
 
   return (
-    <div className="min-h-[100dvh] bg-[#0B0A10] bg-dot-grid text-slate-100 relative overflow-x-hidden flex flex-col pb-20 md:pb-8">
+    <div className="min-h-[100dvh] bg-daylight-mesh text-slate-900 relative overflow-x-hidden flex flex-col pb-20 md:pb-8">
       <div className="fixed -top-40 -left-32 w-[540px] h-[540px] bg-[#1877F2]/16 rounded-full blur-[145px] pointer-events-none" />
       <div className="fixed top-1/4 -right-40 w-[480px] h-[480px] bg-[#DD2A7B]/13 rounded-full blur-[145px] pointer-events-none" />
       <div className="fixed -bottom-40 left-1/3 w-[440px] h-[440px] bg-[#F58529]/10 rounded-full blur-[145px] pointer-events-none" />
@@ -384,14 +384,14 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <BrandLogo size={36} />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display text-lg font-extrabold text-white tracking-tight leading-none">
+                <span className="font-display text-lg font-extrabold text-slate-900 tracking-tight leading-none">
                   PulSay
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-md ig-sunset-gradient text-white font-semibold">
                   {user.mode === 'meta' ? 'Meta Live' : 'Demo'}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-400 truncate hidden sm:block">
+              <div className="text-[11px] text-slate-500 truncate hidden sm:block">
                 {activeNavTitle} · {user.name}
               </div>
             </div>
@@ -402,11 +402,11 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               aria-label="Filtrar por cuenta publicitaria"
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
-              className="bg-white/[0.05] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#1877F2] max-w-[155px] sm:max-w-none"
+              className="bg-white/85 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#1877F2] max-w-[155px] sm:max-w-none"
             >
-              <option value="all" className="bg-slate-900">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
+              <option value="all" className="bg-white">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
               {(data?.adAccounts || []).map((acc) => (
-                <option key={acc.id} value={acc.id} className="bg-slate-900">
+                <option key={acc.id} value={acc.id} className="bg-white">
                   {acc.name}
                 </option>
               ))}
@@ -416,7 +416,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               onClick={loadData}
               disabled={loading}
               aria-label="Actualizar métricas"
-              className="p-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-slate-300 btn-tactile cursor-pointer"
+              className="p-2 rounded-xl glass-subtle hover:bg-white text-slate-600 btn-tactile cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -424,7 +424,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               onClick={handleExportCsv}
               title="Exportar CSV"
-              className="hidden sm:inline-flex p-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-slate-300 btn-tactile cursor-pointer"
+              className="hidden sm:inline-flex p-2 rounded-xl glass-subtle hover:bg-white text-slate-600 btn-tactile cursor-pointer"
               aria-label="Exportar reporte CSV"
             >
               <Download className="w-4 h-4" />
@@ -433,7 +433,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               onClick={handlePrintPdf}
               title="Imprimir / Guardar PDF"
-              className="hidden sm:inline-flex p-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-slate-300 btn-tactile cursor-pointer"
+              className="hidden sm:inline-flex p-2 rounded-xl glass-subtle hover:bg-white text-slate-600 btn-tactile cursor-pointer"
               aria-label="Imprimir o guardar PDF"
             >
               <Printer className="w-4 h-4" />
@@ -444,7 +444,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               aria-expanded={assistantOpen}
               className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 btn-tactile cursor-pointer ${assistantOpen
                 ? 'bg-[#1877F2]/20 text-[#60A5FA] border border-[#1877F2]/40'
-                : 'glass-subtle text-slate-300 hover:text-white'
+                : 'glass-subtle text-slate-600 hover:text-white'
                 }`}
             >
               <Activity className="w-3.5 h-3.5" />
@@ -455,7 +455,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
               onClick={onLogout}
               title="Cambiar usuario"
               aria-label="Cambiar usuario"
-              className="px-3 py-2 rounded-xl glass-subtle hover:bg-white/[0.09] text-xs text-slate-300 flex items-center gap-1.5 btn-tactile cursor-pointer"
+              className="px-3 py-2 rounded-xl glass-subtle hover:bg-white text-xs text-slate-600 flex items-center gap-1.5 btn-tactile cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Cambiar usuario</span>
@@ -464,7 +464,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
         </div>
 
         {/* Barra de navegación horizontal (Desktop) */}
-        <nav className="hidden md:flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-white/[0.07]" aria-label="Navegación principal">
+        <nav className="hidden md:flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-900/[0.07]" aria-label="Navegación principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -476,7 +476,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                   ? item.id === 'studio'
                     ? 'ig-sunset-gradient text-white shadow-lg shadow-[#DD2A7B]/25'
                     : 'bg-[#1877F2] text-white shadow-lg shadow-[#1877F2]/25'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                  : 'text-slate-600 hover:text-white hover:bg-slate-900/[0.05]'
                   }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -487,7 +487,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                       ? 'bg-white/20 text-white'
                       : item.highlight
                         ? 'bg-[#DD2A7B]/25 text-[#F472B6]'
-                        : 'bg-white/[0.07] text-slate-400'
+                        : 'bg-white/[0.07] text-slate-500'
                       }`}
                   >
                     {item.badge}
@@ -525,25 +525,25 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                   <div className="lg:col-span-5 glass-panel rounded-[28px] p-5 relative overflow-hidden flex flex-col justify-between">
                     <div className="absolute -top-16 -right-16 w-44 h-44 bg-[#DD2A7B]/20 rounded-full blur-3xl pointer-events-none" />
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-300">Rendimiento Global (7 días)</span>
+                      <span className="text-xs font-medium text-slate-600">Rendimiento Global (7 días)</span>
                       <TrendingUp className="w-4 h-4 text-[#F58529]" />
                     </div>
                     <div className="my-3 flex items-baseline gap-3">
-                      <span className="font-metric text-4xl font-bold text-white tracking-tight">
+                      <span className="font-metric text-4xl font-bold text-slate-900 tracking-tight">
                         {kpis.roas.toFixed(2)}x
                       </span>
                       <span className="text-xs text-emerald-400 font-medium">ROAS consolidado</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/[0.08] text-xs">
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-900/[0.08] text-xs">
                       <div>
-                        <div className="text-[11px] text-slate-400">Ingresos</div>
-                        <div className="font-metric font-semibold text-white">
+                        <div className="text-[11px] text-slate-500">Ingresos</div>
+                        <div className="font-metric font-semibold text-slate-900">
                           ${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-slate-400">Gasto Ads</div>
-                        <div className="font-metric font-semibold text-slate-200">
+                        <div className="text-[11px] text-slate-500">Gasto Ads</div>
+                        <div className="font-metric font-semibold text-slate-800">
                           ${kpis.spend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       </div>
@@ -584,7 +584,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                       <div className="glass-panel rounded-3xl p-5">
-                        <h3 className="font-display text-sm font-semibold text-white mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
+                        <h3 className="font-display text-sm font-semibold text-slate-900 mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
                         <div className="h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={data?.timeseries || []}>
@@ -598,12 +598,12 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                   <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                                 </linearGradient>
                               </defs>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
                               <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
                               <YAxis stroke="#64748b" fontSize={11} />
                               <Tooltip
                                 contentStyle={{
-                                  backgroundColor: '#0f172a',
+                                  backgroundColor: 'rgba(255,255,255,0.96)',
                                   borderColor: '#334155',
                                   borderRadius: '12px',
                                   fontSize: '12px',
@@ -617,16 +617,16 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                       </div>
 
                       <div className="glass-panel rounded-3xl p-5">
-                        <h3 className="font-display text-sm font-semibold text-white mb-4">ROAS por Cuenta Publicitaria</h3>
+                        <h3 className="font-display text-sm font-semibold text-slate-900 mb-4">ROAS por Cuenta Publicitaria</h3>
                         <div className="h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={filteredAccounts}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
                               <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
                               <YAxis stroke="#64748b" fontSize={11} />
                               <Tooltip
                                 contentStyle={{
-                                  backgroundColor: '#0f172a',
+                                  backgroundColor: 'rgba(255,255,255,0.96)',
                                   borderColor: '#334155',
                                   borderRadius: '12px',
                                   fontSize: '12px',
@@ -665,17 +665,17 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
                     {/* Matriz Cruzada Multi-Cuenta */}
                     <div className="glass-panel rounded-3xl overflow-hidden">
-                      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-white">
+                      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-slate-900">
                           Análisis Cruzado de Cuentas (Ads + Orgánico + Mensajería)
                         </h3>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-slate-500">
                           Comparativa unificada de rendimiento por marca/portafolio
                         </span>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-950/60 text-slate-400 uppercase text-[10px]">
+                          <thead className="bg-white/[0.04] text-slate-500 uppercase text-[10px]">
                             <tr>
                               <th className="px-4 py-3">Página / Marca</th>
                               <th className="px-4 py-3">Canales Conectados</th>
@@ -685,23 +685,23 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                               <th className="px-4 py-3">DMs Sin Leer</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/70">
+                          <tbody className="divide-y divide-slate-200/70">
                             {(data?.pages || []).map((pg) => {
                               const unreadDms = (data?.conversations || []).filter(
                                 (c) => c.pageId === pg.id && c.unread
                               ).length;
                               return (
-                                <tr key={pg.id} className="hover:bg-slate-800/30">
-                                  <td className="px-4 py-3 font-medium text-white">{pg.name}</td>
+                                <tr key={pg.id} className="hover:bg-slate-100/30">
+                                  <td className="px-4 py-3 font-medium text-slate-900">{pg.name}</td>
                                   <td className="px-4 py-3 text-blue-400">{pg.platform}</td>
-                                  <td className="px-4 py-3 text-slate-200">{pg.followers.toLocaleString('en-US')}</td>
-                                  <td className="px-4 py-3 text-slate-200">{pg.reach30d.toLocaleString('en-US')}</td>
+                                  <td className="px-4 py-3 text-slate-800">{pg.followers.toLocaleString('en-US')}</td>
+                                  <td className="px-4 py-3 text-slate-800">{pg.reach30d.toLocaleString('en-US')}</td>
                                   <td className="px-4 py-3 text-emerald-400 font-semibold">{pg.engagementRate}%</td>
                                   <td className="px-4 py-3">
                                     <span
                                       className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${unreadDms > 0
                                         ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
-                                        : 'bg-slate-800 text-slate-400'
+                                        : 'bg-slate-100 text-slate-500'
                                         }`}
                                     >
                                       {unreadDms} pendientes
@@ -721,13 +721,13 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                 {activeTab === 'campaigns' && (
                   <div className="space-y-6">
                     <div className="glass-panel rounded-3xl overflow-hidden">
-                      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-white">Gestión de Campañas en Tiempo Real</h3>
-                        <span className="text-xs text-slate-400">Pausa, activa o ajusta presupuestos directamente</span>
+                      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-slate-900">Gestión de Campañas en Tiempo Real</h3>
+                        <span className="text-xs text-slate-500">Pausa, activa o ajusta presupuestos directamente</span>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-950/60 text-slate-400 uppercase text-[10px]">
+                          <thead className="bg-white/[0.04] text-slate-500 uppercase text-[10px]">
                             <tr>
                               <th className="px-4 py-3">Campaña / Cuenta</th>
                               <th className="px-4 py-3">Estado</th>
@@ -738,18 +738,18 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                               <th className="px-4 py-3 text-right">Acción</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/70">
+                          <tbody className="divide-y divide-slate-200/70">
                             {filteredCampaigns.map((cmp) => (
-                              <tr key={cmp.id} className="hover:bg-slate-800/30">
+                              <tr key={cmp.id} className="hover:bg-slate-100/30">
                                 <td className="px-4 py-3.5">
-                                  <div className="font-medium text-white">{cmp.name}</div>
-                                  <div className="text-[11px] text-slate-400">{cmp.accountName}</div>
+                                  <div className="font-medium text-slate-900">{cmp.name}</div>
+                                  <div className="text-[11px] text-slate-500">{cmp.accountName}</div>
                                 </td>
                                 <td className="px-4 py-3.5">
                                   <span
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${cmp.status === 'ACTIVE'
                                       ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                      : 'bg-slate-700/50 text-slate-300 border border-slate-600'
+                                      : 'bg-slate-700/50 text-slate-600 border border-slate-600'
                                       }`}
                                   >
                                     {cmp.status === 'ACTIVE' ? 'Activa' : 'Pausada'}
@@ -762,7 +762,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                         type="number"
                                         value={budgetInput}
                                         onChange={(e) => setBudgetInput(e.target.value)}
-                                        className="w-20 bg-slate-950 border border-blue-500 rounded px-2 py-1 text-xs text-white"
+                                        className="w-20 bg-white border border-blue-500 rounded px-2 py-1 text-xs text-slate-900"
                                       />
                                       <button
                                         onClick={() => handleSaveBudget(cmp.id)}
@@ -777,16 +777,16 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                         setEditingBudgetId(cmp.id);
                                         setBudgetInput(String(cmp.dailyBudget));
                                       }}
-                                      className="text-slate-200 hover:text-blue-400 underline decoration-dotted cursor-pointer"
+                                      className="text-slate-800 hover:text-blue-400 underline decoration-dotted cursor-pointer"
                                       title="Clic para editar presupuesto"
                                     >
                                       ${cmp.dailyBudget}/día
                                     </button>
                                   )}
                                 </td>
-                                <td className="px-4 py-3.5 text-slate-200">${cmp.spend.toFixed(2)}</td>
+                                <td className="px-4 py-3.5 text-slate-800">${cmp.spend.toFixed(2)}</td>
                                 <td className="px-4 py-3.5 font-semibold text-emerald-400">{cmp.roas}x</td>
-                                <td className="px-4 py-3.5 text-slate-300">${cmp.cpa.toFixed(2)}</td>
+                                <td className="px-4 py-3.5 text-slate-600">${cmp.cpa.toFixed(2)}</td>
                                 <td className="px-4 py-3.5 text-right">
                                   <button
                                     onClick={() => handleToggleCampaign(cmp)}
@@ -827,17 +827,17 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-semibold text-white">
+                          <h3 className="text-sm font-semibold text-slate-900">
                             Publicador Simultáneo Multi-Cuenta y Multi-Canal
                           </h3>
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-[11px] text-slate-500">
                             Selecciona todos los canales y cuentas donde quieres publicar al mismo tiempo.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={selectAllTargets}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-blue-300 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] text-blue-300 cursor-pointer"
                         >
                           Seleccionar todo ({(data?.pages?.length || 0) * 4})
                         </button>
@@ -848,9 +848,9 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                         {(data?.pages || []).map((p) => (
                           <div
                             key={p.id}
-                            className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2"
+                            className="p-3 rounded-xl bg-white/75 border border-slate-200 flex flex-wrap items-center justify-between gap-2"
                           >
-                            <span className="text-xs font-medium text-white">{p.name}</span>
+                            <span className="text-xs font-medium text-slate-900">{p.name}</span>
                             <div className="flex flex-wrap items-center gap-1.5">
                               {['Facebook', 'Instagram', 'Threads', 'WhatsApp'].map((plat) => {
                                 const active = selectedTargets.some(
@@ -863,7 +863,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                     onClick={() => togglePublishTarget(p, plat)}
                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${active
                                       ? 'bg-blue-600 border-blue-500 text-white'
-                                      : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                                      : 'bg-white border-slate-200 text-slate-500 hover:text-white'
                                       }`}
                                   >
                                     {plat === 'WhatsApp' ? 'WhatsApp Difusión' : plat}
@@ -880,17 +880,17 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                         value={newPostText}
                         onChange={(e) => setNewPostText(e.target.value)}
                         placeholder="Escribe el copy de tu publicación para enviarlo a todas las redes seleccionadas..."
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:border-blue-500"
                       />
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                        <div className="flex-1 flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
-                          <ImageIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <div className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+                          <ImageIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                           <input
                             type="url"
                             value={newPostImageUrl}
                             onChange={(e) => setNewPostImageUrl(e.target.value)}
                             placeholder="URL pública de imagen (opcional en FB/Threads/WA, obligatoria en IG)..."
-                            className="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
+                            className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
                           />
                         </div>
                         <button
@@ -915,11 +915,11 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                       {(data?.posts || []).map((post) => (
                         <div key={post.id} className="glass-panel rounded-3xl p-5 space-y-3">
                           <div className="flex items-center justify-between text-xs gap-2">
-                            <span className="font-semibold text-white">
+                            <span className="font-semibold text-slate-900">
                               {post.pageName} · <span className="text-blue-400">{post.platform}</span>
                             </span>
                             <div className="flex items-center gap-3">
-                              <span className="text-slate-400">
+                              <span className="text-slate-500">
                                 {post.likes} likes · {post.reach.toLocaleString('en-US')} alcance
                               </span>
                               <button
@@ -927,14 +927,14 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                   setEditingPostId(post.id);
                                   setEditPostText(post.message);
                                 }}
-                                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
                                 title="Editar publicación"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 onClick={() => handleDeletePost(post.id)}
-                                className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-rose-300 cursor-pointer"
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-900/60 text-rose-300 cursor-pointer"
                                 title="Eliminar publicación"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -948,12 +948,12 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                 rows={2}
                                 value={editPostText}
                                 onChange={(e) => setEditPostText(e.target.value)}
-                                className="w-full bg-slate-950 border border-blue-500 rounded-xl p-2.5 text-xs text-white"
+                                className="w-full bg-white border border-blue-500 rounded-xl p-2.5 text-xs text-slate-900"
                               />
                               <div className="flex justify-end gap-2">
                                 <button
                                   onClick={() => setEditingPostId(null)}
-                                  className="px-3 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 cursor-pointer"
+                                  className="px-3 py-1 rounded-lg bg-slate-100 text-xs text-slate-600 cursor-pointer"
                                 >
                                   Cancelar
                                 </button>
@@ -966,19 +966,19 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                               </div>
                             </div>
                           ) : (
-                            <p className="text-sm text-slate-200">{post.message}</p>
+                            <p className="text-sm text-slate-800">{post.message}</p>
                           )}
 
                           {post.comments?.length > 0 && (
-                            <div className="pt-3 border-t border-slate-800 space-y-2.5">
-                              <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                            <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                              <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
                                 <MessageSquare className="w-3.5 h-3.5" /> Comentarios
                               </div>
                               {post.comments.map((c) => (
-                                <div key={c.id} className="bg-slate-950/70 rounded-xl p-3 text-xs space-y-2">
+                                <div key={c.id} className="bg-white/75 rounded-xl p-3 text-xs space-y-2">
                                   <div>
-                                    <span className="font-semibold text-slate-200">{c.author}: </span>
-                                    <span className="text-slate-300">{c.text}</span>
+                                    <span className="font-semibold text-slate-800">{c.author}: </span>
+                                    <span className="text-slate-600">{c.text}</span>
                                   </div>
                                   {c.replied ? (
                                     <div className="text-emerald-400 text-[11px]">
@@ -993,7 +993,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                           setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
                                         }
                                         placeholder="Escribe una respuesta..."
-                                        className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                                        className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
                                       />
                                       <button
                                         onClick={() => handleReplyComment(c.id)}
@@ -1018,8 +1018,8 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                   <div className="space-y-6">
                     <div className="glass-panel rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
                       {/* Lista de conversaciones */}
-                      <div className="border-b md:border-b-0 md:border-r border-slate-800 divide-y divide-slate-800/70">
-                        <div className="p-3.5 text-xs font-semibold text-slate-300 bg-slate-950/40">
+                      <div className="border-b md:border-b-0 md:border-r border-slate-200 divide-y divide-slate-200/70">
+                        <div className="p-3.5 text-xs font-semibold text-slate-600 bg-white/[0.03]">
                           Bandeja Unificada (Messenger & IG DM)
                         </div>
                         {(data?.conversations || []).length === 0 ? (
@@ -1029,11 +1029,11 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                             <button
                               key={conv.id}
                               onClick={() => setSelectedConvId(conv.id)}
-                              className={`w-full p-3.5 text-left transition cursor-pointer ${selectedConvId === conv.id ? 'bg-blue-600/15' : 'hover:bg-slate-800/40'
+                              className={`w-full p-3.5 text-left transition cursor-pointer ${selectedConvId === conv.id ? 'bg-blue-600/15' : 'hover:bg-slate-100/40'
                                 }`}
                             >
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-semibold text-white">{conv.participantName}</span>
+                                <span className="text-xs font-semibold text-slate-900">{conv.participantName}</span>
                                 {conv.unread && (
                                   <span className="w-2 h-2 rounded-full bg-blue-500" title="Sin responder" />
                                 )}
@@ -1041,7 +1041,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                               <div className="text-[10px] text-blue-400 mb-1">
                                 {conv.pageName} · {conv.platform}
                               </div>
-                              <div className="text-[11px] text-slate-400 truncate">
+                              <div className="text-[11px] text-slate-500 truncate">
                                 {conv.messages[conv.messages.length - 1]?.text}
                               </div>
                             </button>
@@ -1062,10 +1062,10 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                           }
                           return (
                             <>
-                              <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+                              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
                                 <div>
-                                  <div className="text-sm font-semibold text-white">{activeConv.participantName}</div>
-                                  <div className="text-[11px] text-slate-400">
+                                  <div className="text-sm font-semibold text-slate-900">{activeConv.participantName}</div>
+                                  <div className="text-[11px] text-slate-500">
                                     {activeConv.pageName} · {activeConv.platform}
                                   </div>
                                 </div>
@@ -1080,7 +1080,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                     <div
                                       className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-xs ${m.sender === 'page'
                                         ? 'bg-blue-600 text-white rounded-br-sm'
-                                        : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                                        : 'bg-slate-100 text-slate-800 rounded-bl-sm'
                                         }`}
                                     >
                                       {m.text}
@@ -1091,13 +1091,13 @@ export default function Dashboard({ user, configStatus, onLogout }) {
 
                               {/* Respuestas rápidas */}
                               {(data?.quickReplies || []).length > 0 && (
-                                <div className="px-3.5 pt-2.5 flex flex-wrap gap-1.5 border-t border-white/[0.06]">
+                                <div className="px-3.5 pt-2.5 flex flex-wrap gap-1.5 border-t border-slate-900/[0.06]">
                                   {(data?.quickReplies || []).map((qr, i) => (
                                     <button
                                       key={i}
                                       type="button"
                                       onClick={() => setDmDraft(qr)}
-                                      className="text-[11px] px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-slate-300 truncate max-w-[260px] btn-tactile cursor-pointer"
+                                      className="text-[11px] px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-slate-600 truncate max-w-[260px] btn-tactile cursor-pointer"
                                     >
                                       {qr}
                                     </button>
@@ -1105,13 +1105,13 @@ export default function Dashboard({ user, configStatus, onLogout }) {
                                 </div>
                               )}
 
-                              <form onSubmit={handleSendDm} className="p-3.5 border-t border-white/[0.08] flex items-center gap-2">
+                              <form onSubmit={handleSendDm} className="p-3.5 border-t border-slate-900/[0.08] flex items-center gap-2">
                                 <input
                                   type="text"
                                   value={dmDraft}
                                   onChange={(e) => setDmDraft(e.target.value)}
                                   placeholder={`Responder a ${activeConv.participantName}...`}
-                                  className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
                                 />
                                 <button
                                   type="submit"
@@ -1182,7 +1182,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
       {/* Navegación móvil inferior (<=5 items) */}
       <nav
         aria-label="Navegación móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#070912]/90 backdrop-blur-2xl border-t border-white/[0.08] px-2 py-1.5 flex items-center justify-around"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-2xl border-t border-slate-900/[0.08] px-2 py-1.5 flex items-center justify-around"
       >
         {navItems.slice(0, 5).map((item) => {
           const Icon = item.icon;
@@ -1191,7 +1191,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium btn-tactile cursor-pointer ${isActive ? 'text-[#60A5FA]' : 'text-slate-400'
+              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium btn-tactile cursor-pointer ${isActive ? 'text-[#60A5FA]' : 'text-slate-500'
                 }`}
             >
               <Icon className="w-4 h-4" />
@@ -1208,11 +1208,11 @@ function KpiCard({ icon, label, value, sub }) {
   return (
     <div className="glass-panel rounded-2xl p-4 space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] text-slate-400 font-medium">{label}</span>
+        <span className="text-[11px] text-slate-500 font-medium">{label}</span>
         {icon}
       </div>
-      <div className="font-metric text-xl font-bold text-white tracking-tight">{value}</div>
-      <div className="text-[11px] text-slate-400">{sub}</div>
+      <div className="font-metric text-xl font-bold text-slate-900 tracking-tight">{value}</div>
+      <div className="text-[11px] text-slate-500">{sub}</div>
     </div>
   );
 }
@@ -1224,8 +1224,8 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
   return (
     <div className="glass-panel rounded-3xl p-5 flex flex-col">
       <div className="mb-2">
-        <h3 className="font-display text-sm font-semibold text-white">{title}</h3>
-        <p className="text-[11px] text-slate-400">{subtitle}</p>
+        <h3 className="font-display text-sm font-semibold text-slate-900">{title}</h3>
+        <p className="text-[11px] text-slate-500">{subtitle}</p>
       </div>
       <div className="h-44 w-full">
         {sorted.length === 0 ? (
@@ -1257,11 +1257,11 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
                   return `${prefix}${Number(val).toLocaleString('en-US')} (${pct}%)`;
                 }}
                 contentStyle={{
-                  backgroundColor: 'rgba(11, 15, 26, 0.94)',
+                  backgroundColor: 'rgba(255,255,255,0.96)',
                   borderColor: 'rgba(255, 255, 255, 0.14)',
                   borderRadius: '14px',
                   fontSize: '12px',
-                  color: '#fff',
+                  color: '#0f172a',
                 }}
               />
             </PieChart>
@@ -1271,7 +1271,7 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
 
       {/* Leyenda accesible con porcentajes exactos */}
       {sorted.length > 0 && (
-        <div className="mt-2 space-y-1.5 border-t border-white/[0.06] pt-3">
+        <div className="mt-2 space-y-1.5 border-t border-slate-900/[0.06] pt-3">
           {sorted.map((item, idx) => {
             const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
             return (
@@ -1281,9 +1281,9 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: colors[idx % colors.length] }}
                   />
-                  <span className="text-slate-300 truncate">{item.name}</span>
+                  <span className="text-slate-600 truncate">{item.name}</span>
                 </div>
-                <span className="font-metric text-slate-200 shrink-0">{pct}%</span>
+                <span className="font-metric text-slate-800 shrink-0">{pct}%</span>
               </div>
             );
           })}

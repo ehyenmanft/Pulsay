@@ -82,8 +82,8 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
               <Zap className="w-4 h-4 text-[#0866FF]" />
             </div>
             <div>
-              <h3 className="font-display text-sm font-semibold text-white">Reglas Automatizadas de Meta Ads</h3>
-              <p className="text-[11px] text-slate-400">Protege tu ROAS y escala presupuestos sin herramientas externas</p>
+              <h3 className="font-display text-sm font-semibold text-slate-900">Reglas Automatizadas de Meta Ads</h3>
+              <p className="text-[11px] text-slate-500">Protege tu ROAS y escala presupuestos sin herramientas externas</p>
             </div>
           </div>
           <button
@@ -100,41 +100,41 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
             value={ruleName}
             onChange={(e) => setRuleName(e.target.value)}
             placeholder="Nombre (ej. Pausar si CPA > 30)"
-            className="sm:col-span-2 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="sm:col-span-2 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           />
           <select
             value={metric}
             onChange={(e) => setMetric(e.target.value)}
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           >
-            <option value="roas" className="bg-slate-900">ROAS</option>
-            <option value="cpa" className="bg-slate-900">CPA ($)</option>
-            <option value="ctr" className="bg-slate-900">CTR (%)</option>
+            <option value="roas" className="bg-white">ROAS</option>
+            <option value="cpa" className="bg-white">CPA ($)</option>
+            <option value="ctr" className="bg-white">CTR (%)</option>
           </select>
           <div className="flex gap-1.5">
             <select
               value={operator}
               onChange={(e) => setOperator(e.target.value)}
-              className="bg-white/[0.04] border border-white/10 rounded-xl px-2 py-2 text-xs text-white"
+              className="bg-white/80 border border-slate-900/10 rounded-xl px-2 py-2 text-xs text-slate-900"
             >
-              <option value=">" className="bg-slate-900">&gt;</option>
-              <option value="<" className="bg-slate-900">&lt;</option>
+              <option value=">" className="bg-white">&gt;</option>
+              <option value="<" className="bg-white">&lt;</option>
             </select>
             <input
               type="number"
               step="0.1"
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
-              className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white font-metric"
+              className="w-full bg-white/80 border border-slate-900/10 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-metric"
             />
           </div>
           <select
             value={action}
             onChange={(e) => setAction(e.target.value)}
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           >
-            <option value="PAUSE" className="bg-slate-900">Pausar campaña</option>
-            <option value="SCALE_20" className="bg-slate-900">Subir presupuesto +20%</option>
+            <option value="PAUSE" className="bg-white">Pausar campaña</option>
+            <option value="SCALE_20" className="bg-white">Subir presupuesto +20%</option>
           </select>
           <button
             type="submit"
@@ -149,15 +149,15 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
           {(data?.rules || []).map((r) => (
             <div key={r.id} className="p-3.5 rounded-2xl glass-subtle flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold text-white">{r.name}</div>
-                <div className="text-[11px] text-slate-400 font-metric">
+                <div className="text-xs font-semibold text-slate-900">{r.name}</div>
+                <div className="text-[11px] text-slate-500 font-metric">
                   Si {r.metric.toUpperCase()} {r.operator} {r.threshold} → {r.action === 'PAUSE' ? 'Pausar' : 'Escalar +20%'} · Última ejecución: {r.lastTriggered}
                 </div>
               </div>
               <button
                 onClick={() => handleToggleRule(r.id)}
                 className={`px-3 py-1.5 rounded-xl text-[11px] font-medium inline-flex items-center gap-1.5 btn-tactile cursor-pointer ${
-                  r.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-slate-400'
+                  r.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-slate-500'
                 }`}
               >
                 <Power className="w-3 h-3" /> {r.active ? 'Activa' : 'Inactiva'}
@@ -174,8 +174,8 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
             <MessageSquare className="w-4 h-4 text-[#E1306C]" />
           </div>
           <div>
-            <h3 className="font-display text-sm font-semibold text-white">Disparadores por Palabra Clave (Comentarios → DM)</h3>
-            <p className="text-[11px] text-slate-400">Automatiza respuestas públicas y mensajes privados cuando alguien comenta una palabra clave</p>
+            <h3 className="font-display text-sm font-semibold text-slate-900">Disparadores por Palabra Clave (Comentarios → DM)</h3>
+            <p className="text-[11px] text-slate-500">Automatiza respuestas públicas y mensajes privados cuando alguien comenta una palabra clave</p>
           </div>
         </div>
 
@@ -185,21 +185,21 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Palabra clave (ej. INFO, PRECIO)"
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white uppercase"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900 uppercase"
           />
           <input
             type="text"
             value={replyPublic}
             onChange={(e) => setReplyPublic(e.target.value)}
             placeholder="Respuesta en el comentario..."
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           />
           <input
             type="text"
             value={replyDm}
             onChange={(e) => setReplyDm(e.target.value)}
             placeholder="Mensaje privado (DM) automático..."
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           />
           <button
             type="submit"
@@ -217,11 +217,11 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
                 <span className="px-2 py-0.5 rounded-md bg-[#E1306C]/20 text-[#F472B6] font-metric text-[11px] font-semibold">
                   {t.keyword}
                 </span>
-                <div className="text-xs text-slate-300">
-                  <strong className="text-slate-400">Comentario:</strong> {t.replyPublic}
+                <div className="text-xs text-slate-600">
+                  <strong className="text-slate-500">Comentario:</strong> {t.replyPublic}
                 </div>
-                <div className="text-xs text-slate-300">
-                  <strong className="text-slate-400">DM:</strong> {t.replyDm}
+                <div className="text-xs text-slate-600">
+                  <strong className="text-slate-500">DM:</strong> {t.replyDm}
                 </div>
               </div>
               <button

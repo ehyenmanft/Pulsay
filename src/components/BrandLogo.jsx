@@ -4,9 +4,9 @@ export default function BrandLogo({ size = 36 }) {
   return (
     <div
       style={{ width: size, height: size }}
-      className="rounded-xl glass-dock flex items-center justify-center shrink-0 relative overflow-hidden"
+      className="rounded-xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-center shrink-0 relative overflow-hidden"
     >
-      <div className="absolute inset-0 bg-gradient-to-tr from-[#1877F2]/25 via-transparent to-[#DD2A7B]/25 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-tr from-[#0866FF]/10 via-transparent to-[#E1306C]/10 pointer-events-none" />
       <svg
         width={Math.round(size * 0.6)}
         height={Math.round(size * 0.6)}
@@ -17,15 +17,15 @@ export default function BrandLogo({ size = 36 }) {
       >
         <defs>
           <linearGradient id="pulSayGrad" x1="2" y1="12" x2="22" y2="12" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1877F2" />
-            <stop offset="50%" stopColor="#8134AF" />
-            <stop offset="100%" stopColor="#DD2A7B" />
+            <stop offset="0%" stopColor="#0866FF" />
+            <stop offset="50%" stopColor="#833AB4" />
+            <stop offset="100%" stopColor="#E1306C" />
           </linearGradient>
         </defs>
         <path
           d="M2.5 12H6.5L9.5 5L13.5 19L16.5 9.5L18.5 12H21.5"
           stroke="url(#pulSayGrad)"
-          strokeWidth="2.1"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, CheckCircle2, XCircle, Loader2, Zap, SlidersHorizontal, X, Sparkles } from 'lucide-react';
+import { Send, CheckCircle2, XCircle, Loader2, Zap, SlidersHorizontal, X, Sparkles, Move } from 'lucide-react';
 import { api } from '../api';
 import { buildProactiveBriefing } from '../clientEngine';
 
@@ -19,14 +19,15 @@ const SHAPES = [
 ];
 
 const COLORS = [
-  { id: 'white', label: 'Blanco', bg: '#FFFFFF', border: 'rgba(255,255,255,0.9)', eye: '#0F172A' },
-  { id: 'pearl', label: 'Perla', bg: '#E2E8F0', border: 'rgba(255,255,255,0.75)', eye: '#0F172A' },
-  { id: 'meta', label: 'Meta', bg: '#1877F2', border: 'rgba(96,165,250,0.8)', eye: '#FFFFFF' },
-  { id: 'ig', label: 'Sunset', bg: '#DD2A7B', border: 'rgba(244,114,182,0.8)', eye: '#FFFFFF' },
-  { id: 'obsidian', label: 'Obsidiana', bg: '#181526', border: 'rgba(255,255,255,0.28)', eye: '#60A5FA' },
+  { id: 'white', label: 'Blanco', bg: '#FFFFFF', border: '#CBD5E1', eye: '#0F172A' },
+  { id: 'pearl', label: 'Perla', bg: '#F1F5F9', border: '#94A3B8', eye: '#0F172A' },
+  { id: 'meta', label: 'Meta', bg: '#0866FF', border: '#60A5FA', eye: '#FFFFFF' },
+  { id: 'ig', label: 'Sunset', bg: '#E1306C', border: '#F472B6', eye: '#FFFFFF' },
+  { id: 'obsidian', label: 'Obsidiana', bg: '#0F172A', border: '#334155', eye: '#60A5FA' },
 ];
 
 const LS_MASCOT = 'pulsay_mascot_prefs_v1';
+const LS_POS = 'pulsay_mascot_pos_v1';
 
 function loadPrefs() {
   try {
@@ -40,7 +41,25 @@ function loadPrefs() {
   }
 }
 
-function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, onClick }) {
+function getInitialPos() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_POS) || 'null');
+    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+      return {
+        x: Math.min(Math.max(12, saved.x), Math.max(12, window.innerWidth - 76)),
+        y: Math.min(Math.max(12, saved.y), Math.max(12, window.innerHeight - 92)),
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return {
+    x: typeof window !== 'undefined' ? Math.max(16, window.innerWidth - 88) : 24,
+    y: typeof window !== 'undefined' ? Math.max(16, window.innerHeight - 104) : 24,
+  };
+}
+
+function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, isDragging = false, onPointerDown }) {
   const palette = COLORS.find((c) => c.id === colorId) || COLORS[0];
 
   const shapeClass =
@@ -53,34 +72,37 @@ function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, onCli
           : 'rounded-full';
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Abrir asistente PulSay"
-      className="relative group cursor-pointer focus:outline-none animate-pulsay-float btn-tactile"
+    <div
+      role="button"
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      aria-label="Asistente PulSay (arrastrar o hacer clic)"
+      className={`relative group select-none touch-none ${
+        isDragging ? 'cursor-grabbing scale-105' : 'cursor-grab animate-pulsay-float'
+      }`}
       style={{ width: size, height: size }}
     >
-      {/* Sombra suave bajo el globo */}
-      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-9 h-2 bg-black/45 rounded-full blur-sm pointer-events-none" />
+      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-9 h-2 bg-slate-900/20 rounded-full blur-sm pointer-events-none" />
 
-      {/* Cuerpo del globo */}
       <div
-        className={`w-full h-full ${shapeClass} flex items-center justify-center relative transition-transform duration-200 group-hover:scale-105`}
+        className={`w-full h-full ${shapeClass} flex items-center justify-center relative transition-transform duration-150 group-hover:scale-105`}
         style={{
           backgroundColor: palette.bg,
           border: `2px solid ${palette.border}`,
-          boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45), inset 0 -4px 10px rgba(0, 0, 0, 0.08)',
+          boxShadow: '0 14px 32px rgba(15, 23, 42, 0.18), inset 0 -4px 10px rgba(15, 23, 42, 0.06)',
         }}
       >
-        {/* Colita de globo clásico si es 'balloon' */}
         {shape === 'balloon' && (
           <span
             className="absolute -bottom-1.5 right-3 w-3.5 h-3.5 rotate-45 rounded-br-sm"
-            style={{ backgroundColor: palette.bg, borderRight: `2px solid ${palette.border}`, borderBottom: `2px solid ${palette.border}` }}
+            style={{
+              backgroundColor: palette.bg,
+              borderRight: `2px solid ${palette.border}`,
+              borderBottom: `2px solid ${palette.border}`,
+            }}
           />
         )}
 
-        {/* Ojos expresivos (puntos o rayas según expresión) */}
         <svg width={size * 0.56} height={size * 0.34} viewBox="0 0 36 20" fill="none">
           {expression === 'thinking' ? (
             <>
@@ -100,7 +122,7 @@ function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, onCli
           )}
         </svg>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -113,11 +135,75 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
   const [showCustomize, setShowCustomize] = useState(false);
   const [showTip, setShowTip] = useState(true);
   const [prefs, setPrefs] = useState(loadPrefs);
+  const [pos, setPos] = useState(getInitialPos);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragRef = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false });
   const briefedUserRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem(LS_MASCOT, JSON.stringify(prefs));
   }, [prefs]);
+
+  useEffect(() => {
+    localStorage.setItem(LS_POS, JSON.stringify(pos));
+  }, [pos]);
+
+  useEffect(() => {
+    const onResize = () => {
+      setPos((p) => ({
+        x: Math.min(Math.max(12, p.x), Math.max(12, window.innerWidth - 76)),
+        y: Math.min(Math.max(12, p.y), Math.max(12, window.innerHeight - 92)),
+      }));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        dragRef.current.moved = true;
+        setIsDragging(true);
+      }
+      const nextX = Math.min(Math.max(12, dragRef.current.origX + dx), window.innerWidth - 76);
+      const nextY = Math.min(Math.max(12, dragRef.current.origY + dy), window.innerHeight - 92);
+      setPos({ x: nextX, y: nextY });
+    };
+
+    const onUp = () => {
+      if (!dragRef.current.active) return;
+      const wasClick = !dragRef.current.moved;
+      dragRef.current.active = false;
+      setIsDragging(false);
+      if (wasClick) {
+        setShowTip(false);
+        onToggleOpen();
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [onToggleOpen]);
+
+  const handlePointerDown = (e) => {
+    e.preventDefault();
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pos.x,
+      origY: pos.y,
+      moved: false,
+    };
+  };
 
   useEffect(() => {
     if (!metaData || !user?.id) return;
@@ -231,22 +317,27 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
     );
   };
 
+  // Posicionamiento inteligente del diálogo según donde esté el globo
+  const openAbove = typeof window !== 'undefined' ? pos.y > window.innerHeight * 0.48 : true;
+  const alignRight = typeof window !== 'undefined' ? pos.x > window.innerWidth * 0.45 : true;
+
   return (
-    <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 flex flex-col items-end gap-3">
-      {/* Ventana tipo Office Assistant al pulsar el globo */}
+    <div style={{ left: pos.x, top: pos.y }} className="fixed z-50">
+      {/* Ventana tipo Office Assistant anclada al globo arrastrable */}
       {open && (
         <section
           aria-label="Asistente PulSay"
-          className="w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[72dvh] glass-dock rounded-[26px] flex flex-col overflow-hidden shadow-2xl"
+          className={`absolute ${openAbove ? 'bottom-[74px]' : 'top-[74px]'} ${
+            alignRight ? 'right-0' : 'left-0'
+          } w-[calc(100vw-2rem)] sm:w-[400px] h-[500px] max-h-[68dvh] glass-dock rounded-[26px] flex flex-col overflow-hidden shadow-2xl`}
         >
-          {/* Header */}
-          <div className="p-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+          <div className="p-3.5 border-b border-slate-900/[0.08] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#1877F2]" />
+              <Sparkles className="w-4 h-4 text-[#0866FF]" />
               <div>
-                <h3 className="font-display text-sm font-bold text-white leading-none">Asistente PulSay</h3>
-                <p className="text-[10px] text-slate-400 mt-0.5">
-                  {geminiConfigured ? 'Motor IA conectado' : 'Conectado a tus cuentas Meta'}
+                <h3 className="font-display text-sm font-bold text-slate-900 leading-none">Asistente PulSay</h3>
+                <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                  <Move className="w-2.5 h-2.5" /> Arrastra el globo donde prefieras
                 </p>
               </div>
             </div>
@@ -255,7 +346,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                 type="button"
                 onClick={() => setShowCustomize((v) => !v)}
                 className={`p-1.5 rounded-lg text-xs btn-tactile cursor-pointer ${
-                  showCustomize ? 'bg-[#1877F2]/25 text-[#60A5FA]' : 'text-slate-400 hover:text-white hover:bg-white/10'
+                  showCustomize ? 'bg-[#0866FF]/15 text-[#0866FF]' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-900/5'
                 }`}
                 title="Personalizar forma y color"
               >
@@ -264,7 +355,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
               <button
                 type="button"
                 onClick={onToggleOpen}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 btn-tactile cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 btn-tactile cursor-pointer"
                 aria-label="Minimizar asistente"
               >
                 <X className="w-4 h-4" />
@@ -272,11 +363,10 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
             </div>
           </div>
 
-          {/* Panel de personalización (Forma y Color del globo) */}
           {showCustomize && (
-            <div className="p-3 border-b border-white/[0.08] bg-white/[0.03] space-y-2.5 text-[11px]">
+            <div className="p-3 border-b border-slate-900/[0.08] bg-slate-900/[0.03] space-y-2.5 text-[11px]">
               <div>
-                <div className="text-slate-400 mb-1.5">Forma del asistente</div>
+                <div className="text-slate-500 mb-1.5">Forma del asistente</div>
                 <div className="flex flex-wrap gap-1.5">
                   {SHAPES.map((s) => (
                     <button
@@ -285,8 +375,8 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                       onClick={() => setPrefs((p) => ({ ...p, shape: s.id }))}
                       className={`px-2.5 py-1 rounded-lg border btn-tactile cursor-pointer ${
                         prefs.shape === s.id
-                          ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                          : 'glass-subtle text-slate-300'
+                          ? 'bg-[#0866FF] border-[#0866FF] text-white'
+                          : 'glass-subtle text-slate-700'
                       }`}
                     >
                       {s.label}
@@ -295,7 +385,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                 </div>
               </div>
               <div>
-                <div className="text-slate-400 mb-1.5">Color</div>
+                <div className="text-slate-500 mb-1.5">Color</div>
                 <div className="flex items-center gap-2">
                   {COLORS.map((c) => (
                     <button
@@ -304,7 +394,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                       onClick={() => setPrefs((p) => ({ ...p, color: c.id }))}
                       title={c.label}
                       className={`w-6 h-6 rounded-full border-2 btn-tactile cursor-pointer ${
-                        prefs.color === c.id ? 'ring-2 ring-[#1877F2] ring-offset-2 ring-offset-[#0B0A10]' : ''
+                        prefs.color === c.id ? 'ring-2 ring-[#0866FF] ring-offset-2 ring-offset-white' : ''
                       }`}
                       style={{ backgroundColor: c.bg, borderColor: c.border }}
                     />
@@ -314,15 +404,14 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
             </div>
           )}
 
-          {/* Mensajes */}
           <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
             {messages.map((msg) => (
               <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div
                   className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
                     msg.role === 'user'
-                      ? 'bg-[#1877F2] text-white rounded-br-sm'
-                      : 'glass-subtle text-slate-200 rounded-bl-sm'
+                      ? 'bg-[#0866FF] text-white rounded-br-sm shadow-sm'
+                      : 'bg-white/90 border border-slate-900/[0.08] text-slate-800 rounded-bl-sm'
                   }`}
                 >
                   {msg.text}
@@ -331,12 +420,12 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                 {msg.proposedActions?.length > 0 && (
                   <div className="mt-2 w-[92%] space-y-2">
                     {msg.proposedActions.map((act) => (
-                      <div key={act.id} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 text-xs space-y-2">
-                        <div className="flex items-center gap-1.5 text-[#60A5FA] font-medium">
+                      <div key={act.id} className="p-3 rounded-xl bg-white/90 border border-slate-900/10 text-xs space-y-2 shadow-sm">
+                        <div className="flex items-center gap-1.5 text-[#0866FF] font-semibold">
                           <Zap className="w-3.5 h-3.5 shrink-0" />
                           <span>{act.label}</span>
                         </div>
-                        {act.params?.reason && <p className="text-[11px] text-slate-400">{act.params.reason}</p>}
+                        {act.params?.reason && <p className="text-[11px] text-slate-600">{act.params.reason}</p>}
                         {act.status === 'pending' && (
                           <div className="flex items-center gap-2 pt-1">
                             <button
@@ -355,19 +444,19 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                             <button
                               type="button"
                               onClick={() => handleDismissAction(msg.id, act.id)}
-                              className="py-1.5 px-2.5 rounded-lg glass-subtle text-slate-300 flex items-center gap-1 btn-tactile cursor-pointer"
+                              className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 btn-tactile cursor-pointer"
                             >
                               <XCircle className="w-3.5 h-3.5" /> Ignorar
                             </button>
                           </div>
                         )}
                         {act.status === 'executed' && (
-                          <div className="text-emerald-400 text-[11px] font-medium flex items-center gap-1">
+                          <div className="text-emerald-600 text-[11px] font-medium flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Acción ejecutada
                           </div>
                         )}
                         {act.status === 'dismissed' && (
-                          <div className="text-slate-500 text-[11px]">Acción descartada</div>
+                          <div className="text-slate-400 text-[11px]">Acción descartada</div>
                         )}
                       </div>
                     ))}
@@ -377,14 +466,13 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
             ))}
 
             {loading && (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Loader2 className="w-4 h-4 animate-spin text-[#1877F2]" />
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-[#0866FF]" />
                 Analizando tus cuentas...
               </div>
             )}
           </div>
 
-          {/* Sugerencias rápidas estilo Office Assistant */}
           <div className="px-3 pb-2 flex flex-wrap gap-1.5">
             {QUICK_PROMPTS.map((prompt) => (
               <button
@@ -392,32 +480,31 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
                 type="button"
                 onClick={() => sendMessage(prompt)}
                 disabled={loading}
-                className="text-[11px] px-2.5 py-1 rounded-full glass-subtle hover:bg-white/10 text-slate-300 transition cursor-pointer truncate max-w-full"
+                className="text-[11px] px-2.5 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-900/10 text-slate-700 transition cursor-pointer truncate max-w-full"
               >
                 {prompt}
               </button>
             ))}
           </div>
 
-          {/* Input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendMessage();
             }}
-            className="p-3 border-t border-white/[0.08] flex items-center gap-2"
+            className="p-3 border-t border-slate-900/[0.08] flex items-center gap-2 bg-white/50"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pregúntale o pídele algo a PulSay..."
-              className="flex-1 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1877F2]"
+              className="flex-1 bg-white border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0866FF]"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="p-2 rounded-xl bg-[#1877F2] hover:bg-[#1464D0] text-white transition disabled:opacity-40 btn-tactile cursor-pointer"
+              className="p-2 rounded-xl bg-[#0866FF] hover:bg-[#0758DE] text-white transition disabled:opacity-40 btn-tactile cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -425,17 +512,21 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
         </section>
       )}
 
-      {/* Bocadillo flotante cuando está minimizado + Globo animado */}
-      <div className="flex items-end gap-3">
+      {/* Bocadillo flotante + Globo arrastrable */}
+      <div className="relative">
         {!open && showTip && (
-          <div className="glass-dock rounded-2xl px-3.5 py-2 text-xs text-slate-200 max-w-[230px] shadow-xl flex items-start gap-2">
+          <div
+            className={`absolute bottom-2 ${
+              alignRight ? 'right-[72px]' : 'left-[72px]'
+            } glass-dock rounded-2xl px-3.5 py-2 text-xs text-slate-800 w-56 shadow-xl flex items-start gap-2`}
+          >
             <button
               type="button"
               onClick={() => {
                 setShowTip(false);
                 onToggleOpen();
               }}
-              className="text-left hover:text-white cursor-pointer"
+              className="text-left hover:text-[#0866FF] cursor-pointer"
             >
               {pendingCount > 0
                 ? `Tengo ${pendingCount} sugerencias listas para tus cuentas.`
@@ -444,7 +535,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
             <button
               type="button"
               onClick={() => setShowTip(false)}
-              className="text-slate-500 hover:text-white cursor-pointer shrink-0"
+              className="text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
               aria-label="Cerrar aviso"
             >
               <X className="w-3 h-3" />
@@ -452,23 +543,20 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
           </div>
         )}
 
-        <div className="relative">
-          {pendingCount > 0 && !open && (
-            <span className="absolute -top-1 -right-1 z-10 w-5 h-5 rounded-full bg-[#DD2A7B] text-white text-[10px] font-metric font-bold flex items-center justify-center shadow">
-              {pendingCount}
-            </span>
-          )}
-          <MascotCharacter
-            shape={prefs.shape}
-            colorId={prefs.color}
-            expression={expression}
-            size={60}
-            onClick={() => {
-              setShowTip(false);
-              onToggleOpen();
-            }}
-          />
-        </div>
+        {pendingCount > 0 && !open && (
+          <span className="absolute -top-1 -right-1 z-10 w-5 h-5 rounded-full bg-[#E1306C] text-white text-[10px] font-metric font-bold flex items-center justify-center shadow pointer-events-none">
+            {pendingCount}
+          </span>
+        )}
+
+        <MascotCharacter
+          shape={prefs.shape}
+          colorId={prefs.color}
+          expression={expression}
+          size={60}
+          isDragging={isDragging}
+          onPointerDown={handlePointerDown}
+        />
       </div>
     </div>
   );

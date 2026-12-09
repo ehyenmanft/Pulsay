@@ -51,8 +51,8 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       <section className="glass-panel rounded-3xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-display text-sm font-semibold text-white">Salud de Cuentas, Píxel y Facturación</h3>
-            <p className="text-[11px] text-slate-400">Límites de gasto, eventos de conversión en 24h y rechazos</p>
+            <h3 className="font-display text-sm font-semibold text-slate-900">Salud de Cuentas, Píxel y Facturación</h3>
+            <p className="text-[11px] text-slate-500">Límites de gasto, eventos de conversión en 24h y rechazos</p>
           </div>
           <Activity className="w-4 h-4 text-[#0866FF]" />
         </div>
@@ -62,7 +62,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
             return (
               <div key={h.accountId} className="glass-subtle rounded-2xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-white truncate">{h.accountName}</span>
+                  <span className="text-xs font-semibold text-slate-900 truncate">{h.accountName}</span>
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-md font-medium ${
                       h.pixelStatus === 'ACTIVO'
@@ -73,18 +73,18 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                     Píxel {h.pixelStatus}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 flex justify-between">
+                <div className="text-[11px] text-slate-500 flex justify-between">
                   <span>Gasto / Límite</span>
-                  <span className="font-metric text-slate-200">
+                  <span className="font-metric text-slate-800">
                     ${h.currentSpend.toLocaleString('en-US')} / ${h.spendCap.toLocaleString('en-US')}
                   </span>
                 </div>
                 <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
                   <div className="h-full bg-[#0866FF] rounded-full" style={{ width: `${pct}%` }} />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                  <span>Eventos 24h: <strong className="font-metric text-slate-200">{h.events24h}</strong></span>
-                  <span>Saldo: <strong className="font-metric text-slate-200">${h.balanceDue}</strong></span>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                  <span>Eventos 24h: <strong className="font-metric text-slate-800">{h.events24h}</strong></span>
+                  <span>Saldo: <strong className="font-metric text-slate-800">${h.balanceDue}</strong></span>
                 </div>
                 {h.rejectedAds > 0 && (
                   <div className="text-[11px] text-rose-300 flex items-center gap-1.5 pt-1">
@@ -100,13 +100,13 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
 
       {/* Conjuntos de Anuncios (Ad Sets) */}
       <section className="glass-panel rounded-3xl overflow-hidden">
-        <div className="p-4 border-b border-white/[0.08] flex items-center justify-between">
-          <h3 className="font-display text-sm font-semibold text-white">Conjuntos de Anuncios (Ad Sets)</h3>
-          <span className="text-xs text-slate-400">Control granular de segmentación y frecuencia</span>
+        <div className="p-4 border-b border-slate-900/[0.08] flex items-center justify-between">
+          <h3 className="font-display text-sm font-semibold text-slate-900">Conjuntos de Anuncios (Ad Sets)</h3>
+          <span className="text-xs text-slate-500">Control granular de segmentación y frecuencia</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-white/[0.03] text-slate-400 uppercase text-[10px]">
+            <thead className="bg-white/[0.03] text-slate-500 uppercase text-[10px]">
               <tr>
                 <th className="px-4 py-3">Conjunto</th>
                 <th className="px-4 py-3">Estado</th>
@@ -117,34 +117,34 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                 <th className="px-4 py-3 text-right">Acción</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-slate-200/70">
               {(data?.adSets || []).map((adSet) => (
-                <tr key={adSet.id} className="hover:bg-white/[0.03]">
-                  <td className="px-4 py-3 font-medium text-white">{adSet.name}</td>
+                <tr key={adSet.id} className="hover:bg-slate-900/[0.02]">
+                  <td className="px-4 py-3 font-medium text-slate-900">{adSet.name}</td>
                   <td className="px-4 py-3">
                     <span
                       className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${
                         adSet.status === 'ACTIVE'
                           ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-white/10 text-slate-300'
+                          : 'bg-white/10 text-slate-600'
                       }`}
                     >
                       {adSet.status === 'ACTIVE' ? 'Activo' : 'Pausado'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-metric text-slate-200">${adSet.dailyBudget}</td>
-                  <td className="px-4 py-3 font-metric text-slate-200">
+                  <td className="px-4 py-3 font-metric text-slate-800">${adSet.dailyBudget}</td>
+                  <td className="px-4 py-3 font-metric text-slate-800">
                     {adSet.frequency}x
                     {adSet.frequency >= 3.5 && (
                       <span className="ml-1.5 text-[10px] text-amber-300">(Alta)</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 font-metric text-slate-200">{adSet.ctr}%</td>
+                  <td className="px-4 py-3 font-metric text-slate-800">{adSet.ctr}%</td>
                   <td className="px-4 py-3 font-metric text-emerald-400 font-semibold">{adSet.roas}x</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => handleToggleAdSet(adSet)}
-                      className="px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 btn-tactile cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-[11px] text-slate-800 inline-flex items-center gap-1 btn-tactile cursor-pointer"
                     >
                       {adSet.status === 'ACTIVE' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                       {adSet.status === 'ACTIVE' ? 'Pausar' : 'Activar'}
@@ -161,8 +161,8 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       <section className="glass-panel rounded-3xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-display text-sm font-semibold text-white">Anuncios, Fatiga Creativa y Rechazos</h3>
-            <p className="text-[11px] text-slate-400">Duplica ganadores o detecta creatividades saturadas/rechazadas</p>
+            <h3 className="font-display text-sm font-semibold text-slate-900">Anuncios, Fatiga Creativa y Rechazos</h3>
+            <p className="text-[11px] text-slate-500">Duplica ganadores o detecta creatividades saturadas/rechazadas</p>
           </div>
         </div>
         <div className="space-y-2.5">
@@ -176,7 +176,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-white">{ad.name}</span>
+                    <span className="text-xs font-semibold text-slate-900">{ad.name}</span>
                     {fatigued && (
                       <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] inline-flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" /> Fatiga creativa
@@ -191,7 +191,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                   {rejected ? (
                     <p className="text-[11px] text-rose-300">{ad.rejectedReason}</p>
                   ) : (
-                    <div className="text-[11px] text-slate-400 font-metric">
+                    <div className="text-[11px] text-slate-500 font-metric">
                       Gasto: ${ad.spend} · CTR: {ad.ctr}% · Frecuencia: {ad.frequency}x · Conv: {ad.conversions}
                     </div>
                   )}
@@ -212,17 +212,17 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       <section className="glass-panel rounded-3xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-[#E1306C]" />
-          <h3 className="font-display text-sm font-semibold text-white">Biblioteca de Audiencias</h3>
+          <h3 className="font-display text-sm font-semibold text-slate-900">Biblioteca de Audiencias</h3>
         </div>
 
         <form onSubmit={handleCreateAudience} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
           <select
             value={audAccountId || data?.adAccounts?.[0]?.id || ''}
             onChange={(e) => setAudAccountId(e.target.value)}
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           >
             {(data?.adAccounts || []).map((a) => (
-              <option key={a.id} value={a.id} className="bg-slate-900">
+              <option key={a.id} value={a.id} className="bg-white">
                 {a.name}
               </option>
             ))}
@@ -232,15 +232,15 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
             value={audName}
             onChange={(e) => setAudName(e.target.value)}
             placeholder="Nombre de nueva audiencia..."
-            className="sm:col-span-1 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="sm:col-span-1 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           />
           <select
             value={audSubtype}
             onChange={(e) => setAudSubtype(e.target.value)}
-            className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           >
-            <option value="CUSTOM" className="bg-slate-900">Personalizada (IG/Web)</option>
-            <option value="LOOKALIKE" className="bg-slate-900">Similar (Lookalike 1-2%)</option>
+            <option value="CUSTOM" className="bg-white">Personalizada (IG/Web)</option>
+            <option value="LOOKALIKE" className="bg-white">Similar (Lookalike 1-2%)</option>
           </select>
           <button
             type="submit"
@@ -254,10 +254,10 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(data?.audiences || []).map((aud) => (
             <div key={aud.id} className="glass-subtle rounded-2xl p-3.5 space-y-1">
-              <div className="text-xs font-semibold text-white">{aud.name}</div>
-              <div className="text-[11px] text-slate-400 flex justify-between">
+              <div className="text-xs font-semibold text-slate-900">{aud.name}</div>
+              <div className="text-[11px] text-slate-500 flex justify-between">
                 <span>{aud.subtype}</span>
-                <span className="font-metric text-slate-200">{aud.size.toLocaleString('en-US')}</span>
+                <span className="font-metric text-slate-800">{aud.size.toLocaleString('en-US')}</span>
               </div>
             </div>
           ))}
