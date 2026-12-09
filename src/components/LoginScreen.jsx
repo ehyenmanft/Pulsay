@@ -446,7 +446,7 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
                 </p>
               </div>
               <span className="pop-stamp bg-[#FFE600] text-[#0B0B0F] text-[11px]">
-                <Download className="w-3.5 h-3.5" /> 100% Web en GitHub Pages
+                <Download className="w-3.5 h-3.5" /> 100% Web · Acceso Directo
               </span>
             </div>
 
@@ -475,14 +475,6 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
           <span>PulSay · Centro de Mandos Meta · Edición Pop Art</span>
           <div className="flex items-center gap-4">
             <a href="./privacy.html" className="hover:text-[#FF2A85] transition-colors">Política de Privacidad</a>
-            <a
-              href="https://github.com/ehyenmanft/Pulsay"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#0866FF] transition-colors"
-            >
-              Repositorio
-            </a>
           </div>
         </div>
       </footer>
