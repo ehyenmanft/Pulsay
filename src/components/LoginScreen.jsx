@@ -12,71 +12,187 @@ import {
   Wand2,
   Download,
   CheckCircle2,
+  ArrowUpRight,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
 import ThemeNotch from './ThemeNotch';
 
+const CHANNELS = [
+  {
+    id: 'ads',
+    name: 'Meta Ads',
+    color: '#FFE600',
+    text: '#0B0B0F',
+    badge: 'ROAS & Presupuestos',
+    detail: 'Controla campañas, conjuntos y anuncios en tiempo real. Pausa, escala presupuestos y detecta fatiga creativa al instante.',
+  },
+  {
+    id: 'fb',
+    name: 'Facebook Pages',
+    color: '#00D4FF',
+    text: '#0B0B0F',
+    badge: 'Posts & Alcance',
+    detail: 'Visualiza métricas orgánicas, edita publicaciones existentes, programa contenido y responde comentarios desde un solo panel.',
+  },
+  {
+    id: 'ig',
+    name: 'Instagram Business',
+    color: '#FF2A85',
+    text: '#FFFFFF',
+    badge: 'Feed, Reels & DMs',
+    detail: 'Consulta tus posts, seguidores y alcance de Instagram. Publica imágenes o carruseles y gestiona mensajes directos.',
+  },
+  {
+    id: 'messenger',
+    name: 'Messenger',
+    color: '#B8FF00',
+    text: '#0B0B0F',
+    badge: 'Inbox Unificado',
+    detail: 'Lee y responde conversaciones de Messenger con chips de respuesta rápida y sugerencias del asistente PulSay.',
+  },
+  {
+    id: 'igdm',
+    name: 'Instagram DM',
+    color: '#FF5A00',
+    text: '#FFFFFF',
+    badge: 'Atención Directa',
+    detail: 'Centraliza tus mensajes privados de Instagram junto a Messenger y activa disparadores automáticos por palabra clave.',
+  },
+  {
+    id: 'threads',
+    name: 'Threads',
+    color: '#FFE600',
+    text: '#0B0B0F',
+    badge: 'Multi-Publicación',
+    detail: 'Redacta una sola idea y publícala simultáneamente en Threads, Facebook, Instagram y difusión de WhatsApp.',
+  },
+  {
+    id: 'wa',
+    name: 'WhatsApp',
+    color: '#00D4FF',
+    text: '#0B0B0F',
+    badge: 'Difusión & Leads',
+    detail: 'Conecta tus flujos de difusión y contacta en 1 clic a los prospectos capturados en Lead Ads.',
+  },
+  {
+    id: 'leads',
+    name: 'Lead Ads',
+    color: '#FF2A85',
+    text: '#FFFFFF',
+    badge: 'CRM Integrado',
+    detail: 'Gestiona prospectos de formularios instantáneos por estado (Nuevo, Contactado, Cerrado) sin CRM externos.',
+  },
+];
+
 const CAPABILITIES = [
   {
     icon: BarChart3,
+    category: 'ads',
+    accent: '#FFE600',
+    accentText: '#0B0B0F',
+    tag: 'Métricas',
     title: 'Analítica cruzada y tortas',
     desc: 'Consolida gasto, ingresos, ROAS, CPA y CTR entre todas tus cuentas publicitarias con gráficas de torta por cuenta, campaña y comunidad.',
   },
   {
     icon: Layers,
+    category: 'ads',
+    accent: '#FF2A85',
+    accentText: '#FFFFFF',
+    tag: 'Control Total',
     title: 'Control granular de Meta Ads',
-    desc: 'Pausa o activa campañas y conjuntos, ajusta presupuestos diarios, detecta fatiga creativa, revisa rechazos y crea audiencias personalizadas.',
+    desc: 'Pausa o activa campañas y conjuntos, ajusta presupuestos diarios, detecta fatiga creativa, revisa rechazos y crea audiencias.',
   },
   {
     icon: Globe,
-    title: 'Publicación simultánea multi-canal',
+    category: 'content',
+    accent: '#00D4FF',
+    accentText: '#0B0B0F',
+    tag: 'Multi-Red',
+    title: 'Publicación simultánea',
     desc: 'Redacta una sola vez y publica al mismo tiempo en Páginas de Facebook, Instagram Business, Threads y difusión de WhatsApp.',
   },
   {
     icon: CalendarClock,
-    title: 'Calendario y programación nativa',
+    category: 'content',
+    accent: '#B8FF00',
+    accentText: '#0B0B0F',
+    tag: 'Nativo',
+    title: 'Calendario y programación',
     desc: 'Programa publicaciones futuras con fecha y hora directamente mediante la API de Meta sin depender de herramientas externas.',
   },
   {
     icon: Inbox,
-    title: 'Inbox unificado (Messenger e IG DM)',
+    category: 'messages',
+    accent: '#FF2A85',
+    accentText: '#FFFFFF',
+    tag: 'Tiempo Real',
+    title: 'Inbox unificado (Messenger & IG)',
     desc: 'Lee conversaciones, responde mensajes privados con chips de respuesta rápida y gestiona comentarios desde una sola bandeja.',
   },
   {
     icon: UserCheck,
-    title: 'Centro de Leads (Lead Ads CRM)',
-    desc: 'Visualiza prospectos de formularios instantáneos, actualiza su estado (Nuevo, Contactado, Cerrado) y contáctalos por WhatsApp o Email.',
+    category: 'messages',
+    accent: '#FFE600',
+    accentText: '#0B0B0F',
+    tag: 'CRM',
+    title: 'Centro de Leads (Lead Ads)',
+    desc: 'Visualiza prospectos de formularios instantáneos, actualiza su estado (Nuevo, Contactado, Cerrado) y contáctalos por WhatsApp.',
   },
   {
     icon: Zap,
-    title: 'Reglas y disparadores automáticos',
+    category: 'ads',
+    accent: '#00D4FF',
+    accentText: '#0B0B0F',
+    tag: 'Auto-Piloto',
+    title: 'Reglas y disparadores',
     desc: 'Reglas Si → Entonces para proteger tu ROAS o escalar presupuestos, y disparadores por palabra clave en comentarios hacia DMs.',
   },
   {
     icon: Wand2,
-    title: 'Estudio Creativo y Asistente PulSay',
-    desc: 'Asistente flotante arrastrable con briefing automático al iniciar sesión, planificación semanal, propuestas de copy y exportación CSV/PDF.',
+    category: 'messages',
+    accent: '#B8FF00',
+    accentText: '#0B0B0F',
+    tag: 'Asistente IA',
+    title: 'Estudio Creativo & PulSay IA',
+    desc: 'Asistente flotante arrastrable con briefing automático al iniciar sesión, planificación semanal, copys y exportación CSV/PDF.',
   },
+];
+
+const CAP_FILTERS = [
+  { id: 'all', label: 'Todo (8)', color: '#FFE600' },
+  { id: 'ads', label: 'Analítica & Ads', color: '#FF2A85' },
+  { id: 'content', label: 'Contenido & Redes', color: '#00D4FF' },
+  { id: 'messages', label: 'Mensajes & IA', color: '#B8FF00' },
 ];
 
 const ROADMAP = [
   {
+    accent: '#FFE600',
     title: 'Acceso público multi-organización',
     desc: 'Tras completar la revisión de permisos de Meta, cualquier agencia o marca podrá conectar sus portafolios en 1 clic.',
   },
   {
+    accent: '#00D4FF',
     title: 'Threads OAuth y WhatsApp Cloud API',
     desc: 'Conexión directa de flujos de publicación en Threads y envío de plantillas aprobadas de WhatsApp Business.',
   },
   {
-    title: 'Automatización continua en segundo plano',
+    accent: '#FF2A85',
+    title: 'Automatización continua 24/7',
     desc: 'Ejecución programada de reglas de puja, alertas de presupuesto y reportes ejecutivos periódicos.',
   },
 ];
 
 export default function LoginScreen({ configStatus, authError, themeMode, onThemeChange }) {
   const [error, setError] = useState(authError || '');
+  const [activeChannelId, setActiveChannelId] = useState('ads');
+  const [capFilter, setCapFilter] = useState('all');
+
+  const activeChannel = CHANNELS.find((c) => c.id === activeChannelId) || CHANNELS[0];
+  const visibleCaps = capFilter === 'all' ? CAPABILITIES : CAPABILITIES.filter((c) => c.category === capFilter);
 
   const handleMetaLogin = () => {
     setError('');
@@ -92,22 +208,22 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
   };
 
   return (
-    <div className="min-h-[100dvh] bg-daylight-mesh text-slate-900 flex flex-col">
-      {/* Header limpio */}
-      <header className="sticky top-0 z-20 h-14 bg-white border-b border-slate-200 px-4 sm:px-8">
+    <div className="min-h-[100dvh] bg-daylight-mesh text-[#0B0B0F] flex flex-col">
+      {/* Header Pop Art */}
+      <header className="sticky top-0 z-20 h-16 bg-white border-b-[2.5px] border-[#0B0B0F] px-4 sm:px-8">
         <div className="max-w-6xl mx-auto h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <BrandLogo size={30} />
-            <span className="font-display text-base font-bold text-slate-900">PulSay</span>
-            <span className="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+          <div className="flex items-center gap-3">
+            <BrandLogo size={34} />
+            <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">PulSay</span>
+            <span className="hidden sm:inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] -rotate-1">
               Meta Command Center
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-600">
-            <a href="#capacidades" className="hover:text-slate-900">Capacidades</a>
-            <a href="#proyeccion" className="hover:text-slate-900">Próximamente</a>
-            <a href="./privacy.html" className="hover:text-slate-900">Privacidad</a>
+          <nav className="hidden md:flex items-center gap-5 text-xs font-bold uppercase tracking-wide text-slate-700">
+            <a href="#capacidades" className="hover:text-[#FF2A85] transition-colors">Capacidades</a>
+            <a href="#proyeccion" className="hover:text-[#0866FF] transition-colors">Próximamente</a>
+            <a href="./privacy.html" className="hover:text-[#0B0B0F] transition-colors">Privacidad</a>
           </nav>
 
           <ThemeNotch value={themeMode} onChange={onThemeChange} />
@@ -115,110 +231,200 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
       </header>
 
       <main className="flex-1">
-        {/* Hero Split: Propuesta + Login */}
+        {/* Hero Split: Propuesta Pop Art + Login */}
         <section className="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Izquierda: Información del producto */}
+          {/* Izquierda: Información del producto + Explorador interactivo */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0866FF]/10 text-[#0866FF] text-xs font-medium">
+            <div className="pop-stamp bg-[#B8FF00] text-[#0B0B0F] text-[11px] -rotate-1">
+              <Sparkles className="w-3.5 h-3.5" />
               <span>Centro de mandos unificado para Meta</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-slate-900 leading-[1.1]">
-              Gestiona, analiza y ejecuta todo en Meta desde una sola plataforma.
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.08]">
+              Gestiona, <span className="pop-mark-yellow">analiza</span> y{' '}
+              <span className="pop-mark-pink">ejecuta</span> todo en{' '}
+              <span className="pop-mark-cyan">Meta</span> desde un solo lugar.
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-600 max-w-[58ch] leading-relaxed">
-              PulSay conecta tus cuentas publicitarias, páginas de Facebook, perfiles de Instagram, Threads, WhatsApp, formularios de Lead Ads y mensajería para operar sin depender de servicios externos.
+            <p className="text-sm sm:text-base text-slate-700 max-w-[58ch] leading-relaxed font-medium">
+              PulSay conecta tus cuentas publicitarias, páginas de Facebook, perfiles de Instagram, Threads, WhatsApp, formularios de Lead Ads y mensajería para operar{' '}
+              <span className="pop-underline">sin depender de servicios externos</span>.
             </p>
 
-            {/* Canales soportados */}
-            <div className="flex flex-wrap gap-2">
-              {['Meta Ads', 'Facebook Pages', 'Instagram Business', 'Messenger', 'Instagram DM', 'Threads', 'WhatsApp', 'Lead Ads'].map(
-                (ch) => (
-                  <span
-                    key={ch}
-                    className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-xs font-medium text-slate-700"
-                  >
-                    {ch}
-                  </span>
-                )
-              )}
+            {/* Selector interactivo de canales soportados */}
+            <div className="space-y-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Haz clic en un canal para explorar su poder:
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {CHANNELS.map((ch) => {
+                  const active = ch.id === activeChannelId;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setActiveChannelId(ch.id)}
+                      style={
+                        active
+                          ? { backgroundColor: ch.color, color: ch.text }
+                          : undefined
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-[#0B0B0F] btn-tactile cursor-pointer ${
+                        active
+                          ? 'shadow-[3px_3px_0px_#0B0B0F] -translate-y-0.5'
+                          : 'bg-white text-slate-800 hover:bg-[#FFF8D6] shadow-[2px_2px_0px_#0B0B0F]'
+                      }`}
+                    >
+                      {ch.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Caja de vista previa interactiva del canal seleccionado */}
+              <div className="glass-panel rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      style={{ backgroundColor: activeChannel.color, color: activeChannel.text }}
+                      className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border-2 border-[#0B0B0F]"
+                    >
+                      {activeChannel.badge}
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-900">{activeChannel.name}</span>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed">{activeChannel.detail}</p>
+                </div>
+                <ArrowUpRight className="w-5 h-5 shrink-0 text-slate-900 hidden sm:block" />
+              </div>
             </div>
 
-            {/* Métricas resumen de arquitectura */}
-            <div className="grid grid-cols-3 gap-3 pt-2 max-w-lg">
-              <div className="glass-panel rounded-xl p-3.5">
-                <div className="font-metric text-lg font-bold text-slate-900">100%</div>
-                <div className="text-[11px] text-slate-500">Multi-cuenta aislado</div>
+            {/* Métricas resumen estilo serigrafía Warhol */}
+            <div className="grid grid-cols-3 gap-3 pt-1 max-w-lg">
+              <div className="rounded-xl p-3.5 bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F]">
+                <div className="font-metric text-xl font-extrabold">100%</div>
+                <div className="text-[11px] font-bold">Multi-cuenta aislado</div>
               </div>
-              <div className="glass-panel rounded-xl p-3.5">
-                <div className="font-metric text-lg font-bold text-slate-900">8</div>
-                <div className="text-[11px] text-slate-500">Módulos integrados</div>
+              <div className="rounded-xl p-3.5 bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F]">
+                <div className="font-metric text-xl font-extrabold">8</div>
+                <div className="text-[11px] font-bold">Módulos integrados</div>
               </div>
-              <div className="glass-panel rounded-xl p-3.5">
-                <div className="font-metric text-lg font-bold text-slate-900">CSV/PDF</div>
-                <div className="text-[11px] text-slate-500">Reportes en 1 clic</div>
+              <div className="rounded-xl p-3.5 bg-[#FF2A85] text-white border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F]">
+                <div className="font-metric text-xl font-extrabold">CSV/PDF</div>
+                <div className="text-[11px] font-bold">Reportes en 1 clic</div>
               </div>
             </div>
           </div>
 
-          {/* Derecha: Tarjeta de Inicio de Sesión */}
+          {/* Derecha: Tarjeta de Inicio de Sesión Pop Art */}
           <div className="lg:col-span-5 w-full max-w-md mx-auto lg:mx-0 lg:ml-auto">
-            <div className="glass-panel rounded-xl p-6 sm:p-7 space-y-5">
-              <div className="space-y-1">
-                <h2 className="font-display text-xl font-bold text-slate-900">Iniciar sesión</h2>
-                <p className="text-xs text-slate-600">
-                  Conecta tu cuenta oficial de Meta para administrar tus portafolios, campañas, publicaciones y mensajes.
-                </p>
+            <div className="glass-panel rounded-2xl overflow-hidden">
+              {/* Franja tricolor estilo serigrafía */}
+              <div className="h-3 grid grid-cols-4 border-b-2 border-[#0B0B0F]">
+                <div className="bg-[#FFE600]" />
+                <div className="bg-[#FF2A85]" />
+                <div className="bg-[#00D4FF]" />
+                <div className="bg-[#B8FF00]" />
               </div>
 
-              {error && (
-                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-800">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span>{error}</span>
+              <div className="p-6 sm:p-7 space-y-5">
+                <div className="space-y-2">
+                  <div className="inline-block text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-[#00D4FF] text-[#0B0B0F] border border-[#0B0B0F]">
+                    Acceso Directo
+                  </div>
+                  <h2 className="font-display text-2xl font-extrabold text-slate-900">
+                    Inicia <span className="pop-mark-yellow">sesión</span> ahora
+                  </h2>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                    Conecta tu cuenta oficial de Meta para administrar tus{' '}
+                    <strong className="text-slate-900">portafolios, campañas, publicaciones y mensajes</strong> en vivo.
+                  </p>
                 </div>
-              )}
 
-              <div className="space-y-2.5">
-                <button
-                  onClick={handleMetaLogin}
-                  className="w-full py-3 px-4 rounded-lg bg-[#0866FF] hover:bg-[#0758DE] text-white font-semibold text-sm flex items-center justify-center gap-2.5 btn-tactile cursor-pointer"
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                  </svg>
-                  Continuar con Meta
-                </button>
-                <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0866FF]" />
-                  <span>OAuth 2.0 oficial · Sesión aislada por usuario</span>
+                {error && (
+                  <div className="p-3 rounded-xl bg-[#FFE600]/40 border-2 border-[#0B0B0F] flex items-start gap-2 text-xs font-bold text-[#0B0B0F]">
+                    <AlertCircle className="w-4 h-4 text-[#FF2A85] shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <button
+                    onClick={handleMetaLogin}
+                    className="w-full py-3.5 px-4 rounded-xl pop-btn-pink text-sm flex items-center justify-center gap-2.5 btn-tactile cursor-pointer"
+                  >
+                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                    </svg>
+                    Continuar con Meta
+                  </button>
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#0866FF]" />
+                    <span>OAuth 2.0 oficial · Sesión aislada por usuario</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Sección de capacidades actuales */}
-        <section id="capacidades" className="border-t border-slate-200 bg-white py-12">
+        {/* Sección de capacidades actuales con filtro interactivo */}
+        <section id="capacidades" className="border-t-[2.5px] border-[#0B0B0F] bg-white py-12">
           <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-6">
-            <div className="space-y-1">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
-                Todo lo que puedes operar dentro de PulSay
-              </h2>
-              <p className="text-sm text-slate-600">
-                Diseñado como un centro de mandos autónomo para no depender de plataformas de terceros.
-              </p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  Todo lo que <span className="pop-mark-cyan">operas</span> dentro de{' '}
+                  <span className="pop-mark-pink">PulSay</span>
+                </h2>
+                <p className="text-sm text-slate-600 font-medium">
+                  Diseñado como un centro de mandos autónomo para no depender de plataformas de terceros.
+                </p>
+              </div>
+
+              {/* Filtro interactivo de capacidades */}
+              <div className="flex flex-wrap gap-2">
+                {CAP_FILTERS.map((f) => {
+                  const active = capFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setCapFilter(f.id)}
+                      style={active ? { backgroundColor: f.color, color: '#0B0B0F' } : undefined}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-[#0B0B0F] btn-tactile cursor-pointer ${
+                        active
+                          ? 'shadow-[3px_3px_0px_#0B0B0F]'
+                          : 'bg-[#FFFDF5] text-slate-700 hover:bg-[#FFF4B8]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {CAPABILITIES.map((cap) => {
+              {visibleCaps.map((cap) => {
                 const Icon = cap.icon;
                 return (
-                  <article key={cap.title} className="glass-panel rounded-xl p-4 space-y-2">
-                    <div className="w-8 h-8 rounded-lg bg-[#0866FF]/10 flex items-center justify-center">
-                      <Icon className="w-4 h-4 text-[#0866FF]" />
+                  <article
+                    key={cap.title}
+                    className="glass-panel pop-card-interactive rounded-xl p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        style={{ backgroundColor: cap.accent, color: cap.accentText }}
+                        className="w-9 h-9 rounded-lg border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center"
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 border border-[#0B0B0F] text-slate-800">
+                        {cap.tag}
+                      </span>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900">{cap.title}</h3>
+                    <h3 className="text-sm font-extrabold text-slate-900">{cap.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{cap.desc}</p>
                   </article>
                 );
@@ -228,27 +434,32 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
         </section>
 
         {/* Sección de proyección / lo que permitirá */}
-        <section id="proyeccion" className="border-t border-slate-200 py-10">
+        <section id="proyeccion" className="border-t-[2.5px] border-[#0B0B0F] py-10">
           <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-slate-900">
-                  Evolución de la plataforma
+                <h2 className="font-display text-xl font-extrabold text-slate-900">
+                  Evolución de la <span className="pop-mark-lime">plataforma</span>
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 font-medium mt-1">
                   Capacidades que se activan progresivamente conforme la app de Meta pasa a modo público y verificado.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-500/10 px-2.5 py-1 rounded-md">
+              <span className="pop-stamp bg-[#FFE600] text-[#0B0B0F] text-[11px]">
                 <Download className="w-3.5 h-3.5" /> 100% Web en GitHub Pages
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {ROADMAP.map((item) => (
-                <div key={item.title} className="glass-panel rounded-xl p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0866FF] shrink-0" />
+                <div key={item.title} className="glass-panel rounded-xl p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                    <span
+                      style={{ backgroundColor: item.accent }}
+                      className="w-5 h-5 rounded border-2 border-[#0B0B0F] flex items-center justify-center shrink-0"
+                    >
+                      <CheckCircle2 className="w-3 h-3 text-[#0B0B0F]" />
+                    </span>
                     <span>{item.title}</span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
@@ -259,12 +470,17 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-5 px-4 sm:px-8">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <span>PulSay · Centro de Mandos Meta</span>
+      <footer className="border-t-[2.5px] border-[#0B0B0F] bg-white py-5 px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-600">
+          <span>PulSay · Centro de Mandos Meta · Edición Pop Art</span>
           <div className="flex items-center gap-4">
-            <a href="./privacy.html" className="hover:text-slate-900">Política de Privacidad</a>
-            <a href="https://github.com/ehyenmanft/Pulsay" target="_blank" rel="noreferrer" className="hover:text-slate-900">
+            <a href="./privacy.html" className="hover:text-[#FF2A85] transition-colors">Política de Privacidad</a>
+            <a
+              href="https://github.com/ehyenmanft/Pulsay"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#0866FF] transition-colors"
+            >
               Repositorio
             </a>
           </div>

@@ -19,11 +19,11 @@ const SHAPES = [
 ];
 
 const COLORS = [
-  { id: 'white', label: 'Blanco', bg: '#FFFFFF', border: '#CBD5E1', eye: '#0F172A' },
-  { id: 'pearl', label: 'Perla', bg: '#F1F5F9', border: '#94A3B8', eye: '#0F172A' },
-  { id: 'meta', label: 'Meta', bg: '#0866FF', border: '#60A5FA', eye: '#FFFFFF' },
-  { id: 'ig', label: 'Sunset', bg: '#E1306C', border: '#F472B6', eye: '#FFFFFF' },
-  { id: 'obsidian', label: 'Obsidiana', bg: '#0F172A', border: '#334155', eye: '#60A5FA' },
+  { id: 'white', label: 'Blanco Tinta', bg: '#FFFFFF', border: '#0B0B0F', eye: '#0B0B0F' },
+  { id: 'yellow', label: 'Amarillo Pop', bg: '#FFE600', border: '#0B0B0F', eye: '#0B0B0F' },
+  { id: 'pink', label: 'Rosa Warhol', bg: '#FF2A85', border: '#0B0B0F', eye: '#FFFFFF' },
+  { id: 'cyan', label: 'Cyan Pop', bg: '#00D4FF', border: '#0B0B0F', eye: '#0B0B0F' },
+  { id: 'obsidian', label: 'Negro Factory', bg: '#0B0B0F', border: '#FFE600', eye: '#FFE600' },
 ];
 
 const LS_MASCOT = 'pulsay_mascot_prefs_v1';
@@ -88,8 +88,8 @@ function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, isDra
         className={`w-full h-full ${shapeClass} flex items-center justify-center relative transition-transform duration-150 group-hover:scale-105`}
         style={{
           backgroundColor: palette.bg,
-          border: `2px solid ${palette.border}`,
-          boxShadow: '0 14px 32px rgba(15, 23, 42, 0.18), inset 0 -4px 10px rgba(15, 23, 42, 0.06)',
+          border: `2.5px solid ${palette.border}`,
+          boxShadow: '4px 4px 0px #0B0B0F',
         }}
       >
         {shape === 'balloon' && (
@@ -97,8 +97,8 @@ function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, isDra
             className="absolute -bottom-1.5 right-3 w-3.5 h-3.5 rotate-45 rounded-br-sm"
             style={{
               backgroundColor: palette.bg,
-              borderRight: `2px solid ${palette.border}`,
-              borderBottom: `2px solid ${palette.border}`,
+              borderRight: `2.5px solid ${palette.border}`,
+              borderBottom: `2.5px solid ${palette.border}`,
             }}
           />
         )}
@@ -331,12 +331,12 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
             alignRight ? 'right-0' : 'left-0'
           } w-[calc(100vw-2rem)] sm:w-[400px] h-[500px] max-h-[68dvh] glass-dock rounded-xl flex flex-col overflow-hidden shadow-2xl`}
         >
-          <div className="p-3.5 border-b border-slate-900/[0.08] flex items-center justify-between gap-2">
+          <div className="p-3.5 border-b-2 border-[#0B0B0F] bg-[#FFE600] text-[#0B0B0F] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#0866FF]" />
+              <Sparkles className="w-4 h-4 text-[#0B0B0F]" />
               <div>
-                <h3 className="font-display text-sm font-bold text-slate-900 leading-none">Asistente PulSay</h3>
-                <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                <h3 className="font-display text-sm font-extrabold text-[#0B0B0F] leading-none">Asistente PulSay</h3>
+                <p className="text-[10px] font-bold text-[#0B0B0F]/80 mt-0.5 flex items-center gap-1">
                   <Move className="w-2.5 h-2.5" /> Arrastra el globo donde prefieras
                 </p>
               </div>

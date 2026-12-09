@@ -292,7 +292,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
     }
   };
 
-  const META_IG_COLORS = ['#1877F2', '#DD2A7B', '#8134AF', '#F58529', '#10B981'];
+  const META_IG_COLORS = ['#FFE600', '#FF2A85', '#00D4FF', '#B8FF00', '#FF5A00'];
 
   const spendPieData = useMemo(
     () =>
@@ -350,44 +350,46 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const unreadCount = (data?.conversations || []).filter((c) => c.unread).length;
 
   const navItems = [
-    { id: 'overview', label: 'Resumen', icon: BarChart3 },
-    { id: 'campaigns', label: 'Campañas y Ads', icon: Layers, badge: filteredCampaigns.length },
-    { id: 'organic', label: 'Publicaciones', icon: Globe, badge: data?.posts?.length || 0 },
-    { id: 'inbox', label: 'Mensajes y leads', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0 },
-    { id: 'automation', label: 'Automatización', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length },
-    { id: 'studio', label: 'Estudio', icon: Wand2 },
+    { id: 'overview', label: 'Resumen', icon: BarChart3, accent: '#FFE600', accentText: '#0B0B0F' },
+    { id: 'campaigns', label: 'Campañas y Ads', icon: Layers, badge: filteredCampaigns.length, accent: '#FF2A85', accentText: '#FFFFFF' },
+    { id: 'organic', label: 'Publicaciones', icon: Globe, badge: data?.posts?.length || 0, accent: '#00D4FF', accentText: '#0B0B0F' },
+    { id: 'inbox', label: 'Mensajes y leads', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0, accent: '#B8FF00', accentText: '#0B0B0F' },
+    { id: 'automation', label: 'Automatización', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length, accent: '#FF5A00', accentText: '#FFFFFF' },
+    { id: 'studio', label: 'Estudio', icon: Wand2, accent: '#FFE600', accentText: '#0B0B0F' },
   ];
 
-  const activeNavTitle = navItems.find((n) => n.id === activeTab)?.label || 'Resumen';
+  const activeNavItem = navItems.find((n) => n.id === activeTab) || navItems[0];
+  const activeNavTitle = activeNavItem.label;
 
   return (
     <div className="min-h-[100dvh] bg-daylight-mesh text-slate-900 flex pb-16 md:pb-0">
-      {/* Toast */}
+      {/* Toast Pop Art */}
       {toast && (
         <div
-          className={`fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg border flex items-center gap-2 text-xs font-medium ${toast.type === 'error'
-            ? 'bg-rose-600 border-rose-500 text-white'
-            : 'bg-zinc-900 border-zinc-800 text-white'
-            }`}
+          className={`fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] flex items-center gap-2 text-xs font-bold ${
+            toast.type === 'error'
+              ? 'bg-[#FF2A85] text-white'
+              : 'bg-[#FFE600] text-[#0B0B0F]'
+          }`}
         >
           {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
           {toast.message}
         </div>
       )}
 
-      {/* Sidebar Workspace Fijo (Desktop) */}
-      <aside className="hidden md:flex flex-col w-56 sticky top-0 h-[100dvh] bg-white border-r border-slate-200 shrink-0">
-        <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200">
+      {/* Sidebar Workspace Fijo (Desktop) — Estilo Serigrafía */}
+      <aside className="hidden md:flex flex-col w-60 sticky top-0 h-[100dvh] bg-white border-r-[2.5px] border-[#0B0B0F] shrink-0">
+        <div className="h-16 px-4 flex items-center justify-between border-b-[2.5px] border-[#0B0B0F]">
           <div className="flex items-center gap-2.5">
-            <BrandLogo size={28} />
-            <span className="font-display text-sm font-bold text-slate-900">PulSay</span>
+            <BrandLogo size={30} />
+            <span className="font-display text-base font-extrabold text-slate-900">PulSay</span>
           </div>
-          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#B8FF00] text-[#0B0B0F] border-2 border-[#0B0B0F]">
             {user.mode === 'meta' ? 'Live' : 'Demo'}
           </span>
         </div>
 
-        <nav className="flex-1 p-2.5 space-y-0.5" aria-label="Navegación principal">
+        <nav className="flex-1 p-3 space-y-1.5" aria-label="Navegación principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -395,10 +397,15 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between btn-tactile cursor-pointer ${
+                style={
                   isActive
-                    ? 'bg-[#0866FF]/10 text-[#0866FF] font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? { backgroundColor: item.accent, color: item.accentText }
+                    : undefined
+                }
+                className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between btn-tactile cursor-pointer ${
+                  isActive
+                    ? 'border-2 border-[#0B0B0F] shadow-[3px_3px_0px_#0B0B0F]'
+                    : 'border-2 border-transparent text-slate-700 hover:text-[#0B0B0F] hover:bg-[#FFF8D6] hover:border-[#0B0B0F]'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -407,12 +414,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 </span>
                 {item.badge !== undefined && (
                   <span
-                    className={`text-[10px] font-metric px-1.5 py-0.5 rounded ${
+                    className={`text-[10px] font-metric font-bold px-1.5 py-0.5 rounded border border-[#0B0B0F] ${
                       isActive
-                        ? 'bg-[#0866FF]/15 text-[#0866FF]'
+                        ? 'bg-white text-[#0B0B0F]'
                         : item.highlight
-                          ? 'bg-rose-500/15 text-rose-600'
-                          : 'bg-slate-100 text-slate-500'
+                          ? 'bg-[#FF2A85] text-white'
+                          : 'bg-slate-100 text-slate-800'
                     }`}
                   >
                     {item.badge}
@@ -423,24 +430,24 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 space-y-2">
+        <div className="p-3 border-t-[2.5px] border-[#0B0B0F] space-y-2.5 bg-[#FFFDF5]">
           <div className="flex items-center gap-2.5 px-2 py-1.5">
             {user.avatar ? (
-              <img src={user.avatar} alt={user.name} className="w-7 h-7 rounded-md bg-slate-100 shrink-0" />
+              <img src={user.avatar} alt={user.name} className="w-8 h-8 rounded-lg border-2 border-[#0B0B0F] bg-slate-100 shrink-0" />
             ) : (
-              <div className="w-7 h-7 rounded-md bg-[#0866FF]/10 flex items-center justify-center text-[11px] font-bold text-[#0866FF] shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] flex items-center justify-center text-[11px] font-extrabold text-[#0B0B0F] shrink-0">
                 {user.name?.slice(0, 2).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-900 truncate">{user.name}</div>
-              <div className="text-[10px] text-slate-500 truncate">{user.role}</div>
+              <div className="text-xs font-extrabold text-slate-900 truncate">{user.name}</div>
+              <div className="text-[10px] font-bold text-slate-500 truncate">{user.role}</div>
             </div>
           </div>
 
           <button
             onClick={onLogout}
-            className="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs text-slate-600 flex items-center justify-center gap-1.5 btn-tactile cursor-pointer"
+            className="w-full py-2 px-2.5 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-xs font-bold text-slate-900 flex items-center justify-center gap-1.5 btn-tactile cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             Cambiar usuario
@@ -450,16 +457,21 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar minimalista */}
-        <header className="sticky top-0 z-20 h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+        {/* Top Bar Pop Art */}
+        <header className="sticky top-0 z-20 h-16 bg-white border-b-[2.5px] border-[#0B0B0F] px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="md:hidden">
               <BrandLogo size={28} />
             </div>
-            <span className="text-xs text-slate-500 hidden sm:inline">PulSay</span>
-            <span className="text-xs text-slate-400 hidden sm:inline">/</span>
-            <h1 className="font-display text-sm font-semibold text-slate-900 truncate">
-              {activeNavTitle}
+            <span className="text-xs font-bold text-slate-500 hidden sm:inline">PulSay</span>
+            <span className="text-xs font-bold text-slate-400 hidden sm:inline">/</span>
+            <h1 className="font-display text-sm sm:text-base font-extrabold text-slate-900 truncate flex items-center gap-2">
+              <span
+                style={{ backgroundColor: activeNavItem.accent, color: activeNavItem.accentText }}
+                className="px-2 py-0.5 rounded-md border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]"
+              >
+                {activeNavTitle}
+              </span>
             </h1>
           </div>
 
@@ -468,7 +480,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               aria-label="Filtrar por cuenta publicitaria"
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#0866FF] max-w-[155px] sm:max-w-none"
+              className="bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none max-w-[155px] sm:max-w-none cursor-pointer"
             >
               <option value="all">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
               {(data?.adAccounts || []).map((acc) => (
@@ -484,7 +496,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               onClick={loadData}
               disabled={loading}
               aria-label="Actualizar métricas"
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 btn-tactile cursor-pointer"
+              className="p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#00D4FF] text-[#0B0B0F] btn-tactile cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -492,7 +504,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <button
               onClick={handleExportCsv}
               title="Exportar CSV"
-              className="hidden sm:inline-flex p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 btn-tactile cursor-pointer"
+              className="hidden sm:inline-flex p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#B8FF00] text-[#0B0B0F] btn-tactile cursor-pointer"
               aria-label="Exportar reporte CSV"
             >
               <Download className="w-4 h-4" />
@@ -501,7 +513,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <button
               onClick={handlePrintPdf}
               title="Imprimir / Guardar PDF"
-              className="hidden sm:inline-flex p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 btn-tactile cursor-pointer"
+              className="hidden sm:inline-flex p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-[#0B0B0F] btn-tactile cursor-pointer"
               aria-label="Imprimir o guardar PDF"
             >
               <Printer className="w-4 h-4" />
@@ -510,10 +522,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <button
               onClick={() => setAssistantOpen((v) => !v)}
               aria-expanded={assistantOpen}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 btn-tactile cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center gap-1.5 btn-tactile cursor-pointer ${
                 assistantOpen
-                  ? 'bg-[#0866FF] text-white'
-                  : 'border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-[#FF2A85] text-white'
+                  : 'bg-[#FFE600] text-[#0B0B0F] hover:bg-[#FFEA2B]'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
@@ -523,7 +535,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <button
               onClick={onLogout}
               aria-label="Cambiar usuario"
-              className="md:hidden p-1.5 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+              className="md:hidden p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-slate-900 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -563,61 +575,118 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                   </div>
                 )}
 
+                {/* Barra rápida interactiva de acciones */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 glass-panel rounded-xl px-4 py-2.5">
+                  <div className="text-xs font-bold text-slate-700 flex items-center gap-2">
+                    <span className="pop-mark-yellow text-[11px]">Acciones Rápidas</span>
+                    <span className="hidden sm:inline text-slate-600">Salta directo a tu flujo de trabajo</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('organic')}
+                      className="px-2.5 py-1 rounded-lg bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
+                    >
+                      + Publicar Multi-Red
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('campaigns')}
+                      className="px-2.5 py-1 rounded-lg bg-[#FF2A85] text-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
+                    >
+                      Controlar Ads
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('inbox')}
+                      className="px-2.5 py-1 rounded-lg bg-[#B8FF00] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
+                    >
+                      Inbox ({unreadCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAssistantOpen(true)}
+                      className="px-2.5 py-1 rounded-lg bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
+                    >
+                      Preguntar a PulSay IA
+                    </button>
+                  </div>
+                </div>
+
                 {/* Asymmetric Bento KPI Strip */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   {/* Hero ROAS & Revenue Card */}
-                  <div className="lg:col-span-5 glass-panel rounded-xl p-5 flex flex-col justify-between">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-600">Rendimiento Global (30 días)</span>
-                      <TrendingUp className="w-4 h-4 text-[#F58529]" />
+                  <div className="lg:col-span-5 glass-panel rounded-xl overflow-hidden flex flex-col justify-between">
+                    <div className="h-2.5 grid grid-cols-3 border-b-2 border-[#0B0B0F]">
+                      <div className="bg-[#FFE600]" />
+                      <div className="bg-[#FF2A85]" />
+                      <div className="bg-[#00D4FF]" />
                     </div>
-                    <div className="my-3 flex items-baseline gap-3">
-                      <span className="font-metric text-4xl font-bold text-slate-900 tracking-tight">
-                        {kpis.roas.toFixed(2)}x
-                      </span>
-                      <span className="text-xs text-emerald-400 font-medium">ROAS consolidado</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-900/[0.08] text-xs">
-                      <div>
-                        <div className="text-[11px] text-slate-500">Ingresos</div>
-                        <div className="font-metric font-semibold text-slate-900">
-                          ${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
-                        </div>
+                    <div className="p-5 flex-1 flex flex-col justify-between">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                          Rendimiento Global (30 días)
+                        </span>
+                        <span className="w-7 h-7 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] flex items-center justify-center">
+                          <TrendingUp className="w-4 h-4 text-[#0B0B0F]" />
+                        </span>
                       </div>
-                      <div>
-                        <div className="text-[11px] text-slate-500">Gasto Ads</div>
-                        <div className="font-metric font-semibold text-slate-800">
-                          ${kpis.spend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <div className="my-3 flex items-baseline gap-3">
+                        <span className="font-metric text-4xl font-extrabold text-slate-900 tracking-tight">
+                          {kpis.roas.toFixed(2)}x
+                        </span>
+                        <span className="pop-mark-lime text-xs">ROAS consolidado</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 pt-3 border-t-2 border-[#0B0B0F]/15 text-xs">
+                        <div>
+                          <div className="text-[11px] font-bold text-slate-500">Ingresos</div>
+                          <div className="font-metric font-extrabold text-slate-900 text-sm">
+                            ${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[11px] font-bold text-slate-500">Gasto Ads</div>
+                          <div className="font-metric font-extrabold text-slate-800 text-sm">
+                            ${kpis.spend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* 2x2 Compact Bento Grid */}
+                  {/* 2x2 Compact Bento Grid (Interactivo) */}
                   <div className="lg:col-span-7 grid grid-cols-2 gap-3.5">
                     <KpiCard
-                      icon={<MousePointerClick className="w-4 h-4 text-[#1877F2]" />}
+                      icon={<MousePointerClick className="w-4 h-4 text-[#0B0B0F]" />}
+                      accent="#00D4FF"
                       label="CPA / CTR"
                       value={`$${kpis.cpa.toFixed(2)}`}
                       sub={`CTR promedio: ${kpis.ctr.toFixed(2)}%`}
+                      onClick={() => setActiveTab('campaigns')}
                     />
                     <KpiCard
-                      icon={<Users className="w-4 h-4 text-[#DD2A7B]" />}
+                      icon={<Users className="w-4 h-4 text-white" />}
+                      accent="#FF2A85"
                       label="Seguidores Totales"
                       value={kpis.followers.toLocaleString('en-US')}
                       sub={`${data?.pages?.length || 0} marcas conectadas`}
+                      onClick={() => setActiveTab('organic')}
                     />
                     <KpiCard
-                      icon={<Globe className="w-4 h-4 text-[#8134AF]" />}
+                      icon={<Globe className="w-4 h-4 text-[#0B0B0F]" />}
+                      accent="#FFE600"
                       label="Alcance Orgánico"
                       value={kpis.organicReach.toLocaleString('en-US')}
                       sub="Últimos 30 días"
+                      onClick={() => setActiveTab('organic')}
                     />
                     <KpiCard
-                      icon={<Inbox className="w-4 h-4 text-[#F58529]" />}
+                      icon={<Inbox className="w-4 h-4 text-[#0B0B0F]" />}
+                      accent="#B8FF00"
                       label="DMs y Leads Activos"
                       value={`${unreadCount} / ${(data?.leads || []).length}`}
                       sub="Sin leer / total CRM"
+                      onClick={() => setActiveTab('inbox')}
                     />
                   </div>
                 </div>
@@ -627,55 +696,65 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                       <div className="glass-panel rounded-xl p-5">
-                        <h3 className="font-display text-sm font-semibold text-slate-900 mb-4">Gasto vs Ingresos (Últimos 7 días)</h3>
+                        <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                          <span className="pop-mark-pink text-xs">Gasto vs Ingresos</span>
+                          <span className="text-xs font-bold text-slate-500">(Últimos 7 días)</span>
+                        </h3>
                         <div className="h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={data?.timeseries || []}>
                               <defs>
                                 <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                                  <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                  <stop offset="5%" stopColor="#00D4FF" stopOpacity={0.45} />
+                                  <stop offset="95%" stopColor="#00D4FF" stopOpacity={0} />
                                 </linearGradient>
                                 <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
-                                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
-                                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                  <stop offset="5%" stopColor="#FF2A85" stopOpacity={0.45} />
+                                  <stop offset="95%" stopColor="#FF2A85" stopOpacity={0} />
                                 </linearGradient>
                               </defs>
-                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
-                              <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                              <YAxis stroke="#64748b" fontSize={11} />
+                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,11,15,0.12)" />
+                              <XAxis dataKey="date" stroke="#0B0B0F" fontSize={11} />
+                              <YAxis stroke="#0B0B0F" fontSize={11} />
                               <Tooltip
                                 contentStyle={{
-                                  backgroundColor: 'rgba(255,255,255,0.96)',
-                                  borderColor: '#334155',
-                                  borderRadius: '12px',
+                                  backgroundColor: '#FFFDF5',
+                                  border: '2px solid #0B0B0F',
+                                  boxShadow: '3px 3px 0px #0B0B0F',
+                                  borderRadius: '10px',
                                   fontSize: '12px',
+                                  color: '#0B0B0F',
                                 }}
                               />
-                              <Area type="monotone" dataKey="revenue" name="Ingresos ($)" stroke="#10b981" fill="url(#revGrad)" />
-                              <Area type="monotone" dataKey="spend" name="Gasto ($)" stroke="#3b82f6" fill="url(#spendGrad)" />
+                              <Area type="monotone" dataKey="revenue" name="Ingresos ($)" stroke="#00D4FF" strokeWidth={2.5} fill="url(#revGrad)" />
+                              <Area type="monotone" dataKey="spend" name="Gasto ($)" stroke="#FF2A85" strokeWidth={2.5} fill="url(#spendGrad)" />
                             </AreaChart>
                           </ResponsiveContainer>
                         </div>
                       </div>
 
                       <div className="glass-panel rounded-xl p-5">
-                        <h3 className="font-display text-sm font-semibold text-slate-900 mb-4">ROAS por Cuenta Publicitaria</h3>
+                        <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                          <span className="pop-mark-yellow text-xs">ROAS</span>
+                          <span>por Cuenta Publicitaria</span>
+                        </h3>
                         <div className="h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={filteredAccounts}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
-                              <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-                              <YAxis stroke="#64748b" fontSize={11} />
+                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,11,15,0.12)" />
+                              <XAxis dataKey="name" stroke="#0B0B0F" fontSize={11} />
+                              <YAxis stroke="#0B0B0F" fontSize={11} />
                               <Tooltip
                                 contentStyle={{
-                                  backgroundColor: 'rgba(255,255,255,0.96)',
-                                  borderColor: '#334155',
-                                  borderRadius: '12px',
+                                  backgroundColor: '#FFFDF5',
+                                  border: '2px solid #0B0B0F',
+                                  boxShadow: '3px 3px 0px #0B0B0F',
+                                  borderRadius: '10px',
                                   fontSize: '12px',
+                                  color: '#0B0B0F',
                                 }}
                               />
-                              <Bar dataKey="roas" name="ROAS (x)" fill="#0866FF" radius={[8, 8, 0, 0]} />
+                              <Bar dataKey="roas" name="ROAS (x)" fill="#FFE600" stroke="#0B0B0F" strokeWidth={2} radius={[8, 8, 0, 0]} />
                             </BarChart>
                           </ResponsiveContainer>
                         </div>
@@ -1296,7 +1375,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       {/* Navegación móvil inferior (<=5 items) */}
       <nav
         aria-label="Navegación móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-2xl border-t border-slate-900/[0.08] px-2 py-1.5 flex items-center justify-around"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-[2.5px] border-[#0B0B0F] px-2 py-1.5 flex items-center justify-around"
       >
         {navItems.slice(0, 5).map((item) => {
           const Icon = item.icon;
@@ -1305,8 +1384,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium btn-tactile cursor-pointer ${isActive ? 'text-[#60A5FA]' : 'text-slate-500'
-                }`}
+              style={isActive ? { backgroundColor: item.accent, color: item.accentText } : undefined}
+              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold btn-tactile cursor-pointer ${
+                isActive ? 'border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]' : 'text-slate-600'
+              }`}
             >
               <Icon className="w-4 h-4" />
               <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
@@ -1318,16 +1399,25 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   );
 }
 
-function KpiCard({ icon, label, value, sub }) {
+function KpiCard({ icon, accent = '#FFE600', label, value, sub, onClick }) {
   return (
-    <div className="glass-panel rounded-2xl p-4 space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] text-slate-500 font-medium">{label}</span>
-        {icon}
+    <button
+      type="button"
+      onClick={onClick}
+      className="glass-panel pop-card-interactive rounded-2xl p-4 space-y-1.5 text-left w-full cursor-pointer"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wide">{label}</span>
+        <span
+          style={{ backgroundColor: accent }}
+          className="w-7 h-7 rounded-lg border-2 border-[#0B0B0F] flex items-center justify-center shrink-0"
+        >
+          {icon}
+        </span>
       </div>
-      <div className="font-metric text-xl font-bold text-slate-900 tracking-tight">{value}</div>
-      <div className="text-[11px] text-slate-500">{sub}</div>
-    </div>
+      <div className="font-metric text-xl font-extrabold text-slate-900 tracking-tight">{value}</div>
+      <div className="text-[11px] font-medium text-slate-500">{sub}</div>
+    </button>
   );
 }
 
@@ -1359,7 +1449,8 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
                 outerRadius={68}
                 paddingAngle={3}
                 dataKey="value"
-                stroke="rgba(255,255,255,0.08)"
+                stroke="#0B0B0F"
+                strokeWidth={2}
               >
                 {sorted.map((_, idx) => (
                   <Cell key={idx} fill={colors[idx % colors.length]} />
@@ -1371,11 +1462,12 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
                   return `${prefix}${Number(val).toLocaleString('en-US')} (${pct}%)`;
                 }}
                 contentStyle={{
-                  backgroundColor: 'rgba(255,255,255,0.96)',
-                  borderColor: 'rgba(255, 255, 255, 0.14)',
-                  borderRadius: '14px',
+                  backgroundColor: '#FFFDF5',
+                  border: '2px solid #0B0B0F',
+                  boxShadow: '3px 3px 0px #0B0B0F',
+                  borderRadius: '10px',
                   fontSize: '12px',
-                  color: '#0f172a',
+                  color: '#0B0B0F',
                 }}
               />
             </PieChart>
