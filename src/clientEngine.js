@@ -498,12 +498,15 @@ async function metaFetch(endpoint, accessToken, options = {}) {
   return data;
 }
 
-export function startMetaBrowserOAuth(metaAppId, metaConfigId = '') {
+export function startMetaBrowserOAuth(metaAppId, metaConfigId = '', reauthorize = false) {
   const redirectUri = `${window.location.origin}${window.location.pathname}`;
   const authUrl = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
   authUrl.searchParams.set('client_id', metaAppId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('response_type', 'token');
+  if (reauthorize) {
+    authUrl.searchParams.set('auth_type', 'rerequest');
+  }
 
   if (metaConfigId) {
     authUrl.searchParams.set('config_id', metaConfigId);
@@ -753,15 +756,59 @@ export async function clientGetOverview(session) {
     token
   );
 
+  // También consultar Business Manager por páginas y cuentas de WhatsApp Business
+  const pageMap = new Map();
+  for (const pg of pagesRes.data || []) {
+    pageMap.set(pg.id, pg);
+  }
+  const whatsappAccounts = [];
+  try {
+    const bizRes = await metaFetch(
+      '/me/businesses?fields=id,name,owned_pages{id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+      token
+    );
+    for (const biz of bizRes.data || []) {
+      for (const pg of biz.owned_pages?.data || []) {
+        if (!pageMap.has(pg.id)) pageMap.set(pg.id, pg);
+      }
+      for (const wa of biz.owned_whatsapp_business_accounts?.data || []) {
+        whatsappAccounts.push({
+          id: wa.id,
+          name: wa.name,
+          businessName: biz.name,
+          phones: wa.phone_numbers?.data || [],
+        });
+      }
+    }
+  } catch {
+    // Ignorar si no hay Business Manager o falta permiso
+  }
+
   const pages = [];
   const posts = [];
   const conversations = [];
   const scheduledPosts = [];
   const leads = [];
 
-  for (const pg of (pagesRes.data || []).slice(0, 8)) {
+  for (const pg of Array.from(pageMap.values()).slice(0, 10)) {
     const ig = pg.instagram_business_account;
     const pgToken = pg.access_token || token;
+
+    let reach30d = 0;
+    let engagementRate = 0;
+    try {
+      const pgIns = await metaFetch(
+        `/${pg.id}/insights?metric=page_impressions_unique,page_post_engagements&period=days_28`,
+        pgToken
+      );
+      const impVal = (pgIns.data || []).find((m) => m.name === 'page_impressions_unique')?.values?.[0]?.value || 0;
+      const engVal = (pgIns.data || []).find((m) => m.name === 'page_post_engagements')?.values?.[0]?.value || 0;
+      reach30d = impVal;
+      engagementRate = impVal > 0 ? +((engVal / impVal) * 100).toFixed(2) : 0;
+    } catch {
+      // Ignorar si faltan insights de página
+    }
+
     pages.push({
       id: pg.id,
       igId: ig?.id || null,
@@ -769,14 +816,14 @@ export async function clientGetOverview(session) {
       platform: ig ? 'Facebook + Instagram' : 'Facebook',
       igHandle: ig ? `@${ig.username}` : '-',
       followers: (pg.fan_count || 0) + (ig?.followers_count || 0),
-      reach30d: 0,
-      engagementRate: 0,
+      reach30d,
+      engagementRate,
     });
 
     // 1. Posts de Facebook Page
     try {
       const feedRes = await metaFetch(
-        `/${pg.id}/posts?fields=id,message,created_time,likes.summary(true),comments.limit(5){id,from,message}&limit=8`,
+        `/${pg.id}/posts?fields=id,message,full_picture,permalink_url,created_time,likes.summary(true),comments.limit(5){id,from,message}&limit=10`,
         pgToken
       );
       for (const p of feedRes.data || []) {
@@ -785,6 +832,8 @@ export async function clientGetOverview(session) {
           pageId: pg.id,
           pageName: pg.name,
           platform: 'Facebook',
+          imageUrl: p.full_picture || '',
+          permalink: p.permalink_url || '',
           message: p.message || '(Publicación multimedia)',
           createdAt: p.created_time,
           likes: p.likes?.summary?.total_count || 0,
@@ -807,7 +856,7 @@ export async function clientGetOverview(session) {
     if (ig?.id) {
       try {
         const igMediaRes = await metaFetch(
-          `/${ig.id}/media?fields=id,caption,media_type,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=8`,
+          `/${ig.id}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=10`,
           pgToken
         );
         for (const m of igMediaRes.data || []) {
@@ -816,6 +865,8 @@ export async function clientGetOverview(session) {
             pageId: pg.id,
             pageName: `${pg.name} (@${ig.username})`,
             platform: 'Instagram',
+            imageUrl: m.thumbnail_url || m.media_url || '',
+            permalink: m.permalink || '',
             message: m.caption || `(${m.media_type || 'Media IG'})`,
             createdAt: m.timestamp,
             likes: m.like_count || 0,
@@ -976,6 +1027,7 @@ export async function clientGetOverview(session) {
     adAccounts,
     campaigns,
     pages,
+    whatsappAccounts,
     posts,
     conversations,
     timeseries,

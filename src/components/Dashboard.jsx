@@ -72,6 +72,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [replyDrafts, setReplyDrafts] = useState({});
   const [selectedConvId, setSelectedConvId] = useState(null);
   const [dmDraft, setDmDraft] = useState('');
+  const [networkFilter, setNetworkFilter] = useState('all');
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -554,13 +555,28 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               </div>
             ) : (
               <>
+                {user.mode === 'meta' && (data?.pages?.length || 0) === 0 && (
+                  <div className="glass-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#0866FF]">
+                    <div className="text-xs text-slate-700">
+                      <strong className="text-slate-900">No se detectaron Páginas de Facebook ni cuentas de Instagram en este token.</strong>{' '}
+                      En el cuadro de inicio de sesión de Meta, marca las Páginas donde tienes control total para ver tus posts, visualizaciones y DMs.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => api.startMetaOAuth(true)}
+                      className="px-3.5 py-2 rounded-lg bg-[#0866FF] hover:bg-[#0758DE] text-white text-xs font-medium btn-tactile cursor-pointer shrink-0"
+                    >
+                      Seleccionar páginas y cuentas en Meta
+                    </button>
+                  </div>
+                )}
 
                 {/* Asymmetric Bento KPI Strip */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   {/* Hero ROAS & Revenue Card */}
                   <div className="lg:col-span-5 glass-panel rounded-xl p-5 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-600">Rendimiento Global (7 días)</span>
+                      <span className="text-xs font-medium text-slate-600">Rendimiento Global (30 días)</span>
                       <TrendingUp className="w-4 h-4 text-[#F58529]" />
                     </div>
                     <div className="my-3 flex items-baseline gap-3">
@@ -945,18 +961,80 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       showToast={showToast}
                     />
 
+                    {/* Visualizador por Red (FB, IG, Threads, WhatsApp) */}
+                    <div className="glass-panel rounded-xl p-4 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-900">Visualizador por Red Social</h3>
+                          <p className="text-[11px] text-slate-500">
+                            Explora publicaciones, visualizaciones, comentarios y canales conectados por cada red de Meta.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { id: 'all', label: `Todas (${data?.posts?.length || 0})` },
+                            { id: 'Facebook', label: `Facebook (${(data?.posts || []).filter((p) => p.platform.includes('Facebook')).length})` },
+                            { id: 'Instagram', label: `Instagram (${(data?.posts || []).filter((p) => p.platform.includes('Instagram')).length})` },
+                            { id: 'Threads', label: `Threads (${(data?.posts || []).filter((p) => p.platform.includes('Threads')).length})` },
+                            { id: 'WhatsApp', label: `WhatsApp (${(data?.whatsappAccounts?.length || 0) + (data?.posts || []).filter((p) => p.platform.includes('WhatsApp')).length})` },
+                          ].map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setNetworkFilter(tab.id)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium btn-tactile cursor-pointer ${
+                                networkFilter === tab.id
+                                  ? 'bg-[#0866FF] text-white'
+                                  : 'glass-subtle text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {(networkFilter === 'WhatsApp' || networkFilter === 'all') && (data?.whatsappAccounts || []).length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                          {(data?.whatsappAccounts || []).map((wa) => (
+                            <div key={wa.id} className="glass-subtle rounded-lg p-3 text-xs space-y-1">
+                              <div className="font-semibold text-slate-900">WhatsApp Business: {wa.name}</div>
+                              <div className="text-[11px] text-slate-500">{wa.businessName}</div>
+                              {(wa.phones || []).map((ph, idx) => (
+                                <div key={idx} className="font-metric text-[11px] text-emerald-600">
+                                  {ph.display_phone_number} · {ph.verified_name} ({ph.quality_rating || 'GREEN'})
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
                     {/* Lista de publicaciones y comentarios */}
                     <div className="space-y-4">
-                      {(data?.posts || []).map((post) => (
+                      {(data?.posts || [])
+                        .filter((p) => networkFilter === 'all' || p.platform.toLowerCase().includes(networkFilter.toLowerCase()))
+                        .map((post) => (
                         <div key={post.id} className="glass-panel rounded-xl p-5 space-y-3">
                           <div className="flex items-center justify-between text-xs gap-2">
                             <span className="font-semibold text-slate-900">
-                              {post.pageName} · <span className="text-blue-400">{post.platform}</span>
+                              {post.pageName} · <span className="text-[#0866FF]">{post.platform}</span>
                             </span>
                             <div className="flex items-center gap-3">
-                              <span className="text-slate-500">
-                                {post.likes} likes · {post.reach.toLocaleString('en-US')} alcance
+                              <span className="text-slate-500 font-metric">
+                                {post.likes} likes · {post.commentsCount} com · {post.reach.toLocaleString('en-US')} alc
                               </span>
+                              {post.permalink && (
+                                <a
+                                  href={post.permalink}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-[11px] text-[#0866FF] hover:underline"
+                                >
+                                  Ver original
+                                </a>
+                              )}
                               <button
                                 onClick={() => {
                                   setEditingPostId(post.id);
@@ -1001,7 +1079,16 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               </div>
                             </div>
                           ) : (
-                            <p className="text-sm text-slate-800">{post.message}</p>
+                            <div className="space-y-2.5">
+                              {post.imageUrl && (
+                                <img
+                                  src={post.imageUrl}
+                                  alt="Vista previa de publicación"
+                                  className="max-h-64 rounded-lg border border-slate-200 object-cover"
+                                />
+                              )}
+                              <p className="text-sm text-slate-800">{post.message}</p>
+                            </div>
                           )}
 
                           {post.comments?.length > 0 && (

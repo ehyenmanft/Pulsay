@@ -54,12 +54,12 @@ export const api = {
     if (!session) return { authenticated: false, user: null };
     return { authenticated: true, user: session.user };
   },
-  startMetaOAuth: () => {
+  startMetaOAuth: (reauthorize = false) => {
     const { metaAppId, metaConfigId } = getClientConfig();
     if (!metaAppId) {
       throw new Error('Falta configurar el Meta App ID en appConfig.js.');
     }
-    startMetaBrowserOAuth(metaAppId, metaConfigId);
+    startMetaBrowserOAuth(metaAppId, metaConfigId, reauthorize);
   },
   loginWithToken: async (token) => {
     const session = await loginWithMetaToken(token);
