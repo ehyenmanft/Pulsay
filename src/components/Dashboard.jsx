@@ -26,6 +26,7 @@ import {
   Download,
   Printer,
   Zap,
+  Building2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -50,6 +51,7 @@ import AdsGranularPanel from './AdsGranularPanel';
 import AutomationPanel from './AutomationPanel';
 import LeadsCrmPanel from './LeadsCrmPanel';
 import CalendarPanel from './CalendarPanel';
+import BusinessSuiteHub from './BusinessSuiteHub';
 import ThemeNotch from './ThemeNotch';
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, onLogout }) {
@@ -356,6 +358,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
     { id: 'inbox', label: 'Mensajes y leads', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0, accent: '#B8FF00', accentText: '#0B0B0F' },
     { id: 'automation', label: 'Automatización', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length, accent: '#FF5A00', accentText: '#FFFFFF' },
     { id: 'studio', label: 'Estudio', icon: Wand2, accent: '#FFE600', accentText: '#0B0B0F' },
+    { id: 'suite', label: 'Business Suite', icon: Building2, accent: '#00D4FF', accentText: '#0B0B0F' },
   ];
 
   const activeNavItem = navItems.find((n) => n.id === activeTab) || navItems[0];
@@ -646,6 +649,13 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       className="px-2.5 py-1 rounded-lg bg-[#B8FF00] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
                     >
                       Inbox ({unreadCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('suite')}
+                      className="px-2.5 py-1 rounded-lg bg-white text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFF4B8] text-[11px] font-extrabold btn-tactile cursor-pointer"
+                    >
+                      Centro Business Suite
                     </button>
                     <button
                       type="button"
@@ -1397,6 +1407,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       setActiveTab('organic');
                       showToast('Copy cargado en el publicador; agrega una imagen o ajusta detalles.');
                     }}
+                  />
+                )}
+                {/* TAB 6: CENTRO BUSINESS SUITE (Operación + Redirección Meta) */}
+                {activeTab === 'suite' && (
+                  <BusinessSuiteHub
+                    data={data}
+                    onNavigateTab={(tab) => setActiveTab(tab)}
+                    onOpenAssistant={() => setAssistantOpen(true)}
                   />
                 )}
               </>
