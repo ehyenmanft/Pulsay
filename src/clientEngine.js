@@ -602,7 +602,7 @@ export async function clientGetOverview(session) {
 
   const token = session.accessToken;
   const adAccountsRes = await metaFetch(
-    '/me/adaccounts?fields=id,name,currency,account_status,insights.date_preset(last_7d){spend,impressions,clicks,ctr,actions,action_values}',
+    '/me/adaccounts?fields=id,name,currency,account_status,spend_cap,amount_spent,balance,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}',
     token
   );
 
@@ -622,6 +622,8 @@ export async function clientGetOverview(session) {
       name: acc.name || acc.id,
       currency: acc.currency || 'USD',
       status: acc.account_status === 1 ? 'ACTIVE' : 'PAUSED',
+      spendCap: acc.spend_cap ? parseFloat(acc.spend_cap) / 100 : 0,
+      balanceDue: acc.balance ? parseFloat(acc.balance) / 100 : 0,
       spend,
       revenue,
       roas: spend > 0 ? +(revenue / spend).toFixed(2) : 0,
@@ -634,10 +636,14 @@ export async function clientGetOverview(session) {
   });
 
   const campaigns = [];
+  const adSets = [];
+  const ads = [];
+  const audiences = [];
+
   for (const acc of adAccounts.slice(0, 5)) {
     try {
       const cmpRes = await metaFetch(
-        `/${acc.id}/campaigns?fields=id,name,objective,status,daily_budget,insights.date_preset(last_7d){spend,impressions,clicks,ctr,actions,action_values}&limit=25`,
+        `/${acc.id}/campaigns?fields=id,name,objective,status,daily_budget,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}&limit=25`,
         token
       );
       for (const cmp of cmpRes.data || []) {
@@ -671,6 +677,75 @@ export async function clientGetOverview(session) {
     } catch {
       // Continuar con la siguiente cuenta
     }
+
+    try {
+      const asRes = await metaFetch(
+        `/${acc.id}/adsets?fields=id,campaign_id,name,status,daily_budget,insights.date_preset(last_30d){spend,frequency,ctr,action_values}&limit=25`,
+        token
+      );
+      for (const as of asRes.data || []) {
+        const ins = as.insights?.data?.[0] || {};
+        const spend = parseFloat(ins.spend || 0);
+        const rev = (ins.action_values || []).find((a) => a.action_type?.includes('purchase'));
+        const revenue = parseFloat(rev?.value || 0);
+        adSets.push({
+          id: as.id,
+          campaignId: as.campaign_id,
+          name: as.name,
+          status: as.status,
+          dailyBudget: as.daily_budget ? parseFloat(as.daily_budget) / 100 : 0,
+          spend,
+          frequency: parseFloat(ins.frequency || 0),
+          ctr: parseFloat(ins.ctr || 0),
+          roas: spend > 0 ? +(revenue / spend).toFixed(2) : 0,
+        });
+      }
+    } catch {
+      // Ignorar si falta permiso
+    }
+
+    try {
+      const adsRes = await metaFetch(
+        `/${acc.id}/ads?fields=id,adset_id,name,effective_status,ad_review_feedback,insights.date_preset(last_30d){spend,ctr,frequency,actions}&limit=25`,
+        token
+      );
+      for (const ad of adsRes.data || []) {
+        const ins = ad.insights?.data?.[0] || {};
+        const conv = (ins.actions || []).find((a) => a.action_type?.includes('purchase') || a.action_type?.includes('lead'));
+        const fb = ad.ad_review_feedback?.global ? Object.values(ad.ad_review_feedback.global).join(', ') : '';
+        ads.push({
+          id: ad.id,
+          adSetId: ad.adset_id,
+          name: ad.name,
+          status: ad.effective_status,
+          spend: parseFloat(ins.spend || 0),
+          ctr: parseFloat(ins.ctr || 0),
+          frequency: parseFloat(ins.frequency || 0),
+          conversions: parseInt(conv?.value || 0, 10),
+          rejectedReason: fb,
+        });
+      }
+    } catch {
+      // Ignorar
+    }
+
+    try {
+      const audRes = await metaFetch(
+        `/${acc.id}/customaudiences?fields=id,name,subtype,approximate_count_lower_bound&limit=20`,
+        token
+      );
+      for (const aud of audRes.data || []) {
+        audiences.push({
+          id: aud.id,
+          accountId: acc.id,
+          name: aud.name,
+          subtype: aud.subtype || 'CUSTOM',
+          size: aud.approximate_count_lower_bound || 0,
+        });
+      }
+    } catch {
+      // Ignorar
+    }
   }
 
   const pagesRes = await metaFetch(
@@ -681,8 +756,12 @@ export async function clientGetOverview(session) {
   const pages = [];
   const posts = [];
   const conversations = [];
-  for (const pg of (pagesRes.data || []).slice(0, 5)) {
+  const scheduledPosts = [];
+  const leads = [];
+
+  for (const pg of (pagesRes.data || []).slice(0, 8)) {
     const ig = pg.instagram_business_account;
+    const pgToken = pg.access_token || token;
     pages.push({
       id: pg.id,
       igId: ig?.id || null,
@@ -694,10 +773,11 @@ export async function clientGetOverview(session) {
       engagementRate: 0,
     });
 
+    // 1. Posts de Facebook Page
     try {
       const feedRes = await metaFetch(
-        `/${pg.id}/posts?fields=id,message,created_time,comments.limit(5){id,from,message}&limit=5`,
-        pg.access_token || token
+        `/${pg.id}/posts?fields=id,message,created_time,likes.summary(true),comments.limit(5){id,from,message}&limit=8`,
+        pgToken
       );
       for (const p of feedRes.data || []) {
         posts.push({
@@ -707,7 +787,7 @@ export async function clientGetOverview(session) {
           platform: 'Facebook',
           message: p.message || '(Publicación multimedia)',
           createdAt: p.created_time,
-          likes: 0,
+          likes: p.likes?.summary?.total_count || 0,
           commentsCount: p.comments?.data?.length || 0,
           reach: 0,
           comments: (p.comments?.data || []).map((c) => ({
@@ -720,14 +800,46 @@ export async function clientGetOverview(session) {
         });
       }
     } catch {
-      // Ignorar si falta permiso de feed
+      // Ignorar si falta permiso
     }
 
-    // Obtener conversaciones de Messenger / IG DMs
+    // 2. Publicaciones de Instagram Business
+    if (ig?.id) {
+      try {
+        const igMediaRes = await metaFetch(
+          `/${ig.id}/media?fields=id,caption,media_type,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=8`,
+          pgToken
+        );
+        for (const m of igMediaRes.data || []) {
+          posts.push({
+            id: m.id,
+            pageId: pg.id,
+            pageName: `${pg.name} (@${ig.username})`,
+            platform: 'Instagram',
+            message: m.caption || `(${m.media_type || 'Media IG'})`,
+            createdAt: m.timestamp,
+            likes: m.like_count || 0,
+            commentsCount: m.comments_count || 0,
+            reach: 0,
+            comments: (m.comments?.data || []).map((c) => ({
+              id: c.id,
+              author: c.username || 'Usuario IG',
+              text: c.text,
+              replied: false,
+              replyText: '',
+            })),
+          });
+        }
+      } catch {
+        // Ignorar
+      }
+    }
+
+    // 3. Conversaciones de Messenger
     try {
       const convRes = await metaFetch(
-        `/${pg.id}/conversations?fields=id,participants,updated_time,messages.limit(10){id,from,message,created_time}&limit=10`,
-        pg.access_token || token
+        `/${pg.id}/conversations?platform=messenger&fields=id,participants,updated_time,messages.limit(10){id,from,message,created_time}&limit=10`,
+        pgToken
       );
       for (const conv of convRes.data || []) {
         const other = (conv.participants?.data || []).find((p) => p.id !== pg.id) || {};
@@ -744,16 +856,97 @@ export async function clientGetOverview(session) {
           id: conv.id,
           pageId: pg.id,
           pageName: pg.name,
-          platform: 'Messenger / Meta DM',
+          platform: 'Messenger',
           participantId: other.id || '',
-          participantName: other.name || 'Usuario de Meta',
+          participantName: other.name || 'Usuario de Messenger',
           unread: msgs.length > 0 && msgs[msgs.length - 1].sender === 'user',
           updatedAt: conv.updated_time,
           messages: msgs,
         });
       }
     } catch {
-      // Ignorar si falta pages_messaging
+      // Ignorar
+    }
+
+    // 4. Conversaciones de Instagram Direct (IG DM)
+    try {
+      const igConvRes = await metaFetch(
+        `/${pg.id}/conversations?platform=instagram&fields=id,participants,updated_time,messages.limit(10){id,from,message,created_time}&limit=10`,
+        pgToken
+      );
+      for (const conv of igConvRes.data || []) {
+        const other = (conv.participants?.data || []).find((p) => p.id !== pg.id && p.id !== ig?.id) || {};
+        const msgs = (conv.messages?.data || [])
+          .slice()
+          .reverse()
+          .map((m) => ({
+            id: m.id,
+            sender: m.from?.id === pg.id || m.from?.id === ig?.id ? 'page' : 'user',
+            text: m.message || '(Adjunto)',
+            createdAt: m.created_time,
+          }));
+        conversations.push({
+          id: conv.id,
+          pageId: pg.id,
+          pageName: pg.name,
+          platform: 'Instagram DM',
+          participantId: other.id || '',
+          participantName: other.username ? `@${other.username}` : other.name || 'Usuario IG',
+          unread: msgs.length > 0 && msgs[msgs.length - 1].sender === 'user',
+          updatedAt: conv.updated_time,
+          messages: msgs,
+        });
+      }
+    } catch {
+      // Ignorar
+    }
+
+    // 5. Publicaciones programadas
+    try {
+      const schRes = await metaFetch(
+        `/${pg.id}/scheduled_posts?fields=id,message,scheduled_publish_time&limit=10`,
+        pgToken
+      );
+      for (const s of schRes.data || []) {
+        scheduledPosts.push({
+          id: s.id,
+          pageId: pg.id,
+          pageName: pg.name,
+          platforms: ['Facebook'],
+          message: s.message || '(Publicación programada)',
+          scheduledFor: s.scheduled_publish_time
+            ? new Date(s.scheduled_publish_time * 1000).toISOString().slice(0, 16)
+            : '',
+          status: 'PROGRAMADO',
+        });
+      }
+    } catch {
+      // Ignorar
+    }
+
+    // 6. Meta Lead Ads
+    try {
+      const formsRes = await metaFetch(
+        `/${pg.id}/leadgen_forms?fields=id,name,leads.limit(10){id,created_time,field_data}&limit=5`,
+        pgToken
+      );
+      for (const form of formsRes.data || []) {
+        for (const ld of form.leads?.data || []) {
+          const getField = (k) =>
+            (ld.field_data || []).find((f) => f.name?.toLowerCase().includes(k))?.values?.[0] || '';
+          leads.push({
+            id: ld.id,
+            name: getField('name') || getField('nombre') || 'Prospecto Meta',
+            email: getField('email') || '-',
+            phone: getField('phone') || getField('tel') || '-',
+            campaignName: form.name || 'Formulario Meta',
+            status: 'Nuevo',
+            createdAt: ld.created_time,
+          });
+        }
+      }
+    } catch {
+      // Ignorar
     }
   }
 
@@ -761,7 +954,7 @@ export async function clientGetOverview(session) {
   if (adAccounts.length > 0) {
     try {
       const dailyRes = await metaFetch(
-        `/${adAccounts[0].id}/insights?date_preset=last_7d&time_increment=1&fields=date_start,spend,action_values`,
+        `/${adAccounts[0].id}/insights?date_preset=last_30d&time_increment=1&fields=date_start,spend,action_values`,
         token
       );
       for (const row of dailyRes.data || []) {
@@ -786,12 +979,12 @@ export async function clientGetOverview(session) {
     posts,
     conversations,
     timeseries,
-    adSets: [],
-    ads: [],
-    audiences: [],
-    scheduledPosts: [],
+    adSets,
+    ads,
+    audiences,
+    scheduledPosts,
     rules: [],
-    leads: [],
+    leads,
     commentTriggers: [],
     quickReplies: [
       '¡Hola! Con gusto te compartimos los detalles.',
@@ -800,12 +993,12 @@ export async function clientGetOverview(session) {
     accountHealth: adAccounts.map((a) => ({
       accountId: a.id,
       accountName: a.name,
-      spendCap: 0,
+      spendCap: a.spendCap || 0,
       currentSpend: a.spend,
-      balanceDue: 0,
+      balanceDue: a.balanceDue || 0,
       pixelStatus: 'ACTIVO',
       events24h: a.conversions,
-      rejectedAds: 0,
+      rejectedAds: ads.filter((ad) => ad.status === 'DISAPPROVED').length,
     })),
   };
 }
