@@ -1,4 +1,6 @@
 // Motor 100% Web/Static para GitHub Pages (sin necesidad de servidor backend)
+import { APP_CONFIG } from './appConfig';
+
 const GRAPH_VERSION = 'v22.0';
 const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
 
@@ -8,9 +10,17 @@ const LS_DEMO_STATES = 'metapulse_demo_states_v1';
 
 export function getClientConfig() {
   try {
-    return JSON.parse(localStorage.getItem(LS_CONFIG) || '{}');
+    const local = JSON.parse(localStorage.getItem(LS_CONFIG) || '{}');
+    return {
+      ...local,
+      metaAppId: local.metaAppId || APP_CONFIG.META_APP_ID,
+      backendUrl: local.backendUrl || APP_CONFIG.BACKEND_URL,
+    };
   } catch {
-    return {};
+    return {
+      metaAppId: APP_CONFIG.META_APP_ID,
+      backendUrl: APP_CONFIG.BACKEND_URL,
+    };
   }
 }
 
@@ -955,7 +965,18 @@ function buildLocalFallback(message, metaContext) {
 
 export async function clientAskGemini({ message, history = [], session }) {
   const metaContext = await clientGetOverview(session);
-  const { geminiApiKey } = getClientConfig();
+  const { geminiApiKey, backendUrl } = getClientConfig();
+
+  if (backendUrl) {
+    const res = await fetch(`${backendUrl.replace(/\/$/, '')}/api/gemini/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history, metaContext, userName: session.user.name }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error en el servidor de IA');
+    return data;
+  }
 
   if (!geminiApiKey) {
     return buildLocalFallback(message, metaContext);
