@@ -1194,10 +1194,10 @@ Analiza las métricas reales de la cuenta y genera exactamente 3 propuestas de c
 
 DATOS REALES DE META (campañas, ROAS, posts, comentarios y mensajes):
 ${JSON.stringify({
-  campaigns: metaContext.campaigns,
-  topPosts: metaContext.posts,
-  recentConversations: metaContext.conversations,
-})}
+    campaigns: metaContext.campaigns,
+    topPosts: metaContext.posts,
+    recentConversations: metaContext.conversations,
+  })}
 
 Responde ÚNICAMENTE con un JSON válido con esta estructura exacta (sin markdown ni texto extra):
 {
