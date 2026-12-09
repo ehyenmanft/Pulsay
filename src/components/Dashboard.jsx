@@ -27,6 +27,7 @@ import {
   Printer,
   Zap,
   Building2,
+  Repeat2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -53,6 +54,7 @@ import LeadsCrmPanel from './LeadsCrmPanel';
 import CalendarPanel from './CalendarPanel';
 import BusinessSuiteHub from './BusinessSuiteHub';
 import ExecutivePresentation from './ExecutivePresentation';
+import MetaSetupGuide from './MetaSetupGuide';
 import ThemeNotch from './ThemeNotch';
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, onLogout }) {
@@ -621,6 +623,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       </div>
                     )}
                   </div>
+                )}
+
+                {user.mode === 'meta' && ((data?.pages?.length || 0) === 0 || (data?.posts?.length || 0) === 0) && (
+                  <MetaSetupGuide data={data} onRefresh={loadData} />
                 )}
 
                 {/* Barra rápida interactiva de acciones */}
@@ -1290,11 +1296,25 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   href={post.permalink}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-[11px] text-[#0866FF] hover:underline"
+                                  className="text-[11px] font-bold text-[#0866FF] hover:underline"
                                 >
                                   Ver original
                                 </a>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewPostText(post.message || '');
+                                  setNewPostImageUrl(post.imageUrl || '');
+                                  selectAllTargets();
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                  showToast(`Publicación de ${post.platform} lista para cruzar/republicar en tus canales.`);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFEA2B] text-[#0B0B0F] text-[11px] font-extrabold inline-flex items-center gap-1 btn-tactile cursor-pointer"
+                                title="Cruzar o republicar en otras redes"
+                              >
+                                <Repeat2 className="w-3.5 h-3.5" /> Cruzar / Republicar
+                              </button>
                               <button
                                 onClick={() => {
                                   setEditingPostId(post.id);

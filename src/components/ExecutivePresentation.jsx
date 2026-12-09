@@ -110,6 +110,7 @@ export default function ExecutivePresentation({
     return [
       {
         id: 'general',
+        shortLabel: 'Diagnóstico',
         badge: 'Diapositiva 1 · Visión Global',
         accent: '#FFE600',
         accentText: '#0B0B0F',
@@ -122,6 +123,7 @@ export default function ExecutivePresentation({
       },
       {
         id: 'ads',
+        shortLabel: 'Ads & ROAS',
         badge: 'Diapositiva 2 · Publicidad Pagada',
         accent: '#FF2A85',
         accentText: '#FFFFFF',
@@ -134,6 +136,7 @@ export default function ExecutivePresentation({
       },
       {
         id: 'organic',
+        shortLabel: 'Orgánico',
         badge: 'Diapositiva 3 · Contenido Orgánico',
         accent: '#00D4FF',
         accentText: '#0B0B0F',
@@ -146,6 +149,7 @@ export default function ExecutivePresentation({
       },
       {
         id: 'inbox',
+        shortLabel: 'Inbox & Leads',
         badge: 'Diapositiva 4 · Conversión y DMs',
         accent: '#B8FF00',
         accentText: '#0B0B0F',
@@ -233,7 +237,7 @@ export default function ExecutivePresentation({
                   active ? 'shadow-[2px_2px_0px_#0B0B0F]' : 'bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {idx + 1}. {s.title.split(' ')[0]}
+                {idx + 1}. {s.shortLabel}
               </button>
             );
           })}
