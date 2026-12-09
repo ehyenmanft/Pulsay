@@ -1,0 +1,1225 @@
+// Motor 100% Web/Static para GitHub Pages (sin necesidad de servidor backend)
+const GRAPH_VERSION = 'v22.0';
+const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
+
+const LS_CONFIG = 'metapulse_config_v1';
+const LS_SESSION = 'metapulse_session_v1';
+const LS_DEMO_STATES = 'metapulse_demo_states_v1';
+
+export function getClientConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_CONFIG) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export function saveClientConfig(patch) {
+  const next = { ...getClientConfig(), ...patch };
+  localStorage.setItem(LS_CONFIG, JSON.stringify(next));
+  return next;
+}
+
+export function getClientSession() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_SESSION) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+export function saveClientSession(session) {
+  if (!session) {
+    localStorage.removeItem(LS_SESSION);
+  } else {
+    localStorage.setItem(LS_SESSION, JSON.stringify(session));
+  }
+}
+
+// ============================================================================
+// Datos Demo Multi-Usuario persistidos en localStorage
+// ============================================================================
+function buildInitialDemoData(demoUserId) {
+  if (demoUserId === 'demo-client') {
+    return {
+      user: {
+        id: 'demo-client',
+        name: 'Sofía Martínez (Cliente)',
+        email: 'sofia@boutique-luna.com',
+        avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sofia',
+        mode: 'demo',
+        role: 'Cliente / Marca Única',
+      },
+      adAccounts: [
+        {
+          id: 'act_881029301',
+          name: 'Boutique Luna - Ads',
+          currency: 'USD',
+          status: 'ACTIVE',
+          spend: 1840.5,
+          revenue: 7546.05,
+          roas: 4.1,
+          impressions: 142300,
+          clicks: 3980,
+          conversions: 132,
+          cpa: 13.94,
+          ctr: 2.8,
+        },
+      ],
+      campaigns: [
+        {
+          id: 'cmp_901',
+          accountId: 'act_881029301',
+          accountName: 'Boutique Luna - Ads',
+          name: 'Colección Verano - Conversiones',
+          objective: 'OUTCOME_SALES',
+          status: 'ACTIVE',
+          dailyBudget: 65,
+          spend: 1210.5,
+          revenue: 5568.3,
+          roas: 4.6,
+          cpa: 11.87,
+          ctr: 3.1,
+          clicks: 2810,
+          impressions: 90645,
+        },
+        {
+          id: 'cmp_902',
+          accountId: 'act_881029301',
+          accountName: 'Boutique Luna - Ads',
+          name: 'Retargeting Carrito Abandonado',
+          objective: 'OUTCOME_SALES',
+          status: 'PAUSED',
+          dailyBudget: 25,
+          spend: 630.0,
+          revenue: 1977.75,
+          roas: 3.14,
+          cpa: 18.5,
+          ctr: 2.26,
+          clicks: 1170,
+          impressions: 51655,
+        },
+      ],
+      pages: [
+        {
+          id: 'page_771',
+          name: 'Boutique Luna Oficial',
+          platform: 'Facebook + Instagram',
+          igHandle: '@boutiqueluna.of',
+          followers: 28400,
+          reach30d: 95200,
+          engagementRate: 4.8,
+        },
+      ],
+      posts: [
+        {
+          id: 'post_701',
+          pageId: 'page_771',
+          pageName: 'Boutique Luna Oficial',
+          platform: 'Instagram',
+          message: 'Nueva colección cápsula ya disponible en tienda online ✨',
+          createdAt: '2026-12-08T16:30:00Z',
+          likes: 842,
+          commentsCount: 34,
+          reach: 18400,
+          comments: [
+            { id: 'c_701_1', author: 'valeria.r', text: '¿Hacen envíos a todo el país?', replied: false, replyText: '' },
+          ],
+        },
+      ],
+      conversations: [
+        {
+          id: 'conv_701',
+          pageId: 'page_771',
+          pageName: 'Boutique Luna Oficial',
+          platform: 'Instagram DM',
+          participantId: 'user_valeria_99',
+          participantName: '@valeria.r',
+          unread: true,
+          updatedAt: '2026-12-09T11:20:00Z',
+          messages: [
+            { id: 'm_701_1', sender: 'user', text: 'Hola! Tienen el vestido lino en talla M?', createdAt: '2026-12-09T11:20:00Z' },
+          ],
+        },
+      ],
+      timeseries: [
+        { date: '03 Dic', spend: 230, revenue: 910, organicReach: 11200 },
+        { date: '04 Dic', spend: 255, revenue: 1080, organicReach: 12400 },
+        { date: '05 Dic', spend: 240, revenue: 990, organicReach: 13100 },
+        { date: '06 Dic', spend: 290, revenue: 1260, organicReach: 15800 },
+        { date: '07 Dic', spend: 270, revenue: 1120, organicReach: 14200 },
+        { date: '08 Dic', spend: 285, revenue: 1140, organicReach: 14900 },
+        { date: '09 Dic', spend: 270.5, revenue: 1046.05, organicReach: 13600 },
+      ],
+    };
+  }
+
+  return {
+    user: {
+      id: 'demo-admin',
+      name: 'James (Admin Multi-Cuenta)',
+      email: 'james@agencia-growth.com',
+      avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=James',
+      mode: 'demo',
+      role: 'Administrador de Portafolio',
+    },
+    adAccounts: [
+      {
+        id: 'act_104928110',
+        name: 'E-Commerce Principal MX',
+        currency: 'USD',
+        status: 'ACTIVE',
+        spend: 5420.0,
+        revenue: 23306.0,
+        roas: 4.3,
+        impressions: 410500,
+        clicks: 11904,
+        conversions: 412,
+        cpa: 13.15,
+        ctr: 2.9,
+      },
+      {
+        id: 'act_209384712',
+        name: 'SaaS B2B Latam',
+        currency: 'USD',
+        status: 'ACTIVE',
+        spend: 3180.0,
+        revenue: 9222.0,
+        roas: 2.9,
+        impressions: 185000,
+        clicks: 4440,
+        conversions: 98,
+        cpa: 32.45,
+        ctr: 2.4,
+      },
+      {
+        id: 'act_309112844',
+        name: 'Clínica Dental Pro',
+        currency: 'USD',
+        status: 'ACTIVE',
+        spend: 1290.0,
+        revenue: 2193.0,
+        roas: 1.7,
+        impressions: 98400,
+        clicks: 1672,
+        conversions: 34,
+        cpa: 37.94,
+        ctr: 1.7,
+      },
+    ],
+    campaigns: [
+      {
+        id: 'cmp_101',
+        accountId: 'act_104928110',
+        accountName: 'E-Commerce Principal MX',
+        name: 'Advantage+ Shopping - Top Sellers',
+        objective: 'OUTCOME_SALES',
+        status: 'ACTIVE',
+        dailyBudget: 180,
+        spend: 3240.0,
+        revenue: 16200.0,
+        roas: 5.0,
+        cpa: 11.1,
+        ctr: 3.35,
+        clicks: 7920,
+        impressions: 236417,
+      },
+      {
+        id: 'cmp_102',
+        accountId: 'act_104928110',
+        accountName: 'E-Commerce Principal MX',
+        name: 'Prospección Video UGC - Frío',
+        objective: 'OUTCOME_SALES',
+        status: 'ACTIVE',
+        dailyBudget: 95,
+        spend: 2180.0,
+        revenue: 7106.0,
+        roas: 3.26,
+        cpa: 18.17,
+        ctr: 2.29,
+        clicks: 3984,
+        impressions: 174083,
+      },
+      {
+        id: 'cmp_201',
+        accountId: 'act_209384712',
+        accountName: 'SaaS B2B Latam',
+        name: 'Leads Demo - Directores TI',
+        objective: 'OUTCOME_LEADS',
+        status: 'ACTIVE',
+        dailyBudget: 120,
+        spend: 3180.0,
+        revenue: 9222.0,
+        roas: 2.9,
+        cpa: 32.45,
+        ctr: 2.4,
+        clicks: 4440,
+        impressions: 185000,
+      },
+      {
+        id: 'cmp_301',
+        accountId: 'act_309112844',
+        accountName: 'Clínica Dental Pro',
+        name: 'Implantes - Alcance Local 10km',
+        objective: 'OUTCOME_LEADS',
+        status: 'ACTIVE',
+        dailyBudget: 55,
+        spend: 1290.0,
+        revenue: 2193.0,
+        roas: 1.7,
+        cpa: 37.94,
+        ctr: 1.7,
+        clicks: 1672,
+        impressions: 98400,
+      },
+    ],
+    pages: [
+      {
+        id: 'page_101',
+        name: 'Tienda Nova MX',
+        platform: 'Facebook + Instagram',
+        igHandle: '@tiendanova.mx',
+        followers: 64200,
+        reach30d: 218400,
+        engagementRate: 4.3,
+      },
+      {
+        id: 'page_201',
+        name: 'CloudFlow SaaS',
+        platform: 'Facebook + Instagram',
+        igHandle: '@cloudflow.latam',
+        followers: 19800,
+        reach30d: 54100,
+        engagementRate: 3.1,
+      },
+    ],
+    posts: [
+      {
+        id: 'post_101',
+        pageId: 'page_101',
+        pageName: 'Tienda Nova MX',
+        platform: 'Instagram',
+        message: '¿Ya probaste nuestro kit más vendido con 20% OFF esta semana?',
+        createdAt: '2026-12-09T09:15:00Z',
+        likes: 1240,
+        commentsCount: 48,
+        reach: 31500,
+        comments: [
+          { id: 'c_101_1', author: 'carlos_m92', text: '¿Cuál es el precio con envío a Monterrey?', replied: false, replyText: '' },
+          { id: 'c_101_2', author: 'ana.sofia', text: 'Me encantó el mío, llegó súper rápido 🙌', replied: true, replyText: '¡Gracias por tu compra Ana!' },
+        ],
+      },
+      {
+        id: 'post_201',
+        pageId: 'page_201',
+        pageName: 'CloudFlow SaaS',
+        platform: 'Facebook',
+        message: 'Cómo automatizamos reportes financieros en 5 minutos con IA.',
+        createdAt: '2026-12-08T14:00:00Z',
+        likes: 312,
+        commentsCount: 15,
+        reach: 12800,
+        comments: [
+          { id: 'c_201_1', author: 'Ing. Roberto Díaz', text: '¿Tienen integración con SAP?', replied: false, replyText: '' },
+        ],
+      },
+    ],
+    conversations: [
+      {
+        id: 'conv_101',
+        pageId: 'page_101',
+        pageName: 'Tienda Nova MX',
+        platform: 'Instagram DM',
+        participantId: 'user_laura_21',
+        participantName: '@laura.gomez',
+        unread: true,
+        updatedAt: '2026-12-09T12:10:00Z',
+        messages: [
+          { id: 'm_101_1', sender: 'user', text: 'Hola, ¿el descuento del 20% aplica también en tienda física?', createdAt: '2026-12-09T12:10:00Z' },
+        ],
+      },
+      {
+        id: 'conv_201',
+        pageId: 'page_201',
+        pageName: 'CloudFlow SaaS',
+        platform: 'Messenger',
+        participantId: 'user_marcos_88',
+        participantName: 'Marcos Herrera',
+        unread: true,
+        updatedAt: '2026-12-09T10:45:00Z',
+        messages: [
+          { id: 'm_201_1', sender: 'user', text: 'Buenos días, quisiera agendar una demo para 15 usuarios.', createdAt: '2026-12-09T10:40:00Z' },
+          { id: 'm_201_2', sender: 'page', text: '¡Hola Marcos! Con gusto, ¿qué horario te funciona mejor?', createdAt: '2026-12-09T10:42:00Z' },
+          { id: 'm_201_3', sender: 'user', text: 'Mañana a las 11am hora CDMX estaría perfecto.', createdAt: '2026-12-09T10:45:00Z' },
+        ],
+      },
+    ],
+    timeseries: [
+      { date: '03 Dic', spend: 1290, revenue: 4650, organicReach: 34200 },
+      { date: '04 Dic', spend: 1380, revenue: 4920, organicReach: 36900 },
+      { date: '05 Dic', spend: 1410, revenue: 5110, organicReach: 38100 },
+      { date: '06 Dic', spend: 1490, revenue: 5480, organicReach: 41200 },
+      { date: '07 Dic', spend: 1350, revenue: 4790, organicReach: 37600 },
+      { date: '08 Dic', spend: 1460, revenue: 5040, organicReach: 42300 },
+      { date: '09 Dic', spend: 1510, revenue: 4731, organicReach: 42200 },
+    ],
+  };
+}
+
+function getDemoMap() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_DEMO_STATES) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function getDemoState(demoUserId) {
+  const map = getDemoMap();
+  if (!map[demoUserId]) {
+    map[demoUserId] = buildInitialDemoData(demoUserId);
+    localStorage.setItem(LS_DEMO_STATES, JSON.stringify(map));
+  }
+  return map[demoUserId];
+}
+
+function saveDemoState(demoUserId, state) {
+  const map = getDemoMap();
+  map[demoUserId] = state;
+  localStorage.setItem(LS_DEMO_STATES, JSON.stringify(map));
+}
+
+// ============================================================================
+// Meta Graph API directo desde el navegador (para GitHub Pages)
+// ============================================================================
+async function metaFetch(endpoint, accessToken, options = {}) {
+  const sep = endpoint.includes('?') ? '&' : '?';
+  const url = `${GRAPH_BASE}${endpoint}${sep}access_token=${encodeURIComponent(accessToken)}`;
+  const res = await fetch(url, {
+    method: options.method || 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data?.error?.message || `Error HTTP ${res.status} en Meta API`);
+  }
+  return data;
+}
+
+export function startMetaBrowserOAuth(metaAppId) {
+  const redirectUri = `${window.location.origin}${window.location.pathname}`;
+  const scopes = [
+    'public_profile',
+    'email',
+    'ads_read',
+    'ads_management',
+    'business_management',
+    'pages_show_list',
+    'pages_read_engagement',
+    'pages_manage_posts',
+    'pages_messaging',
+    'instagram_basic',
+    'instagram_manage_insights',
+    'instagram_content_publish',
+    'instagram_manage_messages',
+  ].join(',');
+
+  const authUrl = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
+  authUrl.searchParams.set('client_id', metaAppId);
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('scope', scopes);
+  authUrl.searchParams.set('response_type', 'token');
+  window.location.href = authUrl.toString();
+}
+
+export async function completeMetaBrowserOAuthFromHash() {
+  if (!window.location.hash || !window.location.hash.includes('access_token=')) {
+    return null;
+  }
+  const params = new URLSearchParams(window.location.hash.substring(1));
+  const accessToken = params.get('access_token');
+  if (!accessToken) return null;
+
+  // Limpiar hash de la URL por seguridad
+  window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+
+  const me = await metaFetch('/me?fields=id,name,email,picture.type(large)', accessToken);
+  const session = {
+    mode: 'meta',
+    accessToken,
+    user: {
+      id: me.id,
+      name: me.name,
+      email: me.email || '',
+      avatar: me.picture?.data?.url || '',
+      mode: 'meta',
+      role: 'Cuenta Meta Conectada',
+    },
+  };
+  saveClientSession(session);
+  return session;
+}
+
+export async function loginWithMetaToken(accessToken) {
+  const me = await metaFetch('/me?fields=id,name,email,picture.type(large)', accessToken.trim());
+  const session = {
+    mode: 'meta',
+    accessToken: accessToken.trim(),
+    user: {
+      id: me.id,
+      name: me.name,
+      email: me.email || '',
+      avatar: me.picture?.data?.url || '',
+      mode: 'meta',
+      role: 'Cuenta Meta Conectada',
+    },
+  };
+  saveClientSession(session);
+  return session;
+}
+
+export async function clientGetOverview(session) {
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    return {
+      mode: 'demo',
+      adAccounts: state.adAccounts,
+      campaigns: state.campaigns,
+      pages: state.pages,
+      posts: state.posts,
+      conversations: state.conversations || [],
+      timeseries: state.timeseries,
+    };
+  }
+
+  const token = session.accessToken;
+  const adAccountsRes = await metaFetch(
+    '/me/adaccounts?fields=id,name,currency,account_status,insights.date_preset(last_7d){spend,impressions,clicks,ctr,actions,action_values}',
+    token
+  );
+
+  const adAccounts = (adAccountsRes.data || []).map((acc) => {
+    const ins = acc.insights?.data?.[0] || {};
+    const spend = parseFloat(ins.spend || 0);
+    const clicks = parseInt(ins.clicks || 0, 10);
+    const impressions = parseInt(ins.impressions || 0, 10);
+    const ctr = parseFloat(ins.ctr || 0);
+    const purchaseVal = (ins.action_values || []).find((a) => a.action_type?.includes('purchase'));
+    const purchaseCount = (ins.actions || []).find((a) => a.action_type?.includes('purchase') || a.action_type?.includes('lead'));
+    const revenue = parseFloat(purchaseVal?.value || 0);
+    const conversions = parseInt(purchaseCount?.value || 0, 10);
+
+    return {
+      id: acc.id,
+      name: acc.name || acc.id,
+      currency: acc.currency || 'USD',
+      status: acc.account_status === 1 ? 'ACTIVE' : 'PAUSED',
+      spend,
+      revenue,
+      roas: spend > 0 ? +(revenue / spend).toFixed(2) : 0,
+      impressions,
+      clicks,
+      conversions,
+      cpa: conversions > 0 ? +(spend / conversions).toFixed(2) : 0,
+      ctr,
+    };
+  });
+
+  const campaigns = [];
+  for (const acc of adAccounts.slice(0, 5)) {
+    try {
+      const cmpRes = await metaFetch(
+        `/${acc.id}/campaigns?fields=id,name,objective,status,daily_budget,insights.date_preset(last_7d){spend,impressions,clicks,ctr,actions,action_values}&limit=25`,
+        token
+      );
+      for (const cmp of cmpRes.data || []) {
+        const ins = cmp.insights?.data?.[0] || {};
+        const spend = parseFloat(ins.spend || 0);
+        const clicks = parseInt(ins.clicks || 0, 10);
+        const impressions = parseInt(ins.impressions || 0, 10);
+        const ctr = parseFloat(ins.ctr || 0);
+        const purchaseVal = (ins.action_values || []).find((a) => a.action_type?.includes('purchase'));
+        const purchaseCount = (ins.actions || []).find((a) => a.action_type?.includes('purchase') || a.action_type?.includes('lead'));
+        const revenue = parseFloat(purchaseVal?.value || 0);
+        const conversions = parseInt(purchaseCount?.value || 0, 10);
+
+        campaigns.push({
+          id: cmp.id,
+          accountId: acc.id,
+          accountName: acc.name,
+          name: cmp.name,
+          objective: cmp.objective || 'CONVERSIONS',
+          status: cmp.status,
+          dailyBudget: cmp.daily_budget ? parseFloat(cmp.daily_budget) / 100 : 0,
+          spend,
+          revenue,
+          roas: spend > 0 ? +(revenue / spend).toFixed(2) : 0,
+          cpa: conversions > 0 ? +(spend / conversions).toFixed(2) : 0,
+          ctr,
+          clicks,
+          impressions,
+        });
+      }
+    } catch {
+      // Continuar con la siguiente cuenta
+    }
+  }
+
+  const pagesRes = await metaFetch(
+    '/me/accounts?fields=id,name,fan_count,access_token,instagram_business_account{id,username,followers_count}',
+    token
+  );
+
+  const pages = [];
+  const posts = [];
+  const conversations = [];
+  for (const pg of (pagesRes.data || []).slice(0, 5)) {
+    const ig = pg.instagram_business_account;
+    pages.push({
+      id: pg.id,
+      igId: ig?.id || null,
+      name: pg.name,
+      platform: ig ? 'Facebook + Instagram' : 'Facebook',
+      igHandle: ig ? `@${ig.username}` : '-',
+      followers: (pg.fan_count || 0) + (ig?.followers_count || 0),
+      reach30d: 0,
+      engagementRate: 0,
+    });
+
+    try {
+      const feedRes = await metaFetch(
+        `/${pg.id}/posts?fields=id,message,created_time,comments.limit(5){id,from,message}&limit=5`,
+        pg.access_token || token
+      );
+      for (const p of feedRes.data || []) {
+        posts.push({
+          id: p.id,
+          pageId: pg.id,
+          pageName: pg.name,
+          platform: 'Facebook',
+          message: p.message || '(Publicación multimedia)',
+          createdAt: p.created_time,
+          likes: 0,
+          commentsCount: p.comments?.data?.length || 0,
+          reach: 0,
+          comments: (p.comments?.data || []).map((c) => ({
+            id: c.id,
+            author: c.from?.name || 'Usuario',
+            text: c.message,
+            replied: false,
+            replyText: '',
+          })),
+        });
+      }
+    } catch {
+      // Ignorar si falta permiso de feed
+    }
+
+    // Obtener conversaciones de Messenger / IG DMs
+    try {
+      const convRes = await metaFetch(
+        `/${pg.id}/conversations?fields=id,participants,updated_time,messages.limit(10){id,from,message,created_time}&limit=10`,
+        pg.access_token || token
+      );
+      for (const conv of convRes.data || []) {
+        const other = (conv.participants?.data || []).find((p) => p.id !== pg.id) || {};
+        const msgs = (conv.messages?.data || [])
+          .slice()
+          .reverse()
+          .map((m) => ({
+            id: m.id,
+            sender: m.from?.id === pg.id ? 'page' : 'user',
+            text: m.message || '(Adjunto)',
+            createdAt: m.created_time,
+          }));
+        conversations.push({
+          id: conv.id,
+          pageId: pg.id,
+          pageName: pg.name,
+          platform: 'Messenger / Meta DM',
+          participantId: other.id || '',
+          participantName: other.name || 'Usuario de Meta',
+          unread: msgs.length > 0 && msgs[msgs.length - 1].sender === 'user',
+          updatedAt: conv.updated_time,
+          messages: msgs,
+        });
+      }
+    } catch {
+      // Ignorar si falta pages_messaging
+    }
+  }
+
+  const timeseries = [];
+  if (adAccounts.length > 0) {
+    try {
+      const dailyRes = await metaFetch(
+        `/${adAccounts[0].id}/insights?date_preset=last_7d&time_increment=1&fields=date_start,spend,action_values`,
+        token
+      );
+      for (const row of dailyRes.data || []) {
+        const rev = (row.action_values || []).find((a) => a.action_type?.includes('purchase'));
+        timeseries.push({
+          date: row.date_start,
+          spend: parseFloat(row.spend || 0),
+          revenue: parseFloat(rev?.value || 0),
+          organicReach: 0,
+        });
+      }
+    } catch {
+      // Ignorar
+    }
+  }
+
+  return { mode: 'meta', adAccounts, campaigns, pages, posts, conversations, timeseries };
+}
+
+export async function clientToggleCampaign(session, id, status) {
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    const cmp = state.campaigns.find((c) => c.id === id);
+    if (!cmp) throw new Error('Campaña no encontrada');
+    cmp.status = status;
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  await metaFetch(`/${id}`, session.accessToken, { method: 'POST', body: { status } });
+  return { ok: true };
+}
+
+export async function clientUpdateBudget(session, id, dailyBudget) {
+  const num = Number(dailyBudget);
+  if (!Number.isFinite(num) || num <= 0) throw new Error('El presupuesto debe ser mayor a 0');
+
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    const cmp = state.campaigns.find((c) => c.id === id);
+    if (!cmp) throw new Error('Campaña no encontrada');
+    cmp.dailyBudget = num;
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  await metaFetch(`/${id}`, session.accessToken, {
+    method: 'POST',
+    body: { daily_budget: Math.round(num * 100) },
+  });
+  return { ok: true };
+}
+
+export async function clientPublishPost(session, pageId, message, imageUrl = '', targetPlatform = 'Facebook') {
+  if (!message?.trim()) throw new Error('El texto no puede estar vacío');
+
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    const page = state.pages.find((p) => p.id === pageId) || state.pages[0];
+    state.posts.unshift({
+      id: `post_${Date.now()}`,
+      pageId: page.id,
+      pageName: page.name,
+      platform: targetPlatform,
+      imageUrl: imageUrl?.trim() || '',
+      message: message.trim(),
+      createdAt: new Date().toISOString(),
+      likes: 0,
+      commentsCount: 0,
+      reach: 120,
+      comments: [],
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+
+  const pagesRes = await metaFetch(
+    '/me/accounts?fields=id,access_token,instagram_business_account{id}',
+    session.accessToken
+  );
+  const pg = (pagesRes.data || []).find((p) => p.id === pageId);
+  const pageToken = pg?.access_token || session.accessToken;
+
+  if (targetPlatform === 'Instagram') {
+    const igId = pg?.instagram_business_account?.id;
+    if (!igId) throw new Error('Esta página no tiene una cuenta de Instagram Business vinculada.');
+    if (!imageUrl?.trim()) throw new Error('Para publicar en Instagram necesitas proporcionar una URL pública de imagen.');
+
+    const container = await metaFetch(`/${igId}/media`, pageToken, {
+      method: 'POST',
+      body: { image_url: imageUrl.trim(), caption: message.trim() },
+    });
+    await metaFetch(`/${igId}/media_publish`, pageToken, {
+      method: 'POST',
+      body: { creation_id: container.id },
+    });
+    return { ok: true };
+  }
+
+  if (imageUrl?.trim()) {
+    await metaFetch(`/${pageId}/photos`, pageToken, {
+      method: 'POST',
+      body: { url: imageUrl.trim(), caption: message.trim() },
+    });
+  } else {
+    await metaFetch(`/${pageId}/feed`, pageToken, {
+      method: 'POST',
+      body: { message: message.trim() },
+    });
+  }
+  return { ok: true };
+}
+
+export async function clientEditPost(session, postId, newMessage) {
+  if (!newMessage?.trim()) throw new Error('El texto no puede estar vacío');
+
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    const post = state.posts.find((p) => p.id === postId);
+    if (!post) throw new Error('Publicación no encontrada');
+    post.message = newMessage.trim();
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+
+  await metaFetch(`/${postId}`, session.accessToken, {
+    method: 'POST',
+    body: { message: newMessage.trim() },
+  });
+  return { ok: true };
+}
+
+export async function clientDeletePost(session, postId) {
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    state.posts = state.posts.filter((p) => p.id !== postId);
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+
+  await metaFetch(`/${postId}`, session.accessToken, { method: 'DELETE' });
+  return { ok: true };
+}
+
+export async function clientSendDm(session, conversationId, text) {
+  if (!text?.trim()) throw new Error('El mensaje no puede estar vacío');
+
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    state.conversations = state.conversations || [];
+    const conv = state.conversations.find((c) => c.id === conversationId);
+    if (!conv) throw new Error('Conversación no encontrada');
+    conv.messages.push({
+      id: `m_${Date.now()}`,
+      sender: 'page',
+      text: text.trim(),
+      createdAt: new Date().toISOString(),
+    });
+    conv.unread = false;
+    conv.updatedAt = new Date().toISOString();
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+
+  const overview = await clientGetOverview(session);
+  const conv = (overview.conversations || []).find((c) => c.id === conversationId);
+  if (!conv) throw new Error('Conversación no encontrada');
+
+  const pagesRes = await metaFetch('/me/accounts?fields=id,access_token', session.accessToken);
+  const pg = (pagesRes.data || []).find((p) => p.id === conv.pageId);
+  const pageToken = pg?.access_token || session.accessToken;
+
+  await metaFetch(`/${conv.pageId}/messages`, pageToken, {
+    method: 'POST',
+    body: {
+      recipient: { id: conv.participantId },
+      message: { text: text.trim() },
+    },
+  });
+  return { ok: true };
+}
+
+export async function clientReplyComment(session, commentId, replyText) {
+  if (!replyText?.trim()) throw new Error('La respuesta no puede estar vacía');
+
+  if (session.mode === 'demo') {
+    const state = getDemoState(session.user.id);
+    for (const post of state.posts) {
+      const c = post.comments.find((item) => item.id === commentId);
+      if (c) {
+        c.replied = true;
+        c.replyText = replyText.trim();
+        saveDemoState(session.user.id, state);
+        return { ok: true };
+      }
+    }
+    throw new Error('Comentario no encontrado');
+  }
+
+  await metaFetch(`/${commentId}/comments`, session.accessToken, {
+    method: 'POST',
+    body: { message: replyText.trim() },
+  });
+  return { ok: true };
+}
+
+// ============================================================================
+// Gemini API directo desde el navegador (con Function Calling) + Fallback local
+// ============================================================================
+function buildLocalFallback(message, metaContext) {
+  const q = message.toLowerCase();
+  const campaigns = metaContext.campaigns || [];
+  const adAccounts = metaContext.adAccounts || [];
+  const posts = metaContext.posts || [];
+
+  const totalSpend = adAccounts.reduce((acc, a) => acc + a.spend, 0);
+  const totalRev = adAccounts.reduce((acc, a) => acc + a.revenue, 0);
+  const avgRoas = totalSpend > 0 ? (totalRev / totalSpend).toFixed(2) : '0.00';
+
+  const bestCmp = [...campaigns].sort((a, b) => b.roas - a.roas)[0];
+  const worstCmp = [...campaigns].filter((c) => c.status === 'ACTIVE').sort((a, b) => a.roas - b.roas)[0];
+  const pendingComment = posts.flatMap((p) => p.comments || []).find((c) => !c.replied);
+  const unreadDm = (metaContext.conversations || []).find((c) => c.unread);
+
+  const proposedActions = [];
+  const lines = [
+    `📊 **Resumen rápido (${adAccounts.length} cuentas)** *(Modo local; agrega tu Gemini API Key en Configuración para IA completa)*:`,
+    `- Gasto total: **$${totalSpend.toFixed(2)}** | Ingresos: **$${totalRev.toFixed(2)}** | ROAS global: **${avgRoas}x**`,
+  ];
+
+  if (bestCmp) {
+    lines.push(`- Mejor campaña: **${bestCmp.name}** (${bestCmp.accountName}) con ROAS **${bestCmp.roas}x**.`);
+  }
+
+  if ((q.includes('pausa') || q.includes('optimiz') || q.includes('peor') || q.includes('recomend') || q.includes('accion')) && worstCmp) {
+    lines.push(`- ⚠️ **${worstCmp.name}** tiene el rendimiento más bajo (ROAS **${worstCmp.roas}x**, CPA **$${worstCmp.cpa}**).`);
+    proposedActions.push({
+      id: `act_${Date.now()}_1`,
+      type: 'toggle_campaign_status',
+      label: `Pausar "${worstCmp.name}"`,
+      params: {
+        campaignId: worstCmp.id,
+        campaignName: worstCmp.name,
+        nextStatus: 'PAUSED',
+        reason: `ROAS bajo (${worstCmp.roas}x) y CPA elevado ($${worstCmp.cpa}).`,
+      },
+    });
+  }
+
+  if ((q.includes('escal') || q.includes('presupuesto') || q.includes('subir') || q.includes('optimiz')) && bestCmp) {
+    const newBudget = Math.round(bestCmp.dailyBudget * 1.2);
+    proposedActions.push({
+      id: `act_${Date.now()}_2`,
+      type: 'update_campaign_budget',
+      label: `Subir presupuesto de "${bestCmp.name}" a $${newBudget}/día`,
+      params: {
+        campaignId: bestCmp.id,
+        campaignName: bestCmp.name,
+        dailyBudget: newBudget,
+        reason: `ROAS sólido de ${bestCmp.roas}x; escalado seguro del +20%.`,
+      },
+    });
+  }
+
+  if ((q.includes('coment') || q.includes('respond') || q.includes('orgánic') || q.includes('organic')) && pendingComment) {
+    lines.push(`- 💬 Comentario pendiente de **${pendingComment.author}**: *"${pendingComment.text}"*.`);
+    proposedActions.push({
+      id: `act_${Date.now()}_3`,
+      type: 'reply_comment',
+      label: `Responder a ${pendingComment.author}`,
+      params: {
+        commentId: pendingComment.id,
+        author: pendingComment.author,
+        replyText: `¡Hola ${pendingComment.author}! Con gusto te ayudamos por mensaje directo con todos los detalles. 😊`,
+      },
+    });
+  }
+
+  if ((q.includes('mensaj') || q.includes('dm') || q.includes('inbox') || q.includes('chat')) && unreadDm) {
+    const lastMsg = unreadDm.messages[unreadDm.messages.length - 1]?.text || '';
+    lines.push(`- ✉️ Tienes un mensaje sin leer de **${unreadDm.participantName}** (${unreadDm.platform}): *"${lastMsg}"*.`);
+    proposedActions.push({
+      id: `act_${Date.now()}_4`,
+      type: 'reply_dm',
+      label: `Responder DM a ${unreadDm.participantName}`,
+      params: {
+        conversationId: unreadDm.id,
+        participantName: unreadDm.participantName,
+        replyText: `¡Hola ${unreadDm.participantName}! Claro que sí, con mucho gusto te confirmamos los detalles ahora mismo.`,
+      },
+    });
+  }
+
+  if (proposedActions.length === 0) {
+    lines.push('\nPrueba preguntando: *"¿Qué campaña debo pausar o escalar hoy?"*, *"Revisa comentarios pendientes"* o *"Revisa mis mensajes sin leer"*.');
+  }
+
+  return { reply: lines.join('\n'), proposedActions };
+}
+
+export async function clientAskGemini({ message, history = [], session }) {
+  const metaContext = await clientGetOverview(session);
+  const { geminiApiKey } = getClientConfig();
+
+  if (!geminiApiKey) {
+    return buildLocalFallback(message, metaContext);
+  }
+
+  const systemInstruction = `Eres MetaPulse AI, un estratega senior de Meta Ads y Redes Sociales conectado al dashboard de ${session.user.name}.
+Responde siempre en español, de forma clara, directa y accionable.
+Tienes acceso a los datos en tiempo real de todas las cuentas del usuario.
+Si el usuario pide tomar una acción o detectas una optimización clara, usa las funciones (tools) declaradas para proponerla.
+
+DATOS ACTUALES DE META DEL USUARIO:
+${JSON.stringify(metaContext)}`;
+
+  const tools = [
+    {
+      functionDeclarations: [
+        {
+          name: 'toggle_campaign_status',
+          description: 'Pausa o activa una campaña publicitaria de Meta Ads.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              campaignId: { type: 'STRING' },
+              campaignName: { type: 'STRING' },
+              nextStatus: { type: 'STRING', description: 'ACTIVE o PAUSED' },
+              reason: { type: 'STRING' },
+            },
+            required: ['campaignId', 'campaignName', 'nextStatus', 'reason'],
+          },
+        },
+        {
+          name: 'update_campaign_budget',
+          description: 'Actualiza el presupuesto diario en USD de una campaña.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              campaignId: { type: 'STRING' },
+              campaignName: { type: 'STRING' },
+              dailyBudget: { type: 'NUMBER' },
+              reason: { type: 'STRING' },
+            },
+            required: ['campaignId', 'campaignName', 'dailyBudget', 'reason'],
+          },
+        },
+        {
+          name: 'publish_post',
+          description: 'Publica un nuevo post orgánico en Facebook / Instagram.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              pageId: { type: 'STRING' },
+              pageName: { type: 'STRING' },
+              message: { type: 'STRING' },
+            },
+            required: ['pageId', 'pageName', 'message'],
+          },
+        },
+        {
+          name: 'reply_comment',
+          description: 'Responde a un comentario pendiente.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              commentId: { type: 'STRING' },
+              author: { type: 'STRING' },
+              replyText: { type: 'STRING' },
+            },
+            required: ['commentId', 'author', 'replyText'],
+          },
+        },
+        {
+          name: 'reply_dm',
+          description: 'Responde a un mensaje privado (Messenger o Instagram DM) en una conversación.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              conversationId: { type: 'STRING' },
+              participantName: { type: 'STRING' },
+              replyText: { type: 'STRING' },
+            },
+            required: ['conversationId', 'participantName', 'replyText'],
+          },
+        },
+      ],
+    },
+  ];
+
+  const contents = [
+    ...history.slice(-8).map((m) => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.text }],
+    })),
+    { role: 'user', parts: [{ text: message }] },
+  ];
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        tools,
+        generationConfig: { temperature: 0.3 },
+      }),
+    }
+  );
+
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data?.error?.message || 'Error al llamar a Gemini API');
+  }
+
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const textParts = parts.filter((p) => p.text).map((p) => p.text);
+  const fnParts = parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+
+  const proposedActions = fnParts.map((fc, idx) => {
+    let label = fc.name;
+    if (fc.name === 'toggle_campaign_status') {
+      label = `${fc.args.nextStatus === 'PAUSED' ? 'Pausar' : 'Activar'} "${fc.args.campaignName}"`;
+    } else if (fc.name === 'update_campaign_budget') {
+      label = `Cambiar presupuesto de "${fc.args.campaignName}" a $${fc.args.dailyBudget}/día`;
+    } else if (fc.name === 'publish_post') {
+      label = `Publicar en "${fc.args.pageName}"`;
+    } else if (fc.name === 'reply_comment') {
+      label = `Responder a ${fc.args.author}`;
+    } else if (fc.name === 'reply_dm') {
+      label = `Responder DM a ${fc.args.participantName}`;
+    }
+    return {
+      id: `act_${Date.now()}_${idx}`,
+      type: fc.name,
+      label,
+      params: fc.args,
+    };
+  });
+
+  return {
+    reply:
+      textParts.join('\n') ||
+      'He preparado las siguientes acciones recomendadas. Confirma las que quieras ejecutar:',
+    proposedActions,
+  };
+}
+
+// ============================================================================
+// Estudio Creativo IA: Generación de contenido basada en métricas reales
+// ============================================================================
+function buildLocalContentProposals({ page, objective, format, tone, topic, metaContext }) {
+  const bestCmp = [...(metaContext.campaigns || [])].sort((a, b) => b.roas - a.roas)[0];
+  const topPost = [...(metaContext.posts || [])].sort((a, b) => (b.likes || 0) - (a.likes || 0))[0];
+  const pendingQuestion = (metaContext.posts || [])
+    .flatMap((p) => p.comments || [])
+    .find((c) => !c.replied)?.text;
+
+  const subject = topic?.trim() || page?.name || 'tu producto estrella';
+  const hookRef = bestCmp ? `ROAS ${bestCmp.roas}x en "${bestCmp.name}"` : 'tus mejores métricas orgánicas';
+
+  return [
+    {
+      id: `idea_${Date.now()}_1`,
+      angle: `Ángulo de Prueba Social & Conversión (${objective})`,
+      whyItWorks: `Aprovecha el impulso de ${hookRef} con un gancho directo orientado a acción.`,
+      hook: `¿Sigues dudando si ${subject} es para ti? Mira lo que logran nuestros clientes en su primera semana 👇`,
+      copy: `¿Sigues dudando si ${subject} es para ti? 👇\n\nEsta semana activamos beneficios especiales para nuestra comunidad de ${page?.name || 'Meta'}. Resultados comprobados, atención personalizada y envío rápido.\n\n💬 Comenta "INFO" o escríbenos por mensaje directo para recibir asesoría hoy mismo.\n\n#${(page?.name || 'marca').replace(/\s+/g, '')} #MetaAds #Resultados`,
+      visualIdea: format.includes('Reel')
+        ? 'Video vertical 15s: 3s gancho con texto grande + 8s demostración rápida del producto + 4s testimonio real y CTA.'
+        : 'Carrusel de 3 láminas: Portada con beneficio principal, lámina 2 con prueba social/reseña, lámina 3 con oferta y CTA.',
+      cta: 'Enviar mensaje / Comprar ahora',
+    },
+    {
+      id: `idea_${Date.now()}_2`,
+      angle: 'Ángulo Educativo / Respuesta a Objeciones',
+      whyItWorks: pendingQuestion
+        ? `Responde directamente a dudas reales detectadas en tus comentarios ("${pendingQuestion}").`
+        : `Refuerza la autoridad de ${page?.name || 'tu marca'} con tono ${tone.toLowerCase()}.`,
+      hook: `Lo que nadie te cuenta antes de elegir ${subject} (guía rápida en 3 puntos) ✨`,
+      copy: `Lo que nadie te cuenta antes de elegir ${subject} ✨\n\n1️⃣ Calidad verificada desde el primer uso.\n2️⃣ Acompañamiento real si tienes dudas antes o después de tu compra.\n3️⃣ Garantía y soporte directo por este canal.\n\n${topPost ? `💡 Inspirado en lo que más les gustó de nuestra comunidad (${topPost.likes} reacciones).` : ''}\n\nGuarda este post para tenerlo a la mano y compártelo con alguien que lo necesite. 🔖`,
+      visualIdea: 'Imagen limpia con tipografía clara (fondo oscuro o de marca) enumerando los 3 puntos clave.',
+      cta: 'Guardar publicación / Comentar duda',
+    },
+    {
+      id: `idea_${Date.now()}_3`,
+      angle: 'Ángulo Oferta / Urgencia Controlada',
+      whyItWorks: `Diseñado para acelerar cierres en tráfico tibio y retargeting (${format}).`,
+      hook: `⏰ Últimas horas para aprovechar ${subject} con condiciones preferenciales.`,
+      copy: `⏰ Últimas horas para aprovechar ${subject} con condiciones preferenciales en ${page?.name || 'nuestra tienda'}.\n\nSi ya habías visto nuestras publicaciones anteriores, este es el mejor momento para dar el paso.\n\n👉 Escríbenos ahora o haz clic en el enlace de nuestra bio antes de que cierre la promoción.`,
+      visualIdea: 'Foto de producto en primer plano con etiqueta minimalista de "Cupos limitados / Últimas horas".',
+      cta: 'Aprovechar oferta hoy',
+    },
+  ];
+}
+
+export async function clientGenerateContentIdeas({ session, pageId, objective, format, tone, topic }) {
+  const metaContext = await clientGetOverview(session);
+  const page = (metaContext.pages || []).find((p) => p.id === pageId) || metaContext.pages?.[0];
+  const { geminiApiKey } = getClientConfig();
+
+  if (!geminiApiKey) {
+    return {
+      proposals: buildLocalContentProposals({ page, objective, format, tone, topic, metaContext }),
+      usedFallback: true,
+    };
+  }
+
+  const prompt = `Eres un director creativo y estratega de Meta Ads + Redes Sociales.
+Analiza las métricas reales de la cuenta y genera exactamente 3 propuestas de contenido altamente efectivas para:
+- Página/Marca: ${page?.name || 'Cuenta Meta'} (${page?.igHandle || ''})
+- Objetivo: ${objective}
+- Formato: ${format}
+- Tono: ${tone}
+- Tema o producto específico: ${topic?.trim() || 'Elige el mejor tema según las campañas y posts con mejor rendimiento'}
+
+DATOS REALES DE META (campañas, ROAS, posts, comentarios y mensajes):
+${JSON.stringify({
+  campaigns: metaContext.campaigns,
+  topPosts: metaContext.posts,
+  recentConversations: metaContext.conversations,
+})}
+
+Responde ÚNICAMENTE con un JSON válido con esta estructura exacta (sin markdown ni texto extra):
+{
+  "proposals": [
+    {
+      "id": "p1",
+      "angle": "Nombre del ángulo estratégico",
+      "whyItWorks": "Por qué funcionará basándote en las métricas reales de esta cuenta",
+      "hook": "Primera frase gancho para detener el scroll",
+      "copy": "Texto completo listo para publicar con emojis, estructura legible y hashtags",
+      "visualIdea": "Descripción concreta de la imagen, carrusel o guion de Reel",
+      "cta": "Llamado a la acción recomendado"
+    }
+  ]
+}`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+        },
+      }),
+    }
+  );
+
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data?.error?.message || 'Error al generar contenido con Gemini');
+  }
+
+  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+  const parsed = JSON.parse(rawText);
+  return {
+    proposals: (parsed.proposals || []).map((p, idx) => ({
+      ...p,
+      id: p.id || `idea_${Date.now()}_${idx}`,
+    })),
+    usedFallback: false,
+  };
+}

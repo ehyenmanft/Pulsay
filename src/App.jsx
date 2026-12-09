@@ -1,0 +1,56 @@
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { api } from './api';
+import LoginScreen from './components/LoginScreen';
+import Dashboard from './components/Dashboard';
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [configStatus, setConfigStatus] = useState({ metaConfigured: false, geminiConfigured: false, config: {} });
+  const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get('auth_error') || params.get('error_description');
+    if (err) {
+      setAuthError(err);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+
+    Promise.all([api.getMe(), api.getConfigStatus()])
+      .then(([meRes, cfgRes]) => {
+        if (meRes.authenticated) setUser(meRes.user);
+        setConfigStatus(cfgRes);
+      })
+      .catch((e) => setAuthError(e.message))
+      .finally(() => setChecking(false));
+  }, []);
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+  };
+
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 gap-2 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
+        Cargando MetaPulse AI...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginScreen
+        configStatus={configStatus}
+        authError={authError}
+        onLoginSuccess={(loggedUser) => setUser(loggedUser)}
+        onConfigUpdated={(updated) => setConfigStatus(updated)}
+      />
+    );
+  }
+
+  return <Dashboard user={user} configStatus={configStatus} onLogout={handleLogout} />;
+}

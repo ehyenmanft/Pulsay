@@ -1,0 +1,306 @@
+import 'dotenv/config';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import {
+  createSession,
+  deleteSession,
+  getDemoState,
+  getSession,
+  signSessionId,
+  verifySignedSessionId,
+} from './store.js';
+import {
+  fetchMetaOverview,
+  publishPagePost,
+  replyToComment,
+  toggleCampaignStatus,
+  updateCampaignBudget,
+} from './metaClient.js';
+import { askGeminiCopilot } from './geminiClient.js';
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v22.0';
+const COOKIE_NAME = 'meta_dash_sid';
+
+const oauthStates = new Map();
+
+app.use(
+  cors({
+    origin: CLIENT_URL,
+    credentials: true,
+  })
+);
+app.use(express.json());
+app.use(cookieParser());
+
+function getAuthSession(req) {
+  const raw = req.cookies?.[COOKIE_NAME];
+  const sid = verifySignedSessionId(raw);
+  if (!sid) return null;
+  return getSession(sid);
+}
+
+function requireAuth(req, res, next) {
+  const session = getAuthSession(req);
+  if (!session) {
+    return res.status(401).json({ error: 'No autenticado. Inicia sesión primero.' });
+  }
+  req.session = session;
+  next();
+}
+
+function setSessionCookie(res, sid) {
+  res.cookie(COOKIE_NAME, signSessionId(sid), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 días
+  });
+}
+
+// ============================================================================
+// Estado de configuración (sin exponer secretos)
+// ============================================================================
+app.get('/api/auth/config-status', (_req, res) => {
+  res.json({
+    metaConfigured: Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET),
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+  });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const session = getAuthSession(req);
+  if (!session) return res.json({ authenticated: false, user: null });
+  res.json({ authenticated: true, user: session.user });
+});
+
+// ============================================================================
+// Inicio de sesión Demo Multi-Usuario
+// ============================================================================
+app.post('/api/auth/demo', (req, res) => {
+  const { demoUserId = 'demo-admin' } = req.body || {};
+  const state = getDemoState(demoUserId);
+  const sid = createSession({
+    mode: 'demo',
+    user: state.user,
+  });
+  setSessionCookie(res, sid);
+  res.json({ ok: true, user: state.user });
+});
+
+// ============================================================================
+// Inicio de sesión real con Meta OAuth 2.0 (Multi-Usuario)
+// ============================================================================
+app.get('/api/auth/meta', (req, res) => {
+  const appId = process.env.META_APP_ID;
+  const redirectUri = process.env.META_REDIRECT_URI || `http://localhost:${PORT}/api/auth/meta/callback`;
+
+  if (!appId || !process.env.META_APP_SECRET) {
+    return res.status(400).json({
+      error: 'Faltan META_APP_ID y META_APP_SECRET en el archivo .env.',
+    });
+  }
+
+  const state = crypto.randomBytes(16).toString('hex');
+  oauthStates.set(state, Date.now());
+
+  const scopes = [
+    'public_profile',
+    'email',
+    'ads_read',
+    'ads_management',
+    'business_management',
+    'pages_show_list',
+    'pages_read_engagement',
+    'pages_manage_posts',
+    'instagram_basic',
+    'instagram_manage_insights',
+  ].join(',');
+
+  const authUrl = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
+  authUrl.searchParams.set('client_id', appId);
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('state', state);
+  authUrl.searchParams.set('scope', scopes);
+  authUrl.searchParams.set('response_type', 'code');
+
+  res.redirect(authUrl.toString());
+});
+
+app.get('/api/auth/meta/callback', async (req, res) => {
+  const { code, state, error, error_description } = req.query;
+
+  if (error) {
+    return res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent(error_description || error)}`);
+  }
+
+  if (!state || !oauthStates.has(state)) {
+    return res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent('Estado OAuth inválido o expirado')}`);
+  }
+  oauthStates.delete(state);
+
+  try {
+    const appId = process.env.META_APP_ID;
+    const appSecret = process.env.META_APP_SECRET;
+    const redirectUri = process.env.META_REDIRECT_URI || `http://localhost:${PORT}/api/auth/meta/callback`;
+
+    // 1. Intercambiar code por Access Token
+    const tokenUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`);
+    tokenUrl.searchParams.set('client_id', appId);
+    tokenUrl.searchParams.set('client_secret', appSecret);
+    tokenUrl.searchParams.set('redirect_uri', redirectUri);
+    tokenUrl.searchParams.set('code', code);
+
+    const tokenRes = await fetch(tokenUrl);
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || tokenData.error) {
+      throw new Error(tokenData?.error?.message || 'Error al obtener token de Meta');
+    }
+
+    let accessToken = tokenData.access_token;
+
+    // 2. Intentar extender a Long-Lived Token (60 días)
+    try {
+      const longUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`);
+      longUrl.searchParams.set('grant_type', 'fb_exchange_token');
+      longUrl.searchParams.set('client_id', appId);
+      longUrl.searchParams.set('client_secret', appSecret);
+      longUrl.searchParams.set('fb_exchange_token', accessToken);
+      const longRes = await fetch(longUrl);
+      const longData = await longRes.json();
+      if (longData.access_token) accessToken = longData.access_token;
+    } catch {
+      // Usar token estándar si falla la extensión
+    }
+
+    // 3. Obtener perfil del usuario de Meta
+    const meRes = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(accessToken)}`
+    );
+    const me = await meRes.json();
+    if (!meRes.ok || me.error) {
+      throw new Error(me?.error?.message || 'Error al leer perfil de Meta');
+    }
+
+    const user = {
+      id: me.id,
+      name: me.name,
+      email: me.email || '',
+      avatar: me.picture?.data?.url || '',
+      mode: 'meta',
+      role: 'Cuenta Meta Conectada',
+    };
+
+    const sid = createSession({
+      mode: 'meta',
+      accessToken,
+      user,
+    });
+
+    setSessionCookie(res, sid);
+    res.redirect(CLIENT_URL);
+  } catch (err) {
+    res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent(err.message)}`);
+  }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const raw = req.cookies?.[COOKIE_NAME];
+  const sid = verifySignedSessionId(raw);
+  if (sid) deleteSession(sid);
+  res.clearCookie(COOKIE_NAME);
+  res.json({ ok: true });
+});
+
+// ============================================================================
+// Rutas de Métricas y Acciones de Meta
+// ============================================================================
+app.get('/api/meta/overview', requireAuth, async (req, res) => {
+  try {
+    const data = await fetchMetaOverview(req.session);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/meta/campaigns/:id/toggle', requireAuth, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const result = await toggleCampaignStatus(req.session, req.params.id, status);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/meta/campaigns/:id/budget', requireAuth, async (req, res) => {
+  try {
+    const { dailyBudget } = req.body;
+    const result = await updateCampaignBudget(req.session, req.params.id, dailyBudget);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/meta/posts', requireAuth, async (req, res) => {
+  try {
+    const { pageId, message } = req.body;
+    const result = await publishPagePost(req.session, pageId, message);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/meta/comments/:id/reply', requireAuth, async (req, res) => {
+  try {
+    const { replyText } = req.body;
+    const result = await replyToComment(req.session, req.params.id, replyText);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ============================================================================
+// Copiloto Gemini (Análisis + Propuesta de Acciones)
+// ============================================================================
+app.post('/api/gemini/chat', requireAuth, async (req, res) => {
+  try {
+    const { message, history = [] } = req.body;
+    if (!message || !message.trim()) {
+      return res.status(400).json({ error: 'El mensaje no puede estar vacío' });
+    }
+    const metaContext = await fetchMetaOverview(req.session);
+    const result = await askGeminiCopilot({
+      message: message.trim(),
+      history,
+      metaContext,
+      userName: req.session.user.name,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Servir frontend compilado si existe dist/
+const distDir = path.resolve(process.cwd(), 'dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+app.listen(PORT, () => {
+  console.log(`MetaPulse AI Backend corriendo en http://localhost:${PORT}`);
+});
