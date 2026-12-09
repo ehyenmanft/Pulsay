@@ -80,6 +80,25 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [selectedConvId, setSelectedConvId] = useState(null);
   const [dmDraft, setDmDraft] = useState('');
   const [networkFilter, setNetworkFilter] = useState('all');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileDraft, setProfileDraft] = useState({
+    name: user.name || '',
+    email: user.email || '',
+    phone: user.phone || '',
+    company: user.company || '',
+  });
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    try {
+      await api.updateProfile(profileDraft);
+      setEditingProfile(false);
+      showToast('Datos de contacto actualizados');
+      await loadData();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -563,6 +582,29 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               </div>
             ) : (
               <>
+                {user.mode === 'pulsay' && (
+                  <div className="glass-panel rounded-2xl p-4 sm:p-5 bg-[#FFF8D6] flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1 max-w-2xl">
+                      <div className="flex items-center gap-2">
+                        <span className="pop-mark-yellow text-[11px]">Paso Siguiente</span>
+                        <span className="text-sm font-extrabold text-slate-900">
+                          Conecta tus cuentas de Meta para cargar métricas, publicaciones y mensajes
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        Tu perfil de PulSay (<strong>{user.name}</strong> · {user.email}{user.phone ? ` · ${user.phone}` : ''}) ya está activo. Pulsa el botón para vincular Facebook, Instagram, Threads, WhatsApp y Meta Ads.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => api.startMetaOAuth(true, false)}
+                      className="px-4 py-2.5 rounded-xl pop-btn-pink text-xs flex items-center gap-2 btn-tactile cursor-pointer shrink-0"
+                    >
+                      Conectar cuentas de Meta
+                    </button>
+                  </div>
+                )}
+
                 {user.mode === 'meta' && (((data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0) || (data?.metaDiagnostics?.errors?.length || 0) > 0) && (
                   <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 bg-[#FFF8D6]">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -774,11 +816,44 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 {data?.userProfile?.name || user.name}
                               </h3>
                               <span className="pop-mark-lime text-[10px]">
-                                {user.mode === 'meta' ? 'Meta Live' : 'Demo'}
+                                {user.mode === 'meta' ? 'Meta Live' : 'Cuenta PulSay'}
                               </span>
                             </div>
-                            <div className="text-xs font-medium text-slate-600">
-                              {data?.userProfile?.email || user.email || 'Correo protegido por Meta'} · ID: <span className="font-metric font-bold text-slate-800">{data?.userProfile?.id || user.id}</span>
+                            <div className="text-xs font-medium text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                              <span>{data?.userProfile?.email || user.email || 'Correo protegido por Meta'}</span>
+                              {(data?.userProfile?.phone || user.phone) && (
+                                <span className="font-metric font-bold text-slate-800">
+                                  Tel: {data?.userProfile?.phone || user.phone}
+                                </span>
+                              )}
+                              {(data?.userProfile?.company || user.company) && (
+                                <span>Empresa: {data?.userProfile?.company || user.company}</span>
+                              )}
+                              <span>ID: <span className="font-metric font-bold text-slate-800">{data?.userProfile?.id || user.id}</span></span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                              <button
+                                type="button"
+                                onClick={() => api.startMetaOAuth(true, false)}
+                                className="px-2.5 py-1 rounded-lg pop-btn-pink text-[11px] btn-tactile cursor-pointer"
+                              >
+                                {user.mode === 'meta' ? 'Reconectar / Agregar cuentas Meta' : 'Conectar cuentas de Meta'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setProfileDraft({
+                                    name: data?.userProfile?.name || user.name || '',
+                                    email: data?.userProfile?.email || user.email || '',
+                                    phone: data?.userProfile?.phone || user.phone || '',
+                                    company: data?.userProfile?.company || user.company || '',
+                                  });
+                                  setEditingProfile((v) => !v);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-[11px] font-extrabold text-[#0B0B0F] btn-tactile cursor-pointer"
+                              >
+                                {editingProfile ? 'Cerrar edición' : 'Editar datos de contacto'}
+                              </button>
                             </div>
                             {(data?.businesses || []).length > 0 && (
                               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -810,6 +885,50 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                           </span>
                         </div>
                       </div>
+
+                      {/* Formulario inline para editar datos de contacto del usuario */}
+                      {editingProfile && (
+                        <form onSubmit={handleSaveProfile} className="pt-3 border-t-2 border-[#0B0B0F]/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                          <input
+                            type="text"
+                            required
+                            value={profileDraft.name}
+                            onChange={(e) => setProfileDraft((p) => ({ ...p, name: e.target.value }))}
+                            placeholder="Nombre completo"
+                            className="px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                          />
+                          <input
+                            type="email"
+                            required
+                            value={profileDraft.email}
+                            onChange={(e) => setProfileDraft((p) => ({ ...p, email: e.target.value }))}
+                            placeholder="Correo electrónico"
+                            className="px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                          />
+                          <input
+                            type="tel"
+                            value={profileDraft.phone}
+                            onChange={(e) => setProfileDraft((p) => ({ ...p, phone: e.target.value }))}
+                            placeholder="Teléfono de contacto"
+                            className="px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                          />
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={profileDraft.company}
+                              onChange={(e) => setProfileDraft((p) => ({ ...p, company: e.target.value }))}
+                              placeholder="Empresa / Marca"
+                              className="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                            />
+                            <button
+                              type="submit"
+                              className="px-3 py-2 rounded-xl pop-btn-primary text-xs btn-tactile cursor-pointer shrink-0"
+                            >
+                              Guardar
+                            </button>
+                          </div>
+                        </form>
+                      )}
 
                       {/* Tarjetas de Perfiles Instagram y Páginas conectadas */}
                       {((data?.instagramProfiles?.length || 0) > 0 || (data?.pages?.length || 0) > 0) && (

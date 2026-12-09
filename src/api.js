@@ -24,10 +24,13 @@ import {
   completeMetaBrowserOAuthFromHash,
   getClientConfig,
   getClientSession,
+  loginPulSayUser,
   loginWithMetaToken,
+  registerPulSayUser,
   saveClientConfig,
   saveClientSession,
   startMetaBrowserOAuth,
+  updatePulSayProfile,
 } from './clientEngine';
 
 export const api = {
@@ -64,6 +67,19 @@ export const api = {
   loginWithToken: async (token) => {
     const session = await loginWithMetaToken(token);
     return { ok: true, user: session.user };
+  },
+  registerAccount: async (payload) => {
+    const session = await registerPulSayUser(payload);
+    return { ok: true, user: session.user };
+  },
+  loginAccount: async (payload) => {
+    const session = await loginPulSayUser(payload);
+    return { ok: true, user: session.user };
+  },
+  updateProfile: async (patch) => {
+    const session = getClientSession();
+    const updated = updatePulSayProfile(session, patch);
+    return { ok: true, user: updated.user };
   },
   loginDemo: async (demoUserId) => {
     const session = {

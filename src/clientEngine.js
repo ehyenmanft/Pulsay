@@ -6,7 +6,145 @@ const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
 
 const LS_CONFIG = 'pulsay_config_v1';
 const LS_SESSION = 'pulsay_session_v1';
+const LS_USERS = 'pulsay_users_v1';
 const LS_DEMO_STATES = 'pulsay_demo_states_v1';
+
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(String(password));
+  if (window.crypto?.subtle) {
+    const buf = await window.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return btoa(String(password));
+}
+
+function getStoredUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_USERS) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveStoredUsers(users) {
+  localStorage.setItem(LS_USERS, JSON.stringify(users));
+}
+
+export async function registerPulSayUser({ fullName, email, phone, company = '', password }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanName = String(fullName || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  const cleanCompany = String(company || '').trim();
+
+  if (!cleanName || !cleanEmail || !cleanPhone) {
+    throw new Error('Completa tu nombre, correo electrónico y teléfono de contacto.');
+  }
+  if (!password || String(password).length < 6) {
+    throw new Error('La contraseña debe tener al menos 6 caracteres.');
+  }
+
+  const users = getStoredUsers();
+  if (users.some((u) => u.email === cleanEmail)) {
+    throw new Error('Ya existe una cuenta registrada con ese correo electrónico.');
+  }
+
+  const passwordHash = await hashPassword(password);
+  const newUser = {
+    id: `usr_${Date.now()}`,
+    name: cleanName,
+    email: cleanEmail,
+    phone: cleanPhone,
+    company: cleanCompany,
+    passwordHash,
+    createdAt: new Date().toISOString(),
+  };
+
+  users.push(newUser);
+  saveStoredUsers(users);
+
+  const session = {
+    mode: 'pulsay',
+    accessToken: '',
+    user: {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      phone: newUser.phone,
+      company: newUser.company,
+      avatar: '',
+      mode: 'pulsay',
+      metaConnected: false,
+      role: cleanCompany || 'Cuenta PulSay',
+    },
+  };
+  saveClientSession(session);
+  return session;
+}
+
+export async function loginPulSayUser({ email, password }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !password) {
+    throw new Error('Ingresa tu correo electrónico y contraseña.');
+  }
+
+  const users = getStoredUsers();
+  const found = users.find((u) => u.email === cleanEmail);
+  if (!found) {
+    throw new Error('No encontramos una cuenta con ese correo. Regístrate primero.');
+  }
+
+  const passwordHash = await hashPassword(password);
+  if (found.passwordHash !== passwordHash) {
+    throw new Error('Contraseña incorrecta.');
+  }
+
+  const session = {
+    mode: found.metaAccessToken ? 'meta' : 'pulsay',
+    accessToken: found.metaAccessToken || '',
+    user: {
+      id: found.id,
+      name: found.name,
+      email: found.email,
+      phone: found.phone || '',
+      company: found.company || '',
+      avatar: found.avatar || '',
+      mode: found.metaAccessToken ? 'meta' : 'pulsay',
+      metaConnected: Boolean(found.metaAccessToken),
+      role: found.company || (found.metaAccessToken ? 'Cuenta Meta Conectada' : 'Cuenta PulSay'),
+    },
+  };
+  saveClientSession(session);
+  return session;
+}
+
+export function updatePulSayProfile(session, patch) {
+  if (!session?.user) throw new Error('Sesión no activa');
+  const nextUser = {
+    ...session.user,
+    name: patch.name !== undefined ? String(patch.name).trim() : session.user.name,
+    email: patch.email !== undefined ? String(patch.email).trim() : session.user.email,
+    phone: patch.phone !== undefined ? String(patch.phone).trim() : session.user.phone || '',
+    company: patch.company !== undefined ? String(patch.company).trim() : session.user.company || '',
+  };
+  const nextSession = { ...session, user: nextUser };
+  saveClientSession(nextSession);
+
+  const users = getStoredUsers();
+  const idx = users.findIndex((u) => u.id === session.user.id || u.email === session.user.email);
+  if (idx >= 0) {
+    users[idx] = {
+      ...users[idx],
+      name: nextUser.name,
+      email: nextUser.email,
+      phone: nextUser.phone,
+      company: nextUser.company,
+    };
+    saveStoredUsers(users);
+  }
+  return nextSession;
+}
 
 export function getClientConfig() {
   try {
@@ -544,18 +682,38 @@ export async function completeMetaBrowserOAuthFromHash() {
   // Limpiar hash de la URL por seguridad
   window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
 
+  const prevSession = getClientSession();
   const me = await metaFetch('/me?fields=id,name,email,picture.type(large)', accessToken);
+  const mergedUser = {
+    id: prevSession?.user?.id || me.id,
+    metaId: me.id,
+    name: prevSession?.user?.name || me.name,
+    email: prevSession?.user?.email || me.email || '',
+    phone: prevSession?.user?.phone || '',
+    company: prevSession?.user?.company || '',
+    avatar: me.picture?.data?.url || prevSession?.user?.avatar || '',
+    mode: 'meta',
+    metaConnected: true,
+    role: prevSession?.user?.company || 'Cuenta Meta Conectada',
+  };
+
+  if (prevSession?.user) {
+    const users = getStoredUsers();
+    const idx = users.findIndex((u) => u.id === prevSession.user.id || u.email === prevSession.user.email);
+    if (idx >= 0) {
+      users[idx] = {
+        ...users[idx],
+        metaAccessToken: accessToken,
+        avatar: mergedUser.avatar,
+      };
+      saveStoredUsers(users);
+    }
+  }
+
   const session = {
     mode: 'meta',
     accessToken,
-    user: {
-      id: me.id,
-      name: me.name,
-      email: me.email || '',
-      avatar: me.picture?.data?.url || '',
-      mode: 'meta',
-      role: 'Cuenta Meta Conectada',
-    },
+    user: mergedUser,
   };
   saveClientSession(session);
   return session;
@@ -603,6 +761,42 @@ export async function clientGetOverview(session) {
     };
   }
 
+  if (session.mode === 'pulsay' || !session.accessToken) {
+    return {
+      mode: 'pulsay',
+      metaConnected: false,
+      userProfile: {
+        id: session.user?.id || '',
+        name: session.user?.name || '',
+        email: session.user?.email || '',
+        phone: session.user?.phone || '',
+        company: session.user?.company || '',
+        avatar: session.user?.avatar || '',
+      },
+      businesses: [],
+      instagramProfiles: [],
+      adAccounts: [],
+      campaigns: [],
+      pages: [],
+      whatsappAccounts: [],
+      posts: [],
+      conversations: [],
+      timeseries: [],
+      adSets: [],
+      ads: [],
+      audiences: [],
+      scheduledPosts: [],
+      rules: [],
+      leads: [],
+      commentTriggers: [],
+      quickReplies: [
+        '¡Hola! Con gusto te compartimos los detalles.',
+        '¿En qué podemos ayudarte hoy?',
+      ],
+      accountHealth: [],
+    };
+  }
+
   const token = session.accessToken;
   const metaDiagnostics = {
     granted: [],
@@ -611,17 +805,21 @@ export async function clientGetOverview(session) {
   };
 
   let userProfile = {
-    id: session.user?.id || '',
+    id: session.user?.metaId || session.user?.id || '',
     name: session.user?.name || '',
     email: session.user?.email || '',
+    phone: session.user?.phone || '',
+    company: session.user?.company || '',
     avatar: session.user?.avatar || '',
   };
   try {
     const meRes = await metaFetch('/me?fields=id,name,email,picture.type(large)', token);
     userProfile = {
       id: meRes.id || userProfile.id,
-      name: meRes.name || userProfile.name,
-      email: meRes.email || userProfile.email,
+      name: userProfile.name || meRes.name,
+      email: userProfile.email || meRes.email,
+      phone: userProfile.phone || '',
+      company: userProfile.company || '',
       avatar: meRes.picture?.data?.url || userProfile.avatar,
     };
   } catch (err) {

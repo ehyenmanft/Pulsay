@@ -14,6 +14,13 @@ import {
   CheckCircle2,
   ArrowUpRight,
   Sparkles,
+  UserPlus,
+  LogIn,
+  Mail,
+  Phone,
+  Lock,
+  User,
+  Building2,
 } from 'lucide-react';
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
@@ -187,8 +194,28 @@ const ROADMAP = [
   },
 ];
 
-export default function LoginScreen({ configStatus, authError, themeMode, onThemeChange, artStyle, onArtStyleChange }) {
+export default function LoginScreen({
+  configStatus,
+  authError,
+  themeMode,
+  onThemeChange,
+  artStyle,
+  onArtStyleChange,
+  onLoginSuccess,
+}) {
   const [error, setError] = useState(authError || '');
+  const [authTab, setAuthTab] = useState('login'); // 'login' | 'register'
+  const [submitting, setSubmitting] = useState(false);
+
+  // Campos de login y registro
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regCompany, setRegCompany] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+
   const [activeChannelId, setActiveChannelId] = useState('ads');
   const [capFilter, setCapFilter] = useState('all');
 
@@ -205,6 +232,40 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
       api.startMetaOAuth();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleAccountLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await api.loginAccount({ email: loginEmail, password: loginPassword });
+      onLoginSuccess?.(res.user);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAccountRegister = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await api.registerAccount({
+        fullName: regName,
+        email: regEmail,
+        phone: regPhone,
+        company: regCompany,
+        password: regPassword,
+      });
+      onLoginSuccess?.(res.user);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -331,17 +392,55 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
                 <div className="bg-[#B8FF00]" />
               </div>
 
-              <div className="p-6 sm:p-7 space-y-5">
-                <div className="space-y-2">
-                  <div className="inline-block text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-[#00D4FF] text-[#0B0B0F] border border-[#0B0B0F]">
-                    Acceso Directo
-                  </div>
-                  <h2 className="font-display text-2xl font-extrabold text-slate-900">
-                    Inicia <span className="pop-mark-yellow">sesión</span> ahora
+              <div className="p-6 sm:p-7 space-y-4">
+                {/* Selector de pestaña Iniciar sesión / Crear cuenta */}
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#0B0B0F]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthTab('login');
+                      setError('');
+                    }}
+                    className={`py-2 px-3 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      authTab === 'login'
+                        ? 'bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthTab('register');
+                      setError('');
+                    }}
+                    className={`py-2 px-3 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      authTab === 'register'
+                        ? 'bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
+                    {authTab === 'login' ? (
+                      <>
+                        Accede a tu <span className="pop-mark-yellow">cuenta</span>
+                      </>
+                    ) : (
+                      <>
+                        Registra tu <span className="pop-mark-cyan">perfil</span>
+                      </>
+                    )}
                   </h2>
                   <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                    Conecta tu cuenta oficial de Meta para administrar tus{' '}
-                    <strong className="text-slate-900">portafolios, campañas, publicaciones y mensajes</strong> en vivo.
+                    {authTab === 'login'
+                      ? 'Ingresa con tu cuenta de PulSay y luego conecta tus cuentas de Meta desde tu perfil.'
+                      : 'Crea tu cuenta con tus datos de contacto; dentro del panel podrás vincular Meta en 1 clic.'}
                   </p>
                 </div>
 
@@ -352,10 +451,142 @@ export default function LoginScreen({ configStatus, authError, themeMode, onThem
                   </div>
                 )}
 
-                <div className="space-y-3">
+                {authTab === 'login' ? (
+                  <form onSubmit={handleAccountLogin} className="space-y-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                        <Mail className="w-3 h-3" /> Correo electrónico
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="tu@correo.com"
+                        className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                        <Lock className="w-3 h-3" /> Contraseña
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full py-3 px-4 rounded-xl pop-btn-primary text-sm flex items-center justify-center gap-2 btn-tactile cursor-pointer disabled:opacity-50"
+                    >
+                      <LogIn className="w-4 h-4" /> Entrar a PulSay
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleAccountRegister} className="space-y-2.5">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                        <User className="w-3 h-3" /> Nombre(s) y Apellidos
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        placeholder="Ej. James Mariano Aranda"
+                        className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                          <Mail className="w-3 h-3" /> Correo
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          placeholder="tu@correo.com"
+                          className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                          <Phone className="w-3 h-3" /> Teléfono de contacto
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={regPhone}
+                          onChange={(e) => setRegPhone(e.target.value)}
+                          placeholder="+58 412 000 0000"
+                          className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                          <Building2 className="w-3 h-3" /> Marca / Empresa
+                        </label>
+                        <input
+                          type="text"
+                          value={regCompany}
+                          onChange={(e) => setRegCompany(e.target.value)}
+                          placeholder="Opcional"
+                          className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                          <Lock className="w-3 h-3" /> Contraseña (mín. 6)
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          minLength={6}
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full py-3 px-4 rounded-xl pop-btn-primary text-sm flex items-center justify-center gap-2 btn-tactile cursor-pointer disabled:opacity-50"
+                    >
+                      <UserPlus className="w-4 h-4" /> Crear cuenta y entrar
+                    </button>
+                  </form>
+                )}
+
+                <div className="relative py-1">
+                  <div className="border-t-2 border-[#0B0B0F]/15" />
+                  <span className="absolute left-1/2 -translate-x-1/2 -top-2 bg-white px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    o acceso directo
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
                   <button
+                    type="button"
                     onClick={handleMetaLogin}
-                    className="w-full py-3.5 px-4 rounded-xl pop-btn-pink text-sm flex items-center justify-center gap-2.5 btn-tactile cursor-pointer"
+                    className="w-full py-3 px-4 rounded-xl pop-btn-pink text-sm flex items-center justify-center gap-2.5 btn-tactile cursor-pointer"
                   >
                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
