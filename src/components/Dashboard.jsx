@@ -43,7 +43,7 @@ import {
   Legend,
 } from 'recharts';
 import { api } from '../api';
-import GeminiCopilot from './GeminiCopilot';
+import PulSayMascot from './PulSayMascot';
 import ContentStudio from './ContentStudio';
 import BrandLogo from './BrandLogo';
 import AdsGranularPanel from './AdsGranularPanel';
@@ -57,7 +57,7 @@ export default function Dashboard({ user, configStatus, onLogout }) {
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(true);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   // Estados para acciones inline
@@ -1166,17 +1166,18 @@ export default function Dashboard({ user, configStatus, onLogout }) {
             )}
           </div>
 
-          {/* Asistente Pulsay lateral (colapsable) */}
-          {assistantOpen && (
-            <GeminiCopilot
-              user={user}
-              metaData={data}
-              geminiConfigured={configStatus.geminiConfigured}
-              onExecuteAction={handleExecuteGeminiAction}
-            />
-          )}
         </main>
       </div>
+
+      {/* Asistente flotante animado estilo Office (globo personalizable) */}
+      <PulSayMascot
+        user={user}
+        metaData={data}
+        geminiConfigured={configStatus.geminiConfigured}
+        open={assistantOpen}
+        onToggleOpen={() => setAssistantOpen((v) => !v)}
+        onExecuteAction={handleExecuteGeminiAction}
+      />
 
       {/* Navegación móvil inferior (<=5 items) */}
       <nav
