@@ -5,6 +5,8 @@ import path from 'node:path';
 
 export const IS_SERVERLESS = Boolean(
   process.env.AMPLIFY_COMPUTE ||
+    process.env.AMPLIFY_BACKEND_URL ||
+    process.env.AMPLIFY_APP_URL ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
     process.env.AWS_EXECUTION_ENV ||
     process.env.LAMBDA_TASK_ROOT

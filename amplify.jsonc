@@ -1,9 +1,9 @@
 {
-  // Configuración de AWS Amplify Gen 3 para PulSay (Frontend Vite + Backend Express Compute)
+  // Configuración de AWS Amplify Gen 3 para PulSay (Frontend Vite + Backend Express via @aws-amplifygen3/adapter-nodejs)
   "name": "pulsay",
   "deploy": {
     "install": "npm ci",
     "build": "npm run build:amplify",
-    "output_directory": ".amplify-hosting"
+    "output_directory": ".amplify"
   }
 }

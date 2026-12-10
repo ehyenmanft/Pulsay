@@ -42,6 +42,7 @@ import {
 const app = express();
 app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || (IS_SERVERLESS ? 3000 : 3001));
+const HOST = process.env.HOST || '0.0.0.0';
 const RAW_CLIENT_URL = (process.env.CLIENT_URL || '').replace(/\/+$/, '');
 const CLIENT_URL = RAW_CLIENT_URL || 'http://localhost:5173';
 const ALLOWED_ORIGINS = CLIENT_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
@@ -932,6 +933,6 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`PulSay Backend corriendo en http://0.0.0.0:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`PulSay Backend corriendo en http://${HOST}:${PORT}`);
 });

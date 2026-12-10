@@ -8,7 +8,7 @@
     "dev:server": "node server/index.js",
     "dev:client": "vite",
     "build": "vite build",
-    "build:amplify": "node scripts/build-amplify.mjs",
+    "build:amplify": "adapter-nodejs build --entrypoint server/index.js --route /api --route /uploads --static-dir dist --output-dir .amplify",
     "start": "node server/index.js"
   },
   "dependencies": {
@@ -23,6 +23,7 @@
     "recharts": "^2.15.1"
   },
   "devDependencies": {
+    "@aws-amplifygen3/adapter-nodejs": "^1.0.0",
     "@tailwindcss/vite": "^4.0.9",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
