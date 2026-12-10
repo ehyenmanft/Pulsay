@@ -57,6 +57,7 @@ import ExecutivePresentation from './ExecutivePresentation';
 import MetaSetupGuide from './MetaSetupGuide';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
+import NetworkAccountSidebar from './NetworkAccountSidebar';
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, artStyle, onArtStyleChange, onLogout }) {
   const [data, setData] = useState(null);
@@ -65,6 +66,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [networkSidebarOpen, setNetworkSidebarOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   // Estados para acciones inline
@@ -532,6 +534,16 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               aria-label="Exportar reporte CSV"
             >
               <Download className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setNetworkSidebarOpen(true)}
+              className="lg:hidden px-2.5 py-1.5 rounded-xl bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-xs font-extrabold text-[#0B0B0F] inline-flex items-center gap-1 btn-tactile cursor-pointer"
+              aria-label="Abrir cuentas por red"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Redes</span>
             </button>
 
             <button
@@ -1766,6 +1778,15 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
         </main>
       </div>
+
+      {/* Barra lateral derecha: Menú de cuenta por red */}
+      <NetworkAccountSidebar
+        user={user}
+        data={data}
+        onNavigateTab={(tab) => setActiveTab(tab)}
+        mobileOpen={networkSidebarOpen}
+        onCloseMobile={() => setNetworkSidebarOpen(false)}
+      />
 
       {/* Asistente flotante animado estilo Office (globo personalizable) */}
       <PulSayMascot
