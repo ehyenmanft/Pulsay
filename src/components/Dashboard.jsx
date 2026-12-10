@@ -46,6 +46,7 @@ import BrandLogo from './BrandLogo';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
 import NetworkAccountSidebar from './NetworkAccountSidebar';
+import NetworkNotifiersBar from './NetworkNotifiersBar';
 
 const PulSayMascot = lazy(() => import('./PulSayMascot'));
 const ContentStudio = lazy(() => import('./ContentStudio'));
@@ -66,6 +67,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [activeTab, setActiveTab] = useState('overview');
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [networkSidebarOpen, setNetworkSidebarOpen] = useState(false);
+  const [sidebarNetwork, setSidebarNetwork] = useState('facebook');
+  const [webhookEvents, setWebhookEvents] = useState([]);
   const [toast, setToast] = useState(null);
 
   // Estados para acciones inline
@@ -118,8 +121,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await api.getOverview();
+      const [res, events] = await Promise.all([api.getOverview(), api.getWebhookEvents()]);
       setData(res);
+      setWebhookEvents(events || []);
       if (res.pages?.length > 0 && selectedTargets.length === 0) {
         setSelectedTargets([
           { pageId: res.pages[0].id, pageName: res.pages[0].name, platform: 'Facebook' },
@@ -446,6 +450,46 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const activeNavItem = navItems.find((n) => n.id === activeTab) || navItems[0];
   const activeNavTitle = activeNavItem.label;
 
+  const notifiersProps = {
+    userId: user.id,
+    data,
+    webhookEvents,
+    onOpenConversation: (convId) => {
+      setSelectedConvId(convId);
+      setActiveTab('inbox');
+    },
+    onOpenPosts: (net) => {
+      setNetworkFilter(net || 'all');
+      setActiveTab('organic');
+    },
+    onOpenLeads: () => setActiveTab('inbox'),
+    onOpenCampaigns: () => setActiveTab('campaigns'),
+    onOpenNetworkConfig: (netId) => {
+      setSidebarNetwork(netId || 'facebook');
+      setNetworkSidebarOpen(true);
+    },
+    onQuickReplyDm: async (convId, text) => {
+      try {
+        await api.sendDm(convId, text);
+        showToast('Respuesta enviada');
+        await loadData();
+      } catch (err) {
+        showToast(err.message, 'error');
+        throw err;
+      }
+    },
+    onQuickReplyComment: async (commentId, text, options) => {
+      try {
+        await api.replyComment(commentId, text, options);
+        showToast('Comentario respondido');
+        await loadData();
+      } catch (err) {
+        showToast(err.message, 'error');
+        throw err;
+      }
+    },
+  };
+
   return (
     <div className="min-h-[100dvh] bg-daylight-mesh text-slate-900 flex pb-24 md:pb-0">
       {/* Toast Pop Art */}
@@ -558,6 +602,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               </h1>
             </div>
 
+            {/* Notificadores por red inline en escritorio (lg+) */}
+            <div className="hidden lg:flex items-center">
+              <NetworkNotifiersBar {...notifiersProps} />
+            </div>
+
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <select
                 aria-label="Filtrar por cuenta publicitaria"
@@ -636,6 +685,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          {/* Sub-barra de notificadores por red en móvil y tablet (< lg) */}
+          <div className="lg:hidden flex items-center justify-between gap-2 pt-1.5 border-t border-[#0B0B0F]/10">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 hidden min-[360px]:inline">
+              Notificaciones:
+            </span>
+            <NetworkNotifiersBar {...notifiersProps} />
           </div>
 
           {/* Sub-barra compacta en pantallas < 2xl para filtro de cuenta, estilo y tema sin desbordar */}
@@ -2139,6 +2196,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       <NetworkAccountSidebar
         user={user}
         data={data}
+        selectedNetwork={sidebarNetwork}
         onNavigateTab={(tab) => setActiveTab(tab)}
         onRefresh={loadData}
         showToast={showToast}

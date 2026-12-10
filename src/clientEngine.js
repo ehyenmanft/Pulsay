@@ -489,6 +489,19 @@ function buildInitialDemoData(demoUserId) {
             { id: 'm_701_1', sender: 'user', text: 'Hola! Tienen el vestido lino en talla M?', createdAt: '2026-12-09T11:20:00Z' },
           ],
         },
+        {
+          id: 'conv_702',
+          pageId: 'page_771',
+          pageName: 'Boutique Luna Oficial',
+          platform: 'WhatsApp',
+          participantId: 'wa_5255901234',
+          participantName: 'Camila Rojas (+52 55 9012 3411)',
+          unread: true,
+          updatedAt: '2026-12-09T12:05:00Z',
+          messages: [
+            { id: 'm_702_1', sender: 'user', text: 'Hola, ¿me confirman si ya salió mi pedido #4812?', createdAt: '2026-12-09T12:05:00Z' },
+          ],
+        },
       ],
       timeseries: [
         { date: '03 Dic', spend: 230, revenue: 910, organicReach: 11200 },
@@ -706,6 +719,20 @@ function buildInitialDemoData(demoUserId) {
           { id: 'c_201_1', author: 'Ing. Roberto Díaz', text: '¿Tienen integración con SAP?', replied: false, replyText: '' },
         ],
       },
+      {
+        id: 'post_301',
+        pageId: 'page_101',
+        pageName: 'Tienda Nova MX',
+        platform: 'Threads',
+        message: 'Lanzamiento express en Threads: 3 consejos para preparar tus regalos navideños sin filas.',
+        createdAt: '2026-12-09T12:30:00Z',
+        likes: 94,
+        commentsCount: 6,
+        reach: 4120,
+        comments: [
+          { id: 'c_301_1', author: '@diego.trends', text: '¿El código navideño aplica en envíos internacionales?', replied: false, replyText: '' },
+        ],
+      },
     ],
     conversations: [
       {
@@ -734,6 +761,19 @@ function buildInitialDemoData(demoUserId) {
           { id: 'm_201_1', sender: 'user', text: 'Buenos días, quisiera agendar una demo para 15 usuarios.', createdAt: '2026-12-09T10:40:00Z' },
           { id: 'm_201_2', sender: 'page', text: '¡Hola Marcos! Con gusto, ¿qué horario te funciona mejor?', createdAt: '2026-12-09T10:42:00Z' },
           { id: 'm_201_3', sender: 'user', text: 'Mañana a las 11am hora CDMX estaría perfecto.', createdAt: '2026-12-09T10:45:00Z' },
+        ],
+      },
+      {
+        id: 'conv_301',
+        pageId: 'page_101',
+        pageName: 'Tienda Nova MX',
+        platform: 'WhatsApp',
+        participantId: 'wa_5255412099',
+        participantName: 'Andrea Morales (+52 55 4120 9901)',
+        unread: true,
+        updatedAt: '2026-12-09T12:40:00Z',
+        messages: [
+          { id: 'm_301_1', sender: 'user', text: 'Hola, quiero cotizar 10 kits corporativos con envío a CDMX.', createdAt: '2026-12-09T12:40:00Z' },
         ],
       },
     ],

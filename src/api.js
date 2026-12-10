@@ -396,6 +396,16 @@ export const api = {
     const session = requireSession();
     return clientGetOverview(session);
   },
+  getWebhookEvents: async () => {
+    const health = await probeBackend();
+    if (!health.ok) return [];
+    try {
+      const res = await backendFetch('/api/webhooks/events', { method: 'GET' });
+      return res.events || [];
+    } catch {
+      return [];
+    }
+  },
   toggleCampaign: async (id, status) => {
     const session = requireSession();
     return clientToggleCampaign(session, id, status);

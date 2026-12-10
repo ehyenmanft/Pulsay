@@ -736,13 +736,20 @@ function NetworkDetailContent({
 export default function NetworkAccountSidebar({
   user,
   data,
+  selectedNetwork,
   onNavigateTab,
   onRefresh,
   showToast,
   mobileOpen,
   onCloseMobile,
 }) {
-  const [activeNet, setActiveNet] = useState('facebook');
+  const [activeNet, setActiveNet] = useState(selectedNetwork || 'facebook');
+
+  useEffect(() => {
+    if (selectedNetwork) {
+      setActiveNet(selectedNetwork);
+    }
+  }, [selectedNetwork]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -774,7 +781,7 @@ export default function NetworkAccountSidebar({
       {/* Drawer derecho para pantallas < xl */}
       {mobileOpen && (
         <div
-          className="xl:hidden fixed inset-0 z-50 flex justify-end bg-black/45"
+          className="xl:hidden fixed inset-0 z-[60] flex justify-end bg-black/45"
           onClick={onCloseMobile}
         >
           <div
