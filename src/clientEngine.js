@@ -926,7 +926,7 @@ export function startThreadsBrowserOAuth(threadsAppId) {
   } catch {
     // ignore
   }
-  const authUrl = new URL('https://threads.net/oauth/authorize');
+  const authUrl = new URL('https://www.threads.com/oauth/authorize');
   authUrl.searchParams.set('client_id', threadsAppId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('scope', 'threads_basic,threads_content_publish');

@@ -293,9 +293,9 @@ export const api = {
       throw new Error('Para conectar Threads en 1 clic activa el backend (VITE_BACKEND_URL) o pega tu Token abajo.');
     }
     const cfg = getClientConfig();
-    const appId = customAppId || cfg.threadsAppId || health.threadsAppId || cfg.metaAppId;
+    const appId = customAppId || cfg.threadsAppId || health.threadsAppId;
     if (!appId) {
-      throw new Error('Falta configurar THREADS_APP_ID o META_APP_ID.');
+      throw new Error('Falta configurar THREADS_APP_ID y THREADS_APP_SECRET en Meta for Developers / Amplify para iniciar sesión con Threads.');
     }
     startThreadsBrowserOAuth(appId);
   },

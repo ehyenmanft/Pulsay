@@ -1,7 +1,7 @@
 export function getThreadsConfig() {
   return {
-    appId: process.env.THREADS_APP_ID || process.env.META_APP_ID || '',
-    appSecret: process.env.THREADS_APP_SECRET || process.env.META_APP_SECRET || '',
+    appId: process.env.THREADS_APP_ID || '',
+    appSecret: process.env.THREADS_APP_SECRET || '',
     scopes: process.env.THREADS_SCOPES || 'threads_basic,threads_content_publish',
   };
 }
@@ -12,7 +12,7 @@ export function buildThreadsAuthorizeUrl({ redirectUri, state, clientId, scopes 
   if (!appId) {
     throw new Error('Falta configurar THREADS_APP_ID o META_APP_ID.');
   }
-  const url = new URL('https://threads.net/oauth/authorize');
+  const url = new URL('https://www.threads.com/oauth/authorize');
   url.searchParams.set('client_id', appId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('scope', scopes || cfg.scopes);
