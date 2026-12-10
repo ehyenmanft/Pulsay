@@ -36,6 +36,9 @@ function NetworkDetailContent({
   const [waWabaId, setWaWabaId] = useState('');
   const [waDisplayPhone, setWaDisplayPhone] = useState('');
   const [waName, setWaName] = useState('');
+  const [showThreadsForm, setShowThreadsForm] = useState(false);
+  const [threadsUserId, setThreadsUserId] = useState('');
+  const [threadsToken, setThreadsToken] = useState('');
   const pages = data?.pages || [];
   const igProfiles = data?.instagramProfiles || [];
   const adAccounts = data?.adAccounts || [];
@@ -104,6 +107,32 @@ function NetworkDetailContent({
       await api.removeWhatsAppCredentials();
       showToast?.('Vinculación manual de WhatsApp eliminada');
       await onRefresh?.();
+    } catch (err) {
+      showToast?.(err.message, 'error');
+    }
+  };
+
+  const handleSaveThreads = async (e) => {
+    e.preventDefault();
+    if (!threadsUserId.trim() || !threadsToken.trim()) return;
+    try {
+      await api.saveThreadsCredentials({
+        threadsUserId,
+        threadsAccessToken: threadsToken,
+      });
+      setShowThreadsForm(false);
+      setThreadsUserId('');
+      setThreadsToken('');
+      showToast?.('Cuenta de Threads vinculada');
+      await onRefresh?.();
+    } catch (err) {
+      showToast?.(err.message, 'error');
+    }
+  };
+
+  const safeStartMetaOAuth = (reauthorize = false, useStandardScopes = false) => {
+    try {
+      api.startMetaOAuth(reauthorize, useStandardScopes);
     } catch (err) {
       showToast?.(err.message, 'error');
     }
@@ -420,13 +449,58 @@ function NetworkDetailContent({
         {activeNet === 'threads' && (
           <div className="space-y-3">
             <div className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] space-y-1.5">
-              <div className="text-xs font-extrabold text-slate-900">Actividad en Threads</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-slate-900">Actividad en Threads</div>
+                <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border border-[#0B0B0F] ${data?.threadsConnected ? 'bg-[#B8FF00] text-[#0B0B0F]' : 'bg-[#FFE600] text-[#0B0B0F]'}`}>
+                  {data?.threadsConnected ? 'Conectado' : 'Sin vincular'}
+                </span>
+              </div>
               <div className="font-metric text-[11px] text-slate-700">
                 {postsByNet.threads.length} publicaciones ·{' '}
                 {postsByNet.threads.reduce((s, p) => s + (p.likes || 0), 0)} likes ·{' '}
                 {postsByNet.threads.reduce((s, p) => s + (p.reach || 0), 0).toLocaleString('en-US')} alc.
               </div>
             </div>
+
+            <div className="rounded-xl p-3 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowThreadsForm((v) => !v)}
+                className="w-full py-2 px-2.5 rounded-xl bg-[#0B0B0F] text-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
+              >
+                {showThreadsForm ? 'Cerrar configuración' : data?.threadsConnected ? 'Actualizar cuenta de Threads' : 'Conectar cuenta de Threads'}
+              </button>
+              {showThreadsForm && (
+                <form onSubmit={handleSaveThreads} className="space-y-2 pt-1">
+                  <p className="text-[10px] text-slate-600 leading-snug">
+                    Ingresa tu Threads User ID y Access Token de Threads API para publicar desde PulSay.
+                  </p>
+                  <input
+                    type="text"
+                    required
+                    value={threadsUserId}
+                    onChange={(e) => setThreadsUserId(e.target.value)}
+                    placeholder="Threads User ID *"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <input
+                    type="password"
+                    required
+                    value={threadsToken}
+                    onChange={(e) => setThreadsToken(e.target.value)}
+                    placeholder="Threads Access Token *"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full py-1.5 px-2.5 rounded-lg pop-btn-primary text-[11px] cursor-pointer"
+                  >
+                    Guardar Threads
+                  </button>
+                </form>
+              )}
+            </div>
+
             {postsByNet.threads.length === 0 ? (
               <div className="rounded-xl p-3 bg-[#FFF8D6] border-2 border-[#0B0B0F] text-[11px] text-slate-700">
                 Aún no hay publicaciones registradas en Threads.
@@ -449,8 +523,11 @@ function NetworkDetailContent({
               Cuentas WhatsApp Business ({waAccounts.length})
             </div>
             {waAccounts.length === 0 ? (
-              <div className="rounded-xl p-3 bg-[#FFF8D6] border-2 border-[#0B0B0F] text-[11px] text-slate-700">
-                No hay cuentas de WhatsApp Business conectadas todavía.
+              <div className="rounded-xl p-3 bg-[#FFF8D6] border-2 border-[#0B0B0F] text-[11px] text-slate-800 space-y-1">
+                <div className="font-extrabold">Aún no has conectado tu WhatsApp</div>
+                <p className="text-slate-600 leading-snug">
+                  Conecta tu número de WhatsApp Business para enviar mensajes y difusiones directo desde PulSay, sin complicarte en Business Manager.
+                </p>
               </div>
             ) : (
               waAccounts.map((wa) => (
@@ -458,9 +535,14 @@ function NetworkDetailContent({
                   key={wa.id}
                   className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] space-y-2"
                 >
-                  <div>
-                    <div className="text-xs font-extrabold text-slate-900 truncate">{wa.name}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{wa.businessName || 'WhatsApp Business'}</div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-slate-900 truncate">{wa.name}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{wa.businessName || 'WhatsApp Business'}</div>
+                    </div>
+                    <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#25D366]/20 text-[#0B0B0F] border border-[#0B0B0F] shrink-0">
+                      {wa.manual ? 'Manual' : 'Conectado'}
+                    </span>
                   </div>
                   {(wa.phones || []).length > 0 && (
                     <div className="space-y-1 pt-1 border-t border-[#0B0B0F]/10">
@@ -469,23 +551,31 @@ function NetworkDetailContent({
                           <span className="font-metric font-bold text-slate-800">{ph.display_phone_number}</span>
                           {ph.quality_rating && (
                             <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#B8FF00] text-[#0B0B0F] border border-[#0B0B0F]">
-                              {ph.quality_rating}
+                              {ph.quality_rating === 'GREEN' ? 'Calidad Alta' : ph.quality_rating === 'CONNECTED' ? 'Activo' : ph.quality_rating}
                             </span>
                           )}
                         </div>
                       ))}
                     </div>
                   )}
-                  <div className="text-[10px] font-metric text-slate-500 truncate">ID: {wa.id}</div>
-                  {wa.manual && (
+                  <div className="flex items-center justify-between gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={handleRemoveWa}
-                      className="text-[10px] font-bold text-[#FF2A85] hover:underline cursor-pointer"
+                      onClick={() => goToModule('organic')}
+                      className="text-[10px] font-extrabold text-[#0866FF] hover:underline cursor-pointer"
                     >
-                      Desvincular cuenta manual
+                      Enviar difusión →
                     </button>
-                  )}
+                    {wa.manual && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveWa}
+                        className="text-[10px] font-bold text-[#FF2A85] hover:underline cursor-pointer"
+                      >
+                        Desvincular
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -494,54 +584,60 @@ function NetworkDetailContent({
             <div className="rounded-xl p-3 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-2">
               <button
                 type="button"
-                onClick={() => api.startMetaOAuth(true, true)}
+                onClick={() => safeStartMetaOAuth(true, true)}
                 className="w-full py-2 px-2.5 rounded-xl bg-[#25D366] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
               >
                 Conectar WhatsApp con Meta
               </button>
+              <p className="text-[10px] text-slate-600 leading-snug">
+                Se abrirá Meta para que elijas tu empresa y tu número de WhatsApp en 1 clic.
+              </p>
               <button
                 type="button"
                 onClick={() => setShowWaForm((v) => !v)}
                 className="w-full py-1.5 px-2.5 rounded-xl bg-white border-2 border-[#0B0B0F] text-[11px] font-bold text-slate-900 hover:bg-[#FFF8D6] cursor-pointer"
               >
-                {showWaForm ? 'Cerrar vinculación manual' : 'Vincular Phone Number ID'}
+                {showWaForm ? 'Cerrar conexión manual' : '¿Ya tienes tus IDs? Conectar manualmente'}
               </button>
               {showWaForm && (
-                <form onSubmit={handleSaveWa} className="space-y-1.5 pt-1">
+                <form onSubmit={handleSaveWa} className="space-y-2 pt-1">
+                  <p className="text-[10px] text-slate-500 leading-snug">
+                    Copia estos datos desde Meta Business Suite → Cuentas de WhatsApp → Configuración de la API.
+                  </p>
                   <input
                     type="text"
                     required
                     value={waPhoneId}
                     onChange={(e) => setWaPhoneId(e.target.value)}
-                    placeholder="Phone Number ID (obligatorio)"
+                    placeholder="ID del número (Phone Number ID) *"
                     className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
                   />
                   <input
                     type="text"
                     value={waWabaId}
                     onChange={(e) => setWaWabaId(e.target.value)}
-                    placeholder="WABA ID (opcional)"
+                    placeholder="ID de cuenta WhatsApp (WABA ID, opcional)"
                     className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
                   />
                   <input
                     type="text"
                     value={waDisplayPhone}
                     onChange={(e) => setWaDisplayPhone(e.target.value)}
-                    placeholder="Número visible (ej. +58 412...)"
+                    placeholder="Tu número con código de país (ej. +52 55...)"
                     className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
                   />
                   <input
                     type="text"
                     value={waName}
                     onChange={(e) => setWaName(e.target.value)}
-                    placeholder="Nombre del negocio (opcional)"
+                    placeholder="Nombre de tu negocio (opcional)"
                     className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
                   />
                   <button
                     type="submit"
                     className="w-full py-1.5 px-2.5 rounded-lg pop-btn-primary text-[11px] cursor-pointer"
                   >
-                    Guardar WhatsApp
+                    Guardar mi WhatsApp
                   </button>
                 </form>
               )}

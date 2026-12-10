@@ -17,6 +17,7 @@ export default function MetaSetupGuide({ data, onRefresh }) {
   const hasPages = (data?.pages?.length || 0) > 0;
   const hasInstagram = (data?.instagramProfiles?.length || 0) > 0;
   const hasAds = (data?.adAccounts?.length || 0) > 0;
+  const hasWhatsApp = (data?.whatsappAccounts?.length || 0) > 0;
   const hasPosts = (data?.posts?.length || 0) > 0;
 
   const steps = [
@@ -74,6 +75,19 @@ export default function MetaSetupGuide({ data, onRefresh }) {
     },
     {
       num: 5,
+      done: hasWhatsApp,
+      title: 'Conectar tu número de WhatsApp Business',
+      officialNote:
+        'Documentación WhatsApp Cloud API: Tu cuenta de WhatsApp Business (WABA) debe estar vinculada a tu Portafolio Comercial para enviar mensajes desde PulSay.',
+      howTo: [
+        'Desde la barra lateral derecha (pestaña WhatsApp), pulsa «Conectar WhatsApp con Meta» y selecciona tu empresa y número.',
+        'Si aún no tienes número en Business Manager, agrégalo en Cuentas de WhatsApp y vuelve a PulSay.',
+      ],
+      linkLabel: 'Configurar WhatsApp en Meta',
+      linkUrl: 'https://business.facebook.com/settings/whatsapp-business-accounts',
+    },
+    {
+      num: 6,
       done: hasPosts && hasPages,
       title: 'Re-autorizar en PulSay marcando todas las Páginas y Cuentas',
       officialNote:

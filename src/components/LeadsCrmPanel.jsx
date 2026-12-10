@@ -14,9 +14,9 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
       const q = query.trim().toLowerCase();
       const matchQ =
         !q ||
-        l.name.toLowerCase().includes(q) ||
-        l.email.toLowerCase().includes(q) ||
-        l.campaignName.toLowerCase().includes(q);
+        (l.name || '').toLowerCase().includes(q) ||
+        (l.email || '').toLowerCase().includes(q) ||
+        (l.campaignName || '').toLowerCase().includes(q);
       return matchStatus && matchQ;
     });
   }, [leads, filter, query]);
@@ -86,7 +86,7 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
                 key={st}
                 onClick={() => setFilter(st)}
                 className={`px-2.5 py-1.5 rounded-xl text-[11px] font-medium btn-tactile cursor-pointer ${
-                  filter === st ? 'bg-[#0866FF] text-white' : 'glass-subtle text-slate-600 hover:text-white'
+                  filter === st ? 'bg-[#0866FF] text-white' : 'glass-subtle text-slate-700 hover:text-slate-900'
                 }`}
               >
                 {st}
@@ -125,17 +125,7 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
             ) : (
               filtered.map((lead) => {
                 const waDigits = (lead.phone || '').replace(/\D/g, '');
-                const handleStatusChange = async (leadId, nextStatus) => {
-    try {
-      await api.updateLeadStatus(leadId, nextStatus);
-      showToast(`Lead actualizado a "${nextStatus}"`);
-      await onRefresh();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  return (
+                return (
                   <tr key={lead.id} className="hover:bg-slate-900/[0.02]">
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-slate-900">{lead.name}</div>
@@ -172,17 +162,19 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
                             href={`https://wa.me/${waDigits}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-[11px] inline-flex items-center gap-1 btn-tactile"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 font-semibold text-[11px] inline-flex items-center gap-1 btn-tactile"
                           >
                             <Phone className="w-3 h-3" /> WhatsApp
                           </a>
                         )}
-                        <a
-                          href={`mailto:${lead.email}`}
-                          className="px-2.5 py-1.5 rounded-lg glass-subtle hover:bg-white/10 text-slate-800 text-[11px] inline-flex items-center gap-1 btn-tactile"
-                        >
-                          <Mail className="w-3 h-3" /> Email
-                        </a>
+                        {lead.email && (
+                          <a
+                            href={`mailto:${lead.email}`}
+                            className="px-2.5 py-1.5 rounded-lg glass-subtle hover:bg-white/10 text-slate-800 text-[11px] inline-flex items-center gap-1 btn-tactile"
+                          >
+                            <Mail className="w-3 h-3" /> Email
+                          </a>
+                        )}
                       </div>
                     </td>
                   </tr>

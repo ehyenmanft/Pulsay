@@ -756,6 +756,46 @@ export function removeWhatsAppCredentials(session) {
   return writeMetaUserStore(session?.user?.id, { whatsappCreds: null });
 }
 
+async function resolveManualWhatsAppAccount(metaExtras, token = null) {
+  const wc = metaExtras?.whatsappCreds;
+  if (!wc?.phoneNumberId && !wc?.wabaId) return null;
+
+  if (wc.wabaId && token) {
+    try {
+      const wabaRes = await metaFetch(
+        `/${wc.wabaId}?fields=id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating}`,
+        token
+      );
+      return {
+        id: wabaRes.id || wc.wabaId,
+        name: wabaRes.name || wc.verifiedName || 'WhatsApp Business',
+        businessName: 'Vinculación directa PulSay',
+        manual: true,
+        phones: wabaRes.phone_numbers?.data || (wc.phoneNumberId
+          ? [{ id: wc.phoneNumberId, display_phone_number: wc.displayPhone || wc.phoneNumberId, verified_name: wc.verifiedName, quality_rating: 'CONNECTED' }]
+          : []),
+      };
+    } catch {
+      // Fallback a credenciales guardadas manualmente
+    }
+  }
+
+  return {
+    id: wc.wabaId || `waba_${wc.phoneNumberId}`,
+    name: wc.verifiedName || 'WhatsApp Business',
+    businessName: 'Vinculación directa PulSay',
+    manual: true,
+    phones: [
+      {
+        id: wc.phoneNumberId,
+        display_phone_number: wc.displayPhone || wc.phoneNumberId,
+        verified_name: wc.verifiedName || 'WhatsApp Business',
+        quality_rating: 'MANUAL',
+      },
+    ],
+  };
+}
+
 // ============================================================================
 // Meta Graph API directo desde el navegador (para GitHub Pages)
 // ============================================================================
@@ -904,11 +944,14 @@ export async function clientGetOverview(session) {
   if (session.mode === 'demo') {
     const state = getDemoState(session.user.id);
     const defaults = buildInitialDemoData(session.user.id);
+    const metaExtras = readMetaUserStore(session.user?.id);
+    const manualWa = await resolveManualWhatsAppAccount(metaExtras, null);
     return {
       mode: 'demo',
       adAccounts: state.adAccounts,
       campaigns: state.campaigns,
       pages: state.pages,
+      whatsappAccounts: manualWa ? [manualWa] : [],
       posts: state.posts,
       conversations: state.conversations || [],
       timeseries: state.timeseries,
@@ -925,6 +968,8 @@ export async function clientGetOverview(session) {
   }
 
   if (session.mode === 'pulsay' || !session.accessToken) {
+    const metaExtras = readMetaUserStore(session.user?.id);
+    const manualWa = await resolveManualWhatsAppAccount(metaExtras, null);
     return {
       mode: 'pulsay',
       metaConnected: false,
@@ -941,17 +986,18 @@ export async function clientGetOverview(session) {
       adAccounts: [],
       campaigns: [],
       pages: [],
-      whatsappAccounts: [],
+      whatsappAccounts: manualWa ? [manualWa] : [],
+      threadsConnected: Boolean(metaExtras.threadsCreds?.threadsAccessToken && metaExtras.threadsCreds?.threadsUserId),
       posts: [],
       conversations: [],
       timeseries: [],
       adSets: [],
       ads: [],
       audiences: [],
-      scheduledPosts: [],
-      rules: [],
+      scheduledPosts: metaExtras.localScheduled || [],
+      rules: metaExtras.rules || [],
       leads: [],
-      commentTriggers: [],
+      commentTriggers: metaExtras.commentTriggers || [],
       quickReplies: [
         '¡Hola! Con gusto te compartimos los detalles.',
         '¿En qué podemos ayudarte hoy?',
@@ -1198,53 +1244,6 @@ export async function clientGetOverview(session) {
     }
   }
 
-  // 7. Cuentas de Instagram Business en Portafolio sin página asociada
-  for (const igAcc of standaloneIgMap.values()) {
-    if (seenIgIds.has(igAcc.id)) continue;
-    seenIgIds.add(igAcc.id);
-    instagramProfiles.push({
-      id: igAcc.id,
-      username: igAcc.username || '',
-      name: igAcc.name || `@${igAcc.username || igAcc.id}`,
-      avatar: igAcc.profile_picture_url || '',
-      followers: igAcc.followers_count || 0,
-      follows: igAcc.follows_count || 0,
-      mediaCount: igAcc.media_count || 0,
-      biography: igAcc.biography || '',
-      linkedPageName: igAcc.businessName || 'Portafolio Business',
-    });
-    try {
-      const igMediaRes = await metaFetch(
-        `/${igAcc.id}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=12`,
-        token
-      );
-      for (const m of igMediaRes.data || []) {
-        posts.push({
-          id: m.id,
-          pageId: igAcc.id,
-          pageName: igAcc.username ? `@${igAcc.username}` : igAcc.name || 'Instagram',
-          platform: 'Instagram',
-          imageUrl: m.thumbnail_url || m.media_url || '',
-          permalink: m.permalink || '',
-          message: m.caption || `(${m.media_type || 'Media IG'})`,
-          createdAt: m.timestamp,
-          likes: m.like_count || 0,
-          commentsCount: m.comments_count || 0,
-          reach: 0,
-          comments: (m.comments?.data || []).map((c) => ({
-            id: c.id,
-            author: c.username || 'Usuario IG',
-            text: c.text,
-            replied: false,
-            replyText: '',
-          })),
-        });
-      }
-    } catch (err) {
-      metaDiagnostics.errors.push(`Media IG (${igAcc.username || igAcc.id}): ${err.message}`);
-    }
-  }
-
   let pagesRes = { data: [] };
   try {
     pagesRes = await metaFetch(
@@ -1269,12 +1268,12 @@ export async function clientGetOverview(session) {
     let bizRes;
     try {
       bizRes = await metaFetch(
-        '/me/businesses?fields=id,name,verification_status,business_users{id,name,email,role},owned_product_catalogs{id,name,product_count},owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+        '/me/businesses?fields=id,name,verification_status,business_users{id,name,email,role},owned_product_catalogs{id,name,product_count},owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating},message_templates{name,status,language}}',
         token
       );
     } catch {
       bizRes = await metaFetch(
-        '/me/businesses?fields=id,name,verification_status,owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+        '/me/businesses?fields=id,name,verification_status,owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating},message_templates{name,status,language}}',
         token
       );
     }
@@ -1317,6 +1316,7 @@ export async function clientGetOverview(session) {
           name: wa.name,
           businessName: biz.name,
           phones: wa.phone_numbers?.data || [],
+          templates: (wa.message_templates?.data || []).filter((tpl) => tpl.status === 'APPROVED'),
         });
       }
     }
@@ -1628,95 +1628,10 @@ export async function clientGetOverview(session) {
     }
   }
 
-  // 7. Cuentas de Instagram Business en Portafolio sin página asociada
-  for (const igAcc of standaloneIgMap.values()) {
-    if (seenIgIds.has(igAcc.id)) continue;
-    seenIgIds.add(igAcc.id);
-    instagramProfiles.push({
-      id: igAcc.id,
-      username: igAcc.username || '',
-      name: igAcc.name || `@${igAcc.username || igAcc.id}`,
-      avatar: igAcc.profile_picture_url || '',
-      followers: igAcc.followers_count || 0,
-      follows: igAcc.follows_count || 0,
-      mediaCount: igAcc.media_count || 0,
-      biography: igAcc.biography || '',
-      linkedPageName: igAcc.businessName || 'Portafolio Business',
-    });
-    try {
-      const igMediaRes = await metaFetch(
-        `/${igAcc.id}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,comments.limit(5){id,username,text}&limit=12`,
-        token
-      );
-      for (const m of igMediaRes.data || []) {
-        posts.push({
-          id: m.id,
-          pageId: igAcc.id,
-          pageName: igAcc.username ? `@${igAcc.username}` : igAcc.name || 'Instagram',
-          platform: 'Instagram',
-          imageUrl: m.thumbnail_url || m.media_url || '',
-          permalink: m.permalink || '',
-          message: m.caption || `(${m.media_type || 'Media IG'})`,
-          createdAt: m.timestamp,
-          likes: m.like_count || 0,
-          commentsCount: m.comments_count || 0,
-          reach: 0,
-          comments: (m.comments?.data || []).map((c) => ({
-            id: c.id,
-            author: c.username || 'Usuario IG',
-            text: c.text,
-            replied: false,
-            replyText: '',
-          })),
-        });
-      }
-    } catch (err) {
-      metaDiagnostics.errors.push(`Media IG (${igAcc.username || igAcc.id}): ${err.message}`);
-    }
-  }
-
   const metaExtras = readMetaUserStore(session.user?.id);
-  if (metaExtras.whatsappCreds?.phoneNumberId || metaExtras.whatsappCreds?.wabaId) {
-    const wc = metaExtras.whatsappCreds;
-    let resolvedWa = null;
-    if (wc.wabaId) {
-      try {
-        const wabaRes = await metaFetch(
-          `/${wc.wabaId}?fields=id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating}`,
-          token
-        );
-        resolvedWa = {
-          id: wabaRes.id || wc.wabaId,
-          name: wabaRes.name || wc.verifiedName || 'WhatsApp Business',
-          businessName: 'Vinculación directa PulSay',
-          manual: true,
-          phones: wabaRes.phone_numbers?.data || (wc.phoneNumberId
-            ? [{ id: wc.phoneNumberId, display_phone_number: wc.displayPhone || wc.phoneNumberId, verified_name: wc.verifiedName, quality_rating: 'CONNECTED' }]
-            : []),
-        };
-      } catch {
-        // Fallback a credenciales guardadas manualmente
-      }
-    }
-    if (!resolvedWa) {
-      resolvedWa = {
-        id: wc.wabaId || `waba_${wc.phoneNumberId}`,
-        name: wc.verifiedName || 'WhatsApp Business',
-        businessName: 'Vinculación directa PulSay',
-        manual: true,
-        phones: [
-          {
-            id: wc.phoneNumberId,
-            display_phone_number: wc.displayPhone || wc.phoneNumberId,
-            verified_name: wc.verifiedName || 'WhatsApp Business',
-            quality_rating: 'MANUAL',
-          },
-        ],
-      };
-    }
-    if (!whatsappAccounts.some((w) => w.id === resolvedWa.id)) {
-      whatsappAccounts.unshift(resolvedWa);
-    }
+  const resolvedWa = await resolveManualWhatsAppAccount(metaExtras, token);
+  if (resolvedWa && !whatsappAccounts.some((w) => w.id === resolvedWa.id)) {
+    whatsappAccounts.unshift(resolvedWa);
   }
 
   const mergedLeads = leads.map((l) => {
@@ -1740,6 +1655,7 @@ export async function clientGetOverview(session) {
     campaigns,
     pages,
     whatsappAccounts,
+    threadsConnected: Boolean(metaExtras.threadsCreds?.threadsAccessToken && metaExtras.threadsCreds?.threadsUserId),
     posts,
     conversations,
     timeseries,
@@ -1769,6 +1685,13 @@ export async function clientGetOverview(session) {
   };
 }
 
+function requireMetaToken(session) {
+  if (!session?.accessToken) {
+    throw new Error('Conecta tu cuenta de Meta para realizar esta acción.');
+  }
+  return session.accessToken;
+}
+
 export async function clientToggleCampaign(session, id, status) {
   if (session.mode === 'demo') {
     const state = getDemoState(session.user.id);
@@ -1778,7 +1701,8 @@ export async function clientToggleCampaign(session, id, status) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
-  await metaFetch(`/${id}`, session.accessToken, { method: 'POST', body: { status } });
+  const token = requireMetaToken(session);
+  await metaFetch(`/${id}`, token, { method: 'POST', body: { status } });
   return { ok: true };
 }
 
@@ -1794,11 +1718,36 @@ export async function clientUpdateBudget(session, id, dailyBudget) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
-  await metaFetch(`/${id}`, session.accessToken, {
+  const token = requireMetaToken(session);
+  await metaFetch(`/${id}`, token, {
     method: 'POST',
     body: { daily_budget: Math.round(num * 100) },
   });
   return { ok: true };
+}
+
+async function waitForIgContainer(containerId, token, maxAttempts = 12) {
+  for (let i = 0; i < maxAttempts; i++) {
+    const res = await metaFetch(`/${containerId}?fields=status_code,status`, token);
+    const code = res?.status_code;
+    if (code === 'FINISHED' || !code) return;
+    if (code === 'ERROR' || code === 'EXPIRED') {
+      throw new Error(`Instagram rechazó el archivo multimedia (${res?.status || code}).`);
+    }
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  throw new Error('Instagram tardó demasiado en procesar el archivo. Intenta de nuevo en unos segundos.');
+}
+
+async function resolvePageToken(accessToken, pageId) {
+  if (!accessToken) return '';
+  try {
+    const pagesRes = await metaFetch('/me/accounts?fields=id,access_token', accessToken);
+    const pg = (pagesRes.data || []).find((p) => p.id === pageId);
+    return pg?.access_token || accessToken;
+  } catch {
+    return accessToken;
+  }
 }
 
 export async function clientPublishPost(session, pageId, message, imageUrl = '', targetPlatform = 'Facebook', options = {}) {
@@ -1827,9 +1776,10 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
     return { ok: true };
   }
 
+  const token = requireMetaToken(session);
   const pagesRes = await metaFetch(
     '/me/accounts?fields=id,access_token,instagram_business_account{id}',
-    session.accessToken
+    token
   );
   const pg = (pagesRes.data || []).find((p) => p.id === pageId);
   const pageToken = pg?.access_token || session.accessToken;
@@ -1852,6 +1802,7 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
         method: 'POST',
         body: { media_type: 'CAROUSEL', children: childIds.join(','), caption: message.trim() },
       });
+      await waitForIgContainer(parent.id, pageToken);
       await metaFetch(`/${igId}/media_publish`, pageToken, {
         method: 'POST',
         body: { creation_id: parent.id },
@@ -1865,6 +1816,7 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
         method: 'POST',
         body: { media_type: 'REELS', video_url: urls[0], caption: message.trim() },
       });
+      await waitForIgContainer(container.id, pageToken);
       await metaFetch(`/${igId}/media_publish`, pageToken, {
         method: 'POST',
         body: { creation_id: container.id },
@@ -1881,6 +1833,7 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
           ? { media_type: 'STORIES', video_url: urls[0] }
           : { media_type: 'STORIES', image_url: urls[0] },
       });
+      await waitForIgContainer(container.id, pageToken);
       await metaFetch(`/${igId}/media_publish`, pageToken, {
         method: 'POST',
         body: { creation_id: container.id },
@@ -1893,6 +1846,7 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
       method: 'POST',
       body: { image_url: urls[0], caption: message.trim() },
     });
+    await waitForIgContainer(container.id, pageToken);
     await metaFetch(`/${igId}/media_publish`, pageToken, {
       method: 'POST',
       body: { creation_id: container.id },
@@ -1949,6 +1903,8 @@ export async function clientPublishMulti({
   whatsappPhoneId = '',
   whatsappTo = '',
   whatsappTemplate = '',
+  whatsappTemplateLang = 'es',
+  whatsappTemplateParams = '',
 }) {
   if (!message?.trim()) throw new Error('El texto no puede estar vacío');
   if (!targets || targets.length === 0) throw new Error('Selecciona al menos una cuenta y plataforma destino');
@@ -2005,8 +1961,8 @@ export async function clientPublishMulti({
           const page = state.pages.find((p) => p.id === t.pageId) || state.pages[0];
           state.posts.unshift({
             id: `post_${Date.now()}_WhatsApp`,
-            pageId: page.id,
-            pageName: page.name,
+            pageId: page?.id || t.pageId,
+            pageName: page?.name || t.pageName || 'WhatsApp Business',
             platform: 'WhatsApp Difusión',
             imageUrl: imageUrl?.trim() || '',
             message: message.trim(),
@@ -2019,15 +1975,35 @@ export async function clientPublishMulti({
           saveDemoState(session.user.id, state);
           results.push({ target: `${t.pageName} (WhatsApp)`, ok: true });
         } else {
+          if (!session?.accessToken) {
+            throw new Error('Conecta tu cuenta de Meta para enviar mensajes por WhatsApp Cloud API.');
+          }
           if (!whatsappPhoneId || !whatsappTo?.trim()) {
             throw new Error('Selecciona el Phone Number ID de WhatsApp y escribe el número destino (ej. 584121234567).');
           }
+          const parsedParams = String(whatsappTemplateParams || '')
+            .split(',')
+            .map((p) => p.trim())
+            .filter(Boolean);
           const body = whatsappTemplate?.trim()
             ? {
                 messaging_product: 'whatsapp',
                 to: whatsappTo.trim(),
                 type: 'template',
-                template: { name: whatsappTemplate.trim(), language: { code: 'es' } },
+                template: {
+                  name: whatsappTemplate.trim(),
+                  language: { code: whatsappTemplateLang || 'es' },
+                  ...(parsedParams.length > 0
+                    ? {
+                        components: [
+                          {
+                            type: 'body',
+                            parameters: parsedParams.map((text) => ({ type: 'text', text })),
+                          },
+                        ],
+                      }
+                    : {}),
+                },
               }
             : {
                 messaging_product: 'whatsapp',
@@ -2061,7 +2037,12 @@ export async function clientEditPost(session, postId, newMessage) {
     return { ok: true };
   }
 
-  await metaFetch(`/${postId}`, session.accessToken, {
+  if (!session?.accessToken) {
+    throw new Error('Conecta tu cuenta de Meta para editar publicaciones.');
+  }
+  const pageIdGuess = String(postId || '').includes('_') ? String(postId).split('_')[0] : '';
+  const postToken = pageIdGuess ? await resolvePageToken(session.accessToken, pageIdGuess) : session.accessToken;
+  await metaFetch(`/${postId}`, postToken, {
     method: 'POST',
     body: { message: newMessage.trim() },
   });
@@ -2069,6 +2050,7 @@ export async function clientEditPost(session, postId, newMessage) {
 }
 
 export async function clientDeletePost(session, postId) {
+  if (!session) throw new Error('Sesión expirada');
   if (session.mode === 'demo') {
     const state = getDemoState(session.user.id);
     state.posts = state.posts.filter((p) => p.id !== postId);
@@ -2076,11 +2058,17 @@ export async function clientDeletePost(session, postId) {
     return { ok: true };
   }
 
-  await metaFetch(`/${postId}`, session.accessToken, { method: 'DELETE' });
+  if (!session?.accessToken) {
+    throw new Error('Conecta tu cuenta de Meta para eliminar publicaciones.');
+  }
+  const pageIdGuess = String(postId || '').includes('_') ? String(postId).split('_')[0] : '';
+  const postToken = pageIdGuess ? await resolvePageToken(session.accessToken, pageIdGuess) : session.accessToken;
+  await metaFetch(`/${postId}`, postToken, { method: 'DELETE' });
   return { ok: true };
 }
 
 export async function clientSendDm(session, conversationId, text) {
+  if (!session) throw new Error('Sesión expirada');
   if (!text?.trim()) throw new Error('El mensaje no puede estar vacío');
 
   if (session.mode === 'demo') {
@@ -2100,25 +2088,43 @@ export async function clientSendDm(session, conversationId, text) {
     return { ok: true };
   }
 
-  const overview = await clientGetOverview(session);
-  const conv = (overview.conversations || []).find((c) => c.id === conversationId);
-  if (!conv) throw new Error('Conversación no encontrada');
+  if (!session?.accessToken) {
+    throw new Error('Conecta tu cuenta de Meta para enviar mensajes directos.');
+  }
 
-  const pagesRes = await metaFetch('/me/accounts?fields=id,access_token', session.accessToken);
-  const pg = (pagesRes.data || []).find((p) => p.id === conv.pageId);
-  const pageToken = pg?.access_token || session.accessToken;
+  const pagesRes = await metaFetch(
+    '/me/accounts?fields=id,access_token,conversations.limit(15){id,participants}',
+    session.accessToken
+  );
+  let targetPage = null;
+  let targetConv = null;
+  for (const pg of pagesRes.data || []) {
+    const found = (pg.conversations?.data || []).find((c) => c.id === conversationId);
+    if (found) {
+      targetPage = pg;
+      targetConv = found;
+      break;
+    }
+  }
+  if (!targetPage || !targetConv) throw new Error('Conversación no encontrada');
 
-  await metaFetch(`/${conv.pageId}/messages`, pageToken, {
+  const participant = (targetConv.participants?.data || []).find((pt) => pt.id !== targetPage.id);
+  if (!participant?.id) throw new Error('No se encontró el destinatario de la conversación');
+
+  const pageToken = targetPage.access_token || session.accessToken;
+  await metaFetch(`/${targetPage.id}/messages`, pageToken, {
     method: 'POST',
     body: {
-      recipient: { id: conv.participantId },
+      messaging_type: 'RESPONSE',
+      recipient: { id: participant.id },
       message: { text: text.trim() },
     },
   });
   return { ok: true };
 }
 
-export async function clientReplyComment(session, commentId, replyText) {
+export async function clientReplyComment(session, commentId, replyText, options = {}) {
+  if (!session) throw new Error('Sesión expirada');
   if (!replyText?.trim()) throw new Error('La respuesta no puede estar vacía');
 
   if (session.mode === 'demo') {
@@ -2135,10 +2141,34 @@ export async function clientReplyComment(session, commentId, replyText) {
     throw new Error('Comentario no encontrado');
   }
 
-  await metaFetch(`/${commentId}/comments`, session.accessToken, {
-    method: 'POST',
-    body: { message: replyText.trim() },
-  });
+  if (!session?.accessToken) {
+    throw new Error('Conecta tu cuenta de Meta para responder comentarios.');
+  }
+
+  const commentToken = options.pageId
+    ? await resolvePageToken(session.accessToken, options.pageId)
+    : session.accessToken;
+
+  if (options.platform === 'Instagram') {
+    await metaFetch(`/${commentId}/replies`, commentToken, {
+      method: 'POST',
+      body: { message: replyText.trim() },
+    });
+    return { ok: true };
+  }
+
+  try {
+    await metaFetch(`/${commentId}/comments`, commentToken, {
+      method: 'POST',
+      body: { message: replyText.trim() },
+    });
+  } catch (err) {
+    // Fallback para comentarios de Instagram cuando no se indicó plataforma
+    await metaFetch(`/${commentId}/replies`, commentToken, {
+      method: 'POST',
+      body: { message: replyText.trim() },
+    });
+  }
   return { ok: true };
 }
 
@@ -2385,6 +2415,7 @@ export async function clientAskGemini({ message, history = [], session }) {
   if (backendUrl) {
     const res = await fetch(`${backendUrl.replace(/\/$/, '')}/api/gemini/chat`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, history, metaContext, userName: session.user.name }),
     });
@@ -2712,7 +2743,12 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta (sin markdow
   }
 
   const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-  const parsed = JSON.parse(rawText);
+  let parsed = {};
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error('Gemini devolvió un formato inesperado. Intenta generar de nuevo.');
+  }
   return {
     proposals: (parsed.proposals || []).map((p, idx) => ({
       ...p,
@@ -2761,12 +2797,17 @@ export async function clientSchedulePost({ session, pageId, platforms, message, 
   }
 
   const plats = platforms?.length ? platforms : ['Facebook'];
-  const pagesRes = await metaFetch('/me/accounts?fields=id,name,access_token', session.accessToken);
-  const pg = (pagesRes.data || []).find((p) => p.id === pageId);
+  let pg = null;
+  if (session.accessToken) {
+    const pagesRes = await metaFetch('/me/accounts?fields=id,name,access_token', session.accessToken);
+    pg = (pagesRes.data || []).find((p) => p.id === pageId);
+  }
 
   if (plats.includes('Facebook')) {
+    const token = requireMetaToken(session);
+    if (!pageId) throw new Error('Selecciona una página de Facebook para programar.');
     const unixTs = Math.floor(new Date(scheduledFor).getTime() / 1000);
-    await metaFetch(`/${pageId}/feed`, pg?.access_token || session.accessToken, {
+    await metaFetch(`/${pageId}/feed`, pg?.access_token || token, {
       method: 'POST',
       body: { message: message.trim(), published: false, scheduled_publish_time: unixTs },
     });
@@ -2806,7 +2847,8 @@ export async function clientDeleteScheduledPost(session, id) {
     });
     return { ok: true };
   }
-  await metaFetch(`/${id}`, session.accessToken, { method: 'DELETE' });
+  const token = requireMetaToken(session);
+  await metaFetch(`/${id}`, token, { method: 'DELETE' });
   return { ok: true };
 }
 
@@ -2819,7 +2861,8 @@ export async function clientToggleAdSet(session, adSetId, status) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
-  await metaFetch(`/${adSetId}`, session.accessToken, { method: 'POST', body: { status } });
+  const token = requireMetaToken(session);
+  await metaFetch(`/${adSetId}`, token, { method: 'POST', body: { status } });
   return { ok: true };
 }
 
@@ -2841,7 +2884,8 @@ export async function clientDuplicateAd(session, adId) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
-  await metaFetch(`/${adId}/copies`, session.accessToken, { method: 'POST', body: { status_option: 'ACTIVE' } });
+  const token = requireMetaToken(session);
+  await metaFetch(`/${adId}/copies`, token, { method: 'POST', body: { status_option: 'ACTIVE' } });
   return { ok: true };
 }
 
@@ -2910,6 +2954,7 @@ export async function clientCreateCampaignWizard({
     return { ok: true, campaignId: cmpId };
   }
 
+  requireMetaToken(session);
   const cmp = await metaFetch(`/${accountId}/campaigns`, session.accessToken, {
     method: 'POST',
     body: {
@@ -2980,9 +3025,10 @@ export async function clientCreateAudience({ session, accountId, name, subtype, 
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
+  const token = requireMetaToken(session);
   if (subtype === 'LOOKALIKE') {
     if (!originAudienceId) throw new Error('Selecciona una audiencia origen para crear una Lookalike.');
-    await metaFetch(`/${accountId}/customaudiences`, session.accessToken, {
+    await metaFetch(`/${accountId}/customaudiences`, token, {
       method: 'POST',
       body: {
         name: name.trim(),
@@ -2993,7 +3039,7 @@ export async function clientCreateAudience({ session, accountId, name, subtype, 
     });
     return { ok: true };
   }
-  await metaFetch(`/${accountId}/customaudiences`, session.accessToken, {
+  await metaFetch(`/${accountId}/customaudiences`, token, {
     method: 'POST',
     body: { name: name.trim(), subtype: subtype || 'CUSTOM', customer_file_source: 'USER_PROVIDED_ONLY' },
   });
@@ -3190,7 +3236,8 @@ export async function clientRunCommentTriggers(session, posts = [], triggers = [
 export async function clientAssignBusinessAsset({ session, assetId, userId, tasks = ['MANAGE'] }) {
   if (!assetId || !userId) throw new Error('Selecciona el activo y el usuario');
   if (session.mode === 'demo') return { ok: true };
-  await metaFetch(`/${assetId}/assigned_users`, session.accessToken, {
+  const token = requireMetaToken(session);
+  await metaFetch(`/${assetId}/assigned_users`, token, {
     method: 'POST',
     body: { user: userId, tasks },
   });

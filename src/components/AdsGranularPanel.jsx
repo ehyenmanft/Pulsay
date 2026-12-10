@@ -3,6 +3,8 @@ import { Pause, Play, Copy, AlertTriangle, ShieldAlert, Users, Plus, Activity } 
 import { api } from '../api';
 
 export default function AdsGranularPanel({ data, onRefresh, showToast }) {
+  const [submittingAud, setSubmittingAud] = useState(false);
+  const [submittingCmp, setSubmittingCmp] = useState(false);
   const [audName, setAudName] = useState('');
   const [audSubtype, setAudSubtype] = useState('CUSTOM');
   const [audAccountId, setAudAccountId] = useState(data?.adAccounts?.[0]?.id || '');
@@ -44,7 +46,8 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
 
   const handleCreateAudience = async (e) => {
     e.preventDefault();
-    if (!audName.trim()) return;
+    if (!audName.trim() || submittingAud) return;
+    setSubmittingAud(true);
     try {
       await api.createAudience({
         accountId: audAccountId || data?.adAccounts?.[0]?.id,
@@ -57,12 +60,15 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       await onRefresh();
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setSubmittingAud(false);
     }
   };
 
   const handleCreateWizard = async (e) => {
     e.preventDefault();
-    if (!cmpName.trim()) return;
+    if (!cmpName.trim() || submittingCmp) return;
+    setSubmittingCmp(true);
     try {
       await api.createCampaignWizard({
         accountId: cmpAccountId || data?.adAccounts?.[0]?.id,
@@ -82,6 +88,8 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       await onRefresh();
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setSubmittingCmp(false);
     }
   };
 
@@ -209,17 +217,22 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
           <Activity className="w-4 h-4 text-[#0866FF]" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {(data?.accountHealth || []).map((h) => {
+          {(data?.accountHealth || []).length === 0 ? (
+            <div className="md:col-span-3 rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
+              No hay cuentas publicitarias conectadas para mostrar diagnóstico de píxel y gasto.
+            </div>
+          ) : (
+            (data?.accountHealth || []).map((h) => {
             const pct = h.spendCap > 0 ? Math.min(100, Math.round((h.currentSpend / h.spendCap) * 100)) : 0;
             return (
               <div key={h.accountId} className="glass-subtle rounded-2xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-900 truncate">{h.accountName}</span>
                   <span
-                    className={`text-[10px] px-2 py-0.5 rounded-md font-medium ${
+                    className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${
                       h.pixelStatus === 'ACTIVO'
-                        ? 'bg-emerald-500/15 text-emerald-300'
-                        : 'bg-amber-500/15 text-amber-300'
+                        ? 'bg-emerald-500/15 text-emerald-700'
+                        : 'bg-amber-500/15 text-amber-700'
                     }`}
                   >
                     Píxel {h.pixelStatus}
@@ -239,14 +252,15 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                   <span>Saldo: <strong className="font-metric text-slate-800">${h.balanceDue}</strong></span>
                 </div>
                 {h.rejectedAds > 0 && (
-                  <div className="text-[11px] text-rose-300 flex items-center gap-1.5 pt-1">
+                  <div className="text-[11px] text-rose-600 font-medium flex items-center gap-1.5 pt-1">
                     <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                     {h.rejectedAds} anuncio rechazado requiere revisión
                   </div>
                 )}
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </section>
 
@@ -270,15 +284,22 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70">
-              {(data?.adSets || []).map((adSet) => (
+              {(data?.adSets || []).length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
+                    No hay conjuntos de anuncios activos o sincronizados todavía.
+                  </td>
+                </tr>
+              ) : (
+                (data?.adSets || []).map((adSet) => (
                 <tr key={adSet.id} className="hover:bg-slate-900/[0.02]">
                   <td className="px-4 py-3 font-medium text-slate-900">{adSet.name}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                         adSet.status === 'ACTIVE'
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-white/10 text-slate-600'
+                          ? 'bg-emerald-500/15 text-emerald-700'
+                          : 'bg-slate-200 text-slate-600'
                       }`}
                     >
                       {adSet.status === 'ACTIVE' ? 'Activo' : 'Pausado'}
@@ -288,11 +309,11 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                   <td className="px-4 py-3 font-metric text-slate-800">
                     {adSet.frequency}x
                     {adSet.frequency >= 3.5 && (
-                      <span className="ml-1.5 text-[10px] text-amber-300">(Alta)</span>
+                      <span className="ml-1.5 text-[10px] text-amber-700 font-semibold">(Alta)</span>
                     )}
                   </td>
                   <td className="px-4 py-3 font-metric text-slate-800">{adSet.ctr}%</td>
-                  <td className="px-4 py-3 font-metric text-emerald-400 font-semibold">{adSet.roas}x</td>
+                  <td className="px-4 py-3 font-metric text-emerald-700 font-semibold">{adSet.roas}x</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => handleToggleAdSet(adSet)}
@@ -303,7 +324,8 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                     </button>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>
@@ -318,7 +340,12 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
           </div>
         </div>
         <div className="space-y-2.5">
-          {(data?.ads || []).map((ad) => {
+          {(data?.ads || []).length === 0 ? (
+            <div className="rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
+              No hay anuncios individuales sincronizados en esta cuenta.
+            </div>
+          ) : (
+            (data?.ads || []).map((ad) => {
             const fatigued = ad.frequency >= 3.2 && ad.ctr < 2.2;
             const rejected = ad.status === 'DISAPPROVED';
             return (
@@ -330,18 +357,18 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-slate-900">{ad.name}</span>
                     {fatigued && (
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] inline-flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 font-semibold text-[10px] inline-flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" /> Fatiga creativa
                       </span>
                     )}
                     {rejected && (
-                      <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] inline-flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-700 font-semibold text-[10px] inline-flex items-center gap-1">
                         <ShieldAlert className="w-3 h-3" /> Rechazado por Meta
                       </span>
                     )}
                   </div>
                   {rejected ? (
-                    <p className="text-[11px] text-rose-300">{ad.rejectedReason}</p>
+                    <p className="text-[11px] text-rose-700">{ad.rejectedReason}</p>
                   ) : (
                     <div className="text-[11px] text-slate-500 font-metric">
                       Gasto: ${ad.spend} · CTR: {ad.ctr}% · Frecuencia: {ad.frequency}x · Conv: {ad.conversions}
@@ -350,13 +377,14 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                 </div>
                 <button
                   onClick={() => handleDuplicateAd(ad)}
-                  className="px-3 py-1.5 rounded-xl bg-[#0866FF]/20 hover:bg-[#0866FF]/30 text-[#60A5FA] text-xs font-medium inline-flex items-center gap-1.5 btn-tactile cursor-pointer self-start sm:self-center"
+                  className="px-3 py-1.5 rounded-xl bg-[#0866FF]/15 hover:bg-[#0866FF]/25 text-[#0866FF] text-xs font-semibold inline-flex items-center gap-1.5 btn-tactile cursor-pointer self-start sm:self-center"
                 >
                   <Copy className="w-3.5 h-3.5" /> Duplicar
                 </button>
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </section>
 
@@ -407,15 +435,20 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
           )}
           <button
             type="submit"
-            disabled={!audName.trim()}
+            disabled={!audName.trim() || submittingAud}
             className="px-4 py-2 rounded-xl bg-[#0866FF] hover:bg-[#0758DE] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 btn-tactile cursor-pointer disabled:opacity-40"
           >
-            <Plus className="w-3.5 h-3.5" /> Crear audiencia
+            <Plus className="w-3.5 h-3.5" /> {submittingAud ? 'Creando...' : 'Crear audiencia'}
           </button>
         </form>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {(data?.audiences || []).map((aud) => (
+          {(data?.audiences || []).length === 0 ? (
+            <div className="sm:col-span-3 rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
+              Aún no hay audiencias registradas. Crea una arriba para usarla en tus campañas.
+            </div>
+          ) : (
+            (data?.audiences || []).map((aud) => (
             <div key={aud.id} className="glass-subtle rounded-2xl p-3.5 space-y-1">
               <div className="text-xs font-semibold text-slate-900">{aud.name}</div>
               <div className="text-[11px] text-slate-500 flex justify-between">
@@ -423,7 +456,8 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                 <span className="font-metric text-slate-800">{aud.size.toLocaleString('en-US')}</span>
               </div>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </section>
     </div>

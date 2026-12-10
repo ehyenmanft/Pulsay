@@ -1,0 +1,32 @@
+================================================================================
+PULSAY — PLAN DE CORRECCIONES, MEJORAS Y ROADMAP DE IMPLEMENTACIÓN
+================================================================================
+Fecha: 2026-12-09
+Proyecto: PulSay (c:\Users\James\Desktop\PulSay)
+
+--------------------------------------------------------------------------------
+FASE 1: CORRECCIONES CRÍTICAS (COMPLETADA)
+--------------------------------------------------------------------------------
+[x] 1.1 Crash inmediato en modo Meta (ReferenceError / TDZ)
+[x] 1.2 Tokens y endpoints incorrectos en Comentarios, Edición y Borrado
+[x] 1.3 Polling de estado en Reels, Carruseles e Historias de Instagram
+[x] 1.4 Envío de DMs en modo Meta
+[x] 1.5 Persistencia y guardas en modo `pulsay` y sesiones nulas
+[x] 1.6 Flujos de UI rotos o desconectados
+
+--------------------------------------------------------------------------------
+FASE 2: MEJORAS DE UX/UI PARA CLIENTES FINALES (COMPLETADA)
+--------------------------------------------------------------------------------
+[x] 2.1 Etiqueta de estado en Sidebar
+[x] 2.2 Estados vacíos (Empty States) y estados de carga
+[x] 2.3 Modo Oscuro, contraste y accesibilidad
+[x] 2.4 Limpieza de código muerto
+
+--------------------------------------------------------------------------------
+FASE 3: ARQUITECTURA SAAS REAL, SEGURIDAD Y NUEVAS CAPACIDADES (COMPLETADA)
+--------------------------------------------------------------------------------
+[x] 3.1 Backend endurecido y conectado (server/index.js, metaClient.js,
+        geminiClient.js, api.js)
+[x] 3.2 Webhooks de Meta/WhatsApp y cola de programación en segundo plano
+[x] 3.3 Subida directa de multimedia (Drag & Drop + /api/media/upload)
+[x] 3.4 Constructor visual de plantillas de WhatsApp (idioma + variables)

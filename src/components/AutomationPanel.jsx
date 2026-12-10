@@ -163,7 +163,12 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
         </form>
 
         <div className="space-y-2">
-          {(data?.rules || []).map((r) => (
+          {(data?.rules || []).length === 0 ? (
+            <div className="rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
+              No hay reglas automatizadas todavía. Crea una regla arriba para proteger tu presupuesto y ROAS.
+            </div>
+          ) : (
+            (data?.rules || []).map((r) => (
             <div key={r.id} className="p-3.5 rounded-2xl glass-subtle flex items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold text-slate-900">{r.name}</div>
@@ -173,14 +178,15 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
               </div>
               <button
                 onClick={() => handleToggleRule(r.id)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-medium inline-flex items-center gap-1.5 btn-tactile cursor-pointer ${
-                  r.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-slate-500'
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1.5 btn-tactile cursor-pointer ${
+                  r.active ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-200 text-slate-600'
                 }`}
               >
                 <Power className="w-3 h-3" /> {r.active ? 'Activa' : 'Inactiva'}
               </button>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </section>
 
@@ -237,10 +243,15 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
         </form>
 
         <div className="space-y-2">
-          {(data?.commentTriggers || []).map((t) => (
+          {(data?.commentTriggers || []).length === 0 ? (
+            <div className="rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
+              Aún no hay disparadores por palabra clave. Agrega uno arriba (ej. INFO o PRECIO) para automatizar respuestas.
+            </div>
+          ) : (
+            (data?.commentTriggers || []).map((t) => (
             <div key={t.id} className="p-3.5 rounded-2xl glass-subtle flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <span className="px-2 py-0.5 rounded-md bg-[#E1306C]/20 text-[#F472B6] font-metric text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-md bg-[#E1306C]/15 text-[#BE185D] font-metric text-[11px] font-semibold">
                   {t.keyword}
                 </span>
                 <div className="text-xs text-slate-600">
@@ -252,13 +263,14 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
               </div>
               <button
                 onClick={() => handleDeleteTrigger(t.id)}
-                className="p-2 rounded-xl glass-subtle hover:bg-rose-900/50 text-rose-300 btn-tactile cursor-pointer"
+                className="p-2 rounded-xl glass-subtle hover:bg-rose-500/20 text-rose-600 btn-tactile cursor-pointer"
                 aria-label="Eliminar disparador"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </section>
     </div>

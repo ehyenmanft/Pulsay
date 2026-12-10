@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   LogOut,
   RefreshCw,
-  DollarSign,
   TrendingUp,
   MousePointerClick,
   Users,
@@ -20,8 +19,6 @@ import {
   Trash2,
   Image as ImageIcon,
   Wand2,
-  PanelLeftClose,
-  PanelLeftOpen,
   Activity,
   Download,
   Printer,
@@ -64,7 +61,6 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [loading, setLoading] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [activeTab, setActiveTab] = useState('overview');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [networkSidebarOpen, setNetworkSidebarOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -72,14 +68,18 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   // Estados para acciones inline
   const [editingBudgetId, setEditingBudgetId] = useState(null);
   const [budgetInput, setBudgetInput] = useState('');
-  const [newPostPageId, setNewPostPageId] = useState('');
   const [selectedTargets, setSelectedTargets] = useState([]);
+  const [submittingPost, setSubmittingPost] = useState(false);
+  const [submittingDm, setSubmittingDm] = useState(false);
   const [newPostImageUrl, setNewPostImageUrl] = useState('');
   const [postMediaType, setPostMediaType] = useState('post');
   const [carouselUrlsInput, setCarouselUrlsInput] = useState('');
   const [whatsappPhoneId, setWhatsappPhoneId] = useState('');
   const [whatsappTo, setWhatsappTo] = useState('');
   const [whatsappTemplate, setWhatsappTemplate] = useState('');
+  const [whatsappTemplateLang, setWhatsappTemplateLang] = useState('es');
+  const [whatsappTemplateParams, setWhatsappTemplateParams] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [newPostText, setNewPostText] = useState('');
   const [editingPostId, setEditingPostId] = useState(null);
   const [editPostText, setEditPostText] = useState('');
@@ -117,9 +117,6 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
     try {
       const res = await api.getOverview();
       setData(res);
-      if (res.pages?.length > 0 && !newPostPageId) {
-        setNewPostPageId(res.pages[0].id);
-      }
       if (res.pages?.length > 0 && selectedTargets.length === 0) {
         setSelectedTargets([
           { pageId: res.pages[0].id, pageName: res.pages[0].name, platform: 'Facebook' },
@@ -196,11 +193,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
     }
   };
 
-  const togglePublishTarget = (page, platform) => {
+  const togglePublishTarget = (page, platform, defaultPhoneId = '') => {
     setSelectedTargets((prev) => {
       const exists = prev.some((t) => t.pageId === page.id && t.platform === platform);
       if (exists) {
         return prev.filter((t) => !(t.pageId === page.id && t.platform === platform));
+      }
+      if (platform === 'WhatsApp' && defaultPhoneId && !whatsappPhoneId) {
+        setWhatsappPhoneId(defaultPhoneId);
       }
       return [...prev, { pageId: page.id, pageName: page.name, platform }];
     });
@@ -213,16 +213,22 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
         all.push({ pageId: page.id, pageName: page.name, platform });
       }
     }
+    if (all.length === 0) {
+      for (const wa of data?.whatsappAccounts || []) {
+        all.push({ pageId: wa.id, pageName: wa.name || 'WhatsApp Business', platform: 'WhatsApp' });
+      }
+    }
     setSelectedTargets(all);
   };
 
   const handlePublishPost = async (e) => {
     e.preventDefault();
-    if (!newPostText.trim()) return;
+    if (!newPostText.trim() || submittingPost) return;
     if (selectedTargets.length === 0) {
       showToast('Selecciona al menos una cuenta/plataforma destino', 'error');
       return;
     }
+    setSubmittingPost(true);
     try {
       const mediaUrls = postMediaType === 'carousel'
         ? carouselUrlsInput.split(/[\n,]+/).map((u) => u.trim()).filter(Boolean)
@@ -233,6 +239,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
         whatsappPhoneId: whatsappPhoneId || data?.whatsappAccounts?.[0]?.phones?.[0]?.id || '',
         whatsappTo,
         whatsappTemplate,
+        whatsappTemplateLang,
+        whatsappTemplateParams,
       });
       const okCount = res.results.filter((r) => r.ok).length;
       const failList = res.results.filter((r) => !r.ok);
@@ -250,6 +258,26 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       await loadData();
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setSubmittingPost(false);
+    }
+  };
+
+  const handleMediaUpload = async (file) => {
+    if (!file || uploadingMedia) return;
+    setUploadingMedia(true);
+    try {
+      const url = await api.uploadMedia(file);
+      if (postMediaType === 'carousel') {
+        setCarouselUrlsInput((prev) => (prev ? `${prev}\n${url}` : url));
+      } else {
+        setNewPostImageUrl(url);
+      }
+      showToast('Archivo subido y listo para publicar');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setUploadingMedia(false);
     }
   };
 
@@ -276,7 +304,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
   const handleSendDm = async (e) => {
     e.preventDefault();
-    if (!dmDraft.trim() || !selectedConvId) return;
+    if (!dmDraft.trim() || !selectedConvId || submittingDm) return;
+    setSubmittingDm(true);
     try {
       await api.sendDm(selectedConvId, dmDraft);
       setDmDraft('');
@@ -284,17 +313,27 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       await loadData();
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setSubmittingDm(false);
     }
   };
 
-  const handleReplyComment = async (commentId) => {
+  const handleReplyComment = async (commentId, options = {}) => {
     const text = (replyDrafts[commentId] || '').trim();
     if (!text) return;
     try {
-      await api.replyComment(commentId, text);
+      await api.replyComment(commentId, text, options);
       setReplyDrafts((prev) => ({ ...prev, [commentId]: '' }));
       showToast('Respuesta publicada en el comentario');
       await loadData();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const safeStartMetaOAuth = (reauthorize = false, useStandardScopes = false) => {
+    try {
+      api.startMetaOAuth(reauthorize, useStandardScopes);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -427,7 +466,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             <span className="font-display text-base font-extrabold text-slate-900">PulSay</span>
           </div>
           <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#B8FF00] text-[#0B0B0F] border-2 border-[#0B0B0F]">
-            {user.mode === 'meta' ? 'Live' : 'Demo'}
+            {user.mode === 'meta' ? 'Live' : user.mode === 'pulsay' ? 'PulSay' : 'Demo'}
           </span>
         </div>
 
@@ -624,7 +663,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                     </div>
                     <button
                       type="button"
-                      onClick={() => api.startMetaOAuth(true, false)}
+                      onClick={() => safeStartMetaOAuth(true, false)}
                       className="px-4 py-2.5 rounded-xl pop-btn-meta text-xs flex items-center gap-2 btn-tactile cursor-pointer shrink-0"
                     >
                       Conectar cuentas de Meta
@@ -652,14 +691,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       <div className="flex flex-wrap gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => api.startMetaOAuth(true, true)}
+                          onClick={() => safeStartMetaOAuth(true, true)}
                           className="px-3.5 py-2 rounded-xl pop-btn-primary text-xs btn-tactile cursor-pointer"
                         >
                           Reconectar con permisos estándar
                         </button>
                         <button
                           type="button"
-                          onClick={() => api.startMetaOAuth(true, false)}
+                          onClick={() => safeStartMetaOAuth(true, false)}
                           className="px-3.5 py-2 rounded-xl pop-btn-pink text-xs btn-tactile cursor-pointer"
                         >
                           Seleccionar páginas (Business)
@@ -861,7 +900,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                             <div className="flex flex-wrap items-center gap-2 pt-1.5">
                               <button
                                 type="button"
-                                onClick={() => api.startMetaOAuth(true, false)}
+                                onClick={() => safeStartMetaOAuth(true, false)}
                                 className="px-2.5 py-1 rounded-lg pop-btn-meta text-[11px] btn-tactile cursor-pointer"
                               >
                                 {user.mode === 'meta' ? 'Reconectar / Agregar cuentas Meta' : 'Conectar cuentas de Meta'}
@@ -1120,9 +1159,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   <stop offset="95%" stopColor="#FF2A85" stopOpacity={0} />
                                 </linearGradient>
                               </defs>
-                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,11,15,0.12)" />
-                              <XAxis dataKey="date" stroke="#0B0B0F" fontSize={11} />
-                              <YAxis stroke="#0B0B0F" fontSize={11} />
+                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.2)" />
+                              <XAxis dataKey="date" stroke="var(--art-ink, #64748b)" fontSize={11} />
+                              <YAxis stroke="var(--art-ink, #64748b)" fontSize={11} />
                               <Tooltip
                                 contentStyle={{
                                   backgroundColor: '#FFFDF5',
@@ -1148,9 +1187,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         <div className="h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={filteredAccounts}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,11,15,0.12)" />
-                              <XAxis dataKey="name" stroke="#0B0B0F" fontSize={11} />
-                              <YAxis stroke="#0B0B0F" fontSize={11} />
+                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.2)" />
+                              <XAxis dataKey="name" stroke="var(--art-ink, #64748b)" fontSize={11} />
+                              <YAxis stroke="var(--art-ink, #64748b)" fontSize={11} />
                               <Tooltip
                                 contentStyle={{
                                   backgroundColor: '#FFFDF5',
@@ -1268,7 +1307,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-200/70">
-                            {filteredCampaigns.map((cmp) => (
+                            {filteredCampaigns.length === 0 ? (
+                              <tr>
+                                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                                  No hay campañas sincronizadas en esta cuenta todavía.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredCampaigns.map((cmp) => (
                               <tr key={cmp.id} className="hover:bg-slate-100/30">
                                 <td className="px-4 py-3.5">
                                   <div className="font-medium text-slate-900">{cmp.name}</div>
@@ -1276,9 +1322,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 </td>
                                 <td className="px-4 py-3.5">
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${cmp.status === 'ACTIVE'
-                                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                      : 'bg-slate-700/50 text-slate-600 border border-slate-600'
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${cmp.status === 'ACTIVE'
+                                      ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30'
+                                      : 'bg-slate-200 text-slate-700 border border-slate-300'
                                       }`}
                                   >
                                     {cmp.status === 'ACTIVE' ? 'Activa' : 'Pausada'}
@@ -1306,7 +1352,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                         setEditingBudgetId(cmp.id);
                                         setBudgetInput(String(cmp.dailyBudget));
                                       }}
-                                      className="text-slate-800 hover:text-blue-400 underline decoration-dotted cursor-pointer"
+                                      className="text-slate-800 hover:text-blue-600 underline decoration-dotted cursor-pointer"
                                       title="Clic para editar presupuesto"
                                     >
                                       ${cmp.dailyBudget}/día
@@ -1314,14 +1360,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   )}
                                 </td>
                                 <td className="px-4 py-3.5 text-slate-800">${cmp.spend.toFixed(2)}</td>
-                                <td className="px-4 py-3.5 font-semibold text-emerald-400">{cmp.roas}x</td>
+                                <td className="px-4 py-3.5 font-semibold text-emerald-700">{cmp.roas}x</td>
                                 <td className="px-4 py-3.5 text-slate-600">${cmp.cpa.toFixed(2)}</td>
                                 <td className="px-4 py-3.5 text-right">
                                   <button
                                     onClick={() => handleToggleCampaign(cmp)}
-                                    className={`px-3 py-1.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${cmp.status === 'ACTIVE'
-                                      ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
-                                      : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${cmp.status === 'ACTIVE'
+                                      ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/30'
+                                      : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-500/30'
                                       }`}
                                   >
                                     {cmp.status === 'ACTIVE' ? (
@@ -1336,7 +1382,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   </button>
                                 </td>
                               </tr>
-                            ))}
+                            ))
+                            )}
                           </tbody>
                         </table>
                       </div>
@@ -1366,14 +1413,26 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         <button
                           type="button"
                           onClick={selectAllTargets}
-                          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] text-blue-300 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-blue-700 cursor-pointer"
                         >
-                          Seleccionar todo ({(data?.pages?.length || 0) * 4})
+                          Seleccionar todo ({(data?.pages?.length || 0) * 4 || (data?.whatsappAccounts?.length || 0)})
                         </button>
                       </div>
 
                       {/* Selector de múltiples cuentas y plataformas */}
                       <div className="space-y-2.5">
+                        {(data?.pages || []).length === 0 && (data?.whatsappAccounts || []).length === 0 && (
+                          <div className="p-4 rounded-xl glass-subtle text-center text-xs text-slate-500 space-y-2">
+                            <p>Aún no tienes páginas o cuentas de WhatsApp conectadas para publicar.</p>
+                            <button
+                              type="button"
+                              onClick={() => setNetworkSidebarOpen(true)}
+                              className="text-xs font-bold text-[#0866FF] hover:underline cursor-pointer"
+                            >
+                              Conectar mis redes en la barra lateral →
+                            </button>
+                          </div>
+                        )}
                         {(data?.pages || []).map((p) => (
                           <div
                             key={p.id}
@@ -1394,7 +1453,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                       ? plat === 'Facebook'
                                         ? 'bg-[#1877F2] border-[#1877F2] text-white'
                                         : 'bg-blue-600 border-blue-500 text-white'
-                                      : 'bg-white border-slate-200 text-slate-500 hover:text-white'
+                                      : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
                                       }`}
                                   >
                                     {plat === 'WhatsApp' ? 'WhatsApp Difusión' : plat}
@@ -1404,6 +1463,43 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                             </div>
                           </div>
                         ))}
+                        {(data?.whatsappAccounts || []).map((wa) => {
+                          const active = selectedTargets.some(
+                            (t) => t.pageId === wa.id && t.platform === 'WhatsApp'
+                          );
+                          const defaultPhone = wa.phones?.[0]?.id || '';
+                          return (
+                            <div
+                              key={`wa-${wa.id}`}
+                              className="p-3 rounded-xl bg-white/75 border border-slate-200 flex flex-wrap items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="text-xs font-medium text-slate-900">{wa.name || 'WhatsApp Business'}</span>
+                                {wa.phones?.[0]?.display_phone_number && (
+                                  <span className="ml-2 text-[11px] font-metric text-emerald-700">
+                                    {wa.phones[0].display_phone_number}
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  togglePublishTarget(
+                                    { id: wa.id, name: wa.name || 'WhatsApp Business' },
+                                    'WhatsApp',
+                                    defaultPhone
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${active
+                                  ? 'bg-[#25D366] border-[#0B0B0F] text-[#0B0B0F] font-bold'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
+                                  }`}
+                              >
+                                WhatsApp Difusión
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
 
                       {/* Selector de formato omnicanal */}
@@ -1448,33 +1544,125 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         />
                       ) : null}
 
-                      {selectedTargets.some((t) => t.platform === 'WhatsApp') && user.mode === 'meta' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl bg-[#FFF8D6] border-2 border-[#0B0B0F]">
-                          <input
-                            type="text"
-                            value={whatsappPhoneId}
-                            onChange={(e) => setWhatsappPhoneId(e.target.value)}
-                            placeholder="Phone Number ID (WABA)"
-                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
-                          />
-                          <input
-                            type="text"
-                            value={whatsappTo}
-                            onChange={(e) => setWhatsappTo(e.target.value)}
-                            placeholder="Número destino (ej. 584121234567)"
-                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
-                          />
-                          <input
-                            type="text"
-                            value={whatsappTemplate}
-                            onChange={(e) => setWhatsappTemplate(e.target.value)}
-                            placeholder="Plantilla aprobada (opcional)"
-                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
-                          />
-                        </div>
-                      )}
+                      {selectedTargets.some((t) => t.platform === 'WhatsApp') && user.mode !== 'demo' && (() => {
+                        const waPhones = (data?.whatsappAccounts || []).flatMap((wa) =>
+                          (wa.phones || [])
+                            .filter((ph) => ph.id)
+                            .map((ph) => ({
+                              id: ph.id,
+                              label: `${wa.name || 'WhatsApp Business'} · ${ph.display_phone_number || ph.id}`,
+                            }))
+                        );
+                        const waTemplates = (data?.whatsappAccounts || []).flatMap((wa) => wa.templates || []);
+                        return (
+                          <div className="p-3 rounded-xl bg-[#FFF8D6] border-2 border-[#0B0B0F] space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-extrabold text-[#0B0B0F]">
+                                Configuración de envío por WhatsApp Business
+                              </span>
+                              {waPhones.length === 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setNetworkSidebarOpen(true)}
+                                  className="text-[11px] font-extrabold text-[#0866FF] hover:underline cursor-pointer"
+                                >
+                                  Conectar mi número de WhatsApp →
+                                </button>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                              {waPhones.length > 0 ? (
+                                <select
+                                  value={whatsappPhoneId || waPhones[0].id}
+                                  onChange={(e) => setWhatsappPhoneId(e.target.value)}
+                                  className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                >
+                                  {waPhones.map((ph) => (
+                                    <option key={ph.id} value={ph.id}>
+                                      {ph.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={whatsappPhoneId}
+                                  onChange={(e) => setWhatsappPhoneId(e.target.value)}
+                                  placeholder="ID del número (Phone Number ID)"
+                                  className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                />
+                              )}
+                              <input
+                                type="text"
+                                value={whatsappTo}
+                                onChange={(e) => setWhatsappTo(e.target.value)}
+                                placeholder="WhatsApp cliente (ej. 584121234567)"
+                                className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                              />
+                              {waTemplates.length > 0 ? (
+                                <select
+                                  value={whatsappTemplate}
+                                  onChange={(e) => {
+                                    const tplName = e.target.value;
+                                    setWhatsappTemplate(tplName);
+                                    const found = waTemplates.find((t) => t.name === tplName);
+                                    if (found?.language) setWhatsappTemplateLang(found.language);
+                                  }}
+                                  className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                >
+                                  <option value="">Texto libre (ventana 24h)</option>
+                                  {waTemplates.map((tpl) => (
+                                    <option key={`${tpl.name}_${tpl.language}`} value={tpl.name}>
+                                      Plantilla: {tpl.name} ({tpl.language})
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={whatsappTemplate}
+                                  onChange={(e) => setWhatsappTemplate(e.target.value)}
+                                  placeholder="Plantilla aprobada (opcional, ej. hello_world)"
+                                  className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                />
+                              )}
+                              <select
+                                value={whatsappTemplateLang}
+                                onChange={(e) => setWhatsappTemplateLang(e.target.value)}
+                                className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                aria-label="Idioma de plantilla WhatsApp"
+                              >
+                                <option value="es">Idioma: Español (es)</option>
+                                <option value="es_MX">Idioma: Español MX (es_MX)</option>
+                                <option value="en_US">Idioma: Inglés (en_US)</option>
+                                <option value="pt_BR">Idioma: Portugués (pt_BR)</option>
+                              </select>
+                            </div>
+                            {whatsappTemplate.trim() && (
+                              <input
+                                type="text"
+                                value={whatsappTemplateParams}
+                                onChange={(e) => setWhatsappTemplateParams(e.target.value)}
+                                placeholder="Variables de plantilla {{1}}, {{2}} separadas por coma (opcional)"
+                                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                              />
+                            )}
+                            <p className="text-[10px] text-slate-600">
+                              Escribe el número destino con código de país sin «+». Si inicias conversación fuera de 24h, Meta requiere el nombre de una plantilla aprobada.
+                            </p>
+                          </div>
+                        );
+                      })()}
 
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                      <div
+                        className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2"
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const f = e.dataTransfer?.files?.[0];
+                          if (f) handleMediaUpload(f);
+                        }}
+                      >
                         <div className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
                           <ImageIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                           <input
@@ -1483,18 +1671,32 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                             onChange={(e) => setNewPostImageUrl(e.target.value)}
                             placeholder={
                               postMediaType === 'reel'
-                                ? 'URL pública del video (.mp4) para Reel...'
-                                : 'URL pública de imagen o media (obligatoria en IG)...'
+                                ? 'URL pública del video (.mp4) o arrastra un archivo...'
+                                : 'URL pública de imagen/media o arrastra un archivo...'
                             }
                             className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
                           />
+                          <label className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer shrink-0">
+                            {uploadingMedia ? 'Subiendo...' : 'Subir archivo'}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime"
+                              className="hidden"
+                              disabled={uploadingMedia}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleMediaUpload(f);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
                         </div>
                         <button
                           type="submit"
-                          disabled={!newPostText.trim() || selectedTargets.length === 0}
+                          disabled={!newPostText.trim() || selectedTargets.length === 0 || submittingPost}
                           className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition disabled:opacity-40 cursor-pointer"
                         >
-                          <Send className="w-3.5 h-3.5" /> Publicar en {selectedTargets.length} destinos
+                          <Send className="w-3.5 h-3.5" /> {submittingPost ? 'Publicando...' : `Publicar en ${selectedTargets.length} destinos`}
                         </button>
                       </div>
                     </form>
@@ -1559,6 +1761,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
                     {/* Lista de publicaciones y comentarios */}
                     <div className="space-y-4">
+                      {(data?.posts || []).filter((p) => networkFilter === 'all' || p.platform.toLowerCase().includes(networkFilter.toLowerCase())).length === 0 && (
+                        <div className="glass-panel rounded-xl p-6 text-center text-xs text-slate-500">
+                          No hay publicaciones registradas para este filtro todavía.
+                        </div>
+                      )}
                       {(data?.posts || [])
                         .filter((p) => networkFilter === 'all' || p.platform.toLowerCase().includes(networkFilter.toLowerCase()))
                         .map((post) => (
@@ -1678,7 +1885,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                           className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
                                         />
                                         <button
-                                          onClick={() => handleReplyComment(c.id)}
+                                          onClick={() => handleReplyComment(c.id, { platform: p.platform, pageId: p.pageId })}
                                           className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer"
                                         >
                                           Responder
@@ -1837,7 +2044,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       }
                     }}
                     onLoadIntoComposer={(pageId, copy) => {
-                      setNewPostPageId(pageId);
+                      const targetPage = (data?.pages || []).find((pg) => pg.id === pageId) || (data?.pages || [])[0];
+                      if (targetPage) {
+                        setSelectedTargets([{ pageId: targetPage.id, pageName: targetPage.name, platform: 'Facebook' }]);
+                      }
                       setNewPostText(copy);
                       setActiveTab('organic');
                       showToast('Copy cargado en el publicador; agrega una imagen o ajusta detalles.');
@@ -1880,12 +2090,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
         onExecuteAction={handleExecuteGeminiAction}
       />
 
-      {/* Navegación móvil inferior (<=5 items) */}
+      {/* Navegación móvil inferior */}
       <nav
         aria-label="Navegación móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-[2.5px] border-[#0B0B0F] px-2 py-1.5 flex items-center justify-around"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-[2.5px] border-[#0B0B0F] px-2 py-1.5 flex items-center gap-1 overflow-x-auto"
       >
-        {navItems.slice(0, 5).map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (

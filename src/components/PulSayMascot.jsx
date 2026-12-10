@@ -76,6 +76,12 @@ function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, isDra
       role="button"
       tabIndex={0}
       onPointerDown={onPointerDown}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onToggleOpen?.();
+        }
+      }}
       aria-label="Asistente PulSay (arrastrar o hacer clic)"
       className={`relative group select-none touch-none ${
         isDragging ? 'cursor-grabbing scale-105' : 'cursor-grab animate-pulsay-float'

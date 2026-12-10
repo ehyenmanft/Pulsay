@@ -135,7 +135,6 @@ export async function fetchMetaOverview(session) {
       followers: (pg.fan_count || 0) + (ig?.followers_count || 0),
       reach30d: 0,
       engagementRate: 0,
-      pageToken: pg.access_token,
     });
 
     try {
@@ -293,9 +292,17 @@ export async function replyToComment(session, commentId, replyText) {
     throw new Error('Comentario no encontrado');
   }
 
-  const res = await metaFetch(`/${commentId}/comments`, session.accessToken, {
-    method: 'POST',
-    body: { message: replyText.trim() },
-  });
-  return { ok: true, replyId: res.id };
+  try {
+    const res = await metaFetch(`/${commentId}/comments`, session.accessToken, {
+      method: 'POST',
+      body: { message: replyText.trim() },
+    });
+    return { ok: true, replyId: res.id };
+  } catch {
+    const res = await metaFetch(`/${commentId}/replies`, session.accessToken, {
+      method: 'POST',
+      body: { message: replyText.trim() },
+    });
+    return { ok: true, replyId: res.id };
+  }
 }

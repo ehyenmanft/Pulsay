@@ -157,8 +157,12 @@ Si el usuario pide tomar una acción (pausar/activar campaña, cambiar presupues
 DATOS ACTUALES DE META DEL USUARIO:
 ${JSON.stringify(metaContext, null, 2)}`;
 
+  const safeHistory = Array.isArray(history)
+    ? history.filter((m) => m && typeof m.text === 'string').slice(-8)
+    : [];
+
   const contents = [
-    ...history.slice(-8).map((m) => ({
+    ...safeHistory.map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: m.text }],
     })),
