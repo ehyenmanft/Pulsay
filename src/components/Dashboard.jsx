@@ -75,6 +75,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [newPostPageId, setNewPostPageId] = useState('');
   const [selectedTargets, setSelectedTargets] = useState([]);
   const [newPostImageUrl, setNewPostImageUrl] = useState('');
+  const [postMediaType, setPostMediaType] = useState('post');
+  const [carouselUrlsInput, setCarouselUrlsInput] = useState('');
+  const [whatsappPhoneId, setWhatsappPhoneId] = useState('');
+  const [whatsappTo, setWhatsappTo] = useState('');
+  const [whatsappTemplate, setWhatsappTemplate] = useState('');
   const [newPostText, setNewPostText] = useState('');
   const [editingPostId, setEditingPostId] = useState(null);
   const [editPostText, setEditPostText] = useState('');
@@ -219,11 +224,21 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       return;
     }
     try {
-      const res = await api.publishMulti(selectedTargets, newPostText, newPostImageUrl);
+      const mediaUrls = postMediaType === 'carousel'
+        ? carouselUrlsInput.split(/[\n,]+/).map((u) => u.trim()).filter(Boolean)
+        : [];
+      const res = await api.publishMulti(selectedTargets, newPostText, newPostImageUrl, {
+        mediaType: postMediaType,
+        mediaUrls,
+        whatsappPhoneId: whatsappPhoneId || data?.whatsappAccounts?.[0]?.phones?.[0]?.id || '',
+        whatsappTo,
+        whatsappTemplate,
+      });
       const okCount = res.results.filter((r) => r.ok).length;
       const failList = res.results.filter((r) => !r.ok);
       setNewPostText('');
       setNewPostImageUrl('');
+      setCarouselUrlsInput('');
       if (failList.length === 0) {
         showToast(`Publicado simultáneamente en ${okCount} destinos`);
       } else {
@@ -1391,6 +1406,30 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         ))}
                       </div>
 
+                      {/* Selector de formato omnicanal */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-slate-600 mr-1">Formato:</span>
+                        {[
+                          { id: 'post', label: 'Post / Imagen' },
+                          { id: 'carousel', label: 'Carrusel (2+ URLs)' },
+                          { id: 'reel', label: 'Reel / Video (.mp4)' },
+                          { id: 'story', label: 'Historia (IG)' },
+                        ].map((fmt) => (
+                          <button
+                            key={fmt.id}
+                            type="button"
+                            onClick={() => setPostMediaType(fmt.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              postMediaType === fmt.id
+                                ? 'bg-[#0866FF] border-[#0866FF] text-white'
+                                : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {fmt.label}
+                          </button>
+                        ))}
+                      </div>
+
                       <textarea
                         rows={2}
                         value={newPostText}
@@ -1398,6 +1437,43 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         placeholder="Escribe el copy de tu publicación para enviarlo a todas las redes seleccionadas..."
                         className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:border-blue-500"
                       />
+
+                      {postMediaType === 'carousel' ? (
+                        <textarea
+                          rows={2}
+                          value={carouselUrlsInput}
+                          onChange={(e) => setCarouselUrlsInput(e.target.value)}
+                          placeholder="Pega 2 a 10 URLs públicas de imágenes (separadas por coma o salto de línea)..."
+                          className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                        />
+                      ) : null}
+
+                      {selectedTargets.some((t) => t.platform === 'WhatsApp') && user.mode === 'meta' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl bg-[#FFF8D6] border-2 border-[#0B0B0F]">
+                          <input
+                            type="text"
+                            value={whatsappPhoneId}
+                            onChange={(e) => setWhatsappPhoneId(e.target.value)}
+                            placeholder="Phone Number ID (WABA)"
+                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                          />
+                          <input
+                            type="text"
+                            value={whatsappTo}
+                            onChange={(e) => setWhatsappTo(e.target.value)}
+                            placeholder="Número destino (ej. 584121234567)"
+                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                          />
+                          <input
+                            type="text"
+                            value={whatsappTemplate}
+                            onChange={(e) => setWhatsappTemplate(e.target.value)}
+                            placeholder="Plantilla aprobada (opcional)"
+                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                          />
+                        </div>
+                      )}
+
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
                         <div className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
                           <ImageIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
@@ -1405,7 +1481,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                             type="url"
                             value={newPostImageUrl}
                             onChange={(e) => setNewPostImageUrl(e.target.value)}
-                            placeholder="URL pública de imagen (opcional en FB/Threads/WA, obligatoria en IG)..."
+                            placeholder={
+                              postMediaType === 'reel'
+                                ? 'URL pública del video (.mp4) para Reel...'
+                                : 'URL pública de imagen o media (obligatoria en IG)...'
+                            }
                             className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
                           />
                         </div>

@@ -215,6 +215,99 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
         </div>
       </section>
 
+      {/* Sección 1.5: Portafolio, Píxeles, Catálogos y Facturación (API) */}
+      <section className="glass-panel rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span className="pop-mark-yellow text-xs">Business Manager API</span>
+              <span>Portafolio, Píxeles, Catálogos y Facturación</span>
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Activos comerciales sincronizados automáticamente desde tu portafolio de <span className="pop-mark-meta text-[11px]">Meta</span>.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-1.5">
+            <div className="text-[10px] font-extrabold uppercase text-slate-500">
+              Portafolios ({(data?.businesses || []).length})
+            </div>
+            {(data?.businesses || []).length === 0 ? (
+              <div className="text-slate-600">Sin portafolios detectados</div>
+            ) : (
+              (data?.businesses || []).map((b) => (
+                <div key={b.id} className="font-bold text-slate-900 truncate">
+                  {b.name} <span className="text-[10px] text-slate-500">({b.verificationStatus})</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-1.5">
+            <div className="text-[10px] font-extrabold uppercase text-slate-500">
+              Píxeles ({(data?.pixels || []).length})
+            </div>
+            {(data?.pixels || []).length === 0 ? (
+              <div className="text-slate-600">Sin píxeles activos</div>
+            ) : (
+              (data?.pixels || []).slice(0, 3).map((px) => (
+                <div key={px.id} className="font-bold text-slate-900 truncate">
+                  {px.name} <span className="font-metric text-[10px] text-slate-500">#{px.id}</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-1.5">
+            <div className="text-[10px] font-extrabold uppercase text-slate-500">
+              Catálogos ({(data?.catalogs || []).length})
+            </div>
+            {(data?.catalogs || []).length === 0 ? (
+              <div className="text-slate-600">Sin catálogos vinculados</div>
+            ) : (
+              (data?.catalogs || []).slice(0, 3).map((cat) => (
+                <div key={cat.id} className="font-bold text-slate-900 truncate">
+                  {cat.name} <span className="font-metric text-[10px] text-slate-500">({cat.productCount} prod.)</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-1.5">
+            <div className="text-[10px] font-extrabold uppercase text-slate-500">
+              Personas / Roles ({(data?.businessUsers || []).length})
+            </div>
+            {(data?.businessUsers || []).length === 0 ? (
+              <div className="text-slate-600">Requiere permiso business_management</div>
+            ) : (
+              (data?.businessUsers || []).slice(0, 3).map((u) => (
+                <div key={u.id} className="font-bold text-slate-900 truncate">
+                  {u.name} <span className="text-[10px] text-slate-500">· {u.role}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {(data?.accountHealth || []).some((h) => h.fundingSource || h.balanceDue > 0) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-[#0B0B0F]/15">
+            {(data?.accountHealth || []).map((h) => (
+              <div key={h.accountId} className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] text-xs space-y-1">
+                <div className="font-extrabold text-slate-900 truncate">{h.accountName}</div>
+                <div className="text-[11px] text-slate-600 truncate">
+                  Método de pago: <strong>{h.fundingSource || 'No expuesto por API'}</strong>
+                </div>
+                <div className="font-metric text-[11px] text-slate-800">
+                  Saldo: ${h.balanceDue.toLocaleString('en-US')} · Límite: {h.spendCap > 0 ? `$${h.spendCap.toLocaleString('en-US')}` : 'Sin límite'}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Sección 2: Redirecciones directas a business.facebook.com */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

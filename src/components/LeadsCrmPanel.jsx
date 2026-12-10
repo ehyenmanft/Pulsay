@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { UserCheck, Phone, Mail, Search } from 'lucide-react';
+import { UserCheck, Phone, Mail, Search, Download } from 'lucide-react';
 import { api } from '../api';
 
 const STATUSES = ['Todos', 'Nuevo', 'Contactado', 'Cerrado'];
@@ -20,6 +20,31 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
       return matchStatus && matchQ;
     });
   }, [leads, filter, query]);
+
+  const handleNoteChange = async (leadId, note) => {
+    try {
+      await api.updateLeadNote(leadId, note);
+      showToast('Nota guardada');
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleExportLeadsCsv = () => {
+    const rows = [
+      ['Nombre', 'Correo', 'Teléfono', 'Campaña', 'Estado', 'Nota'],
+      ...filtered.map((l) => [l.name || '', l.email || '', l.phone || '', l.campaignName || '', l.status || '', l.note || '']),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pulsay-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleStatusChange = async (leadId, nextStatus) => {
     try {
@@ -68,6 +93,14 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={handleExportLeadsCsv}
+            disabled={filtered.length === 0}
+            className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-900/15 hover:bg-[#B8FF00] text-[11px] font-bold text-slate-900 inline-flex items-center gap-1 btn-tactile cursor-pointer disabled:opacity-40"
+          >
+            <Download className="w-3.5 h-3.5" /> CSV
+          </button>
         </div>
       </div>
 
@@ -92,11 +125,32 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
             ) : (
               filtered.map((lead) => {
                 const waDigits = (lead.phone || '').replace(/\D/g, '');
-                return (
+                const handleStatusChange = async (leadId, nextStatus) => {
+    try {
+      await api.updateLeadStatus(leadId, nextStatus);
+      showToast(`Lead actualizado a "${nextStatus}"`);
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  return (
                   <tr key={lead.id} className="hover:bg-slate-900/[0.02]">
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-slate-900">{lead.name}</div>
                       <div className="text-[11px] text-slate-500">{lead.email}</div>
+                      <input
+                        type="text"
+                        defaultValue={lead.note || ''}
+                        onBlur={(e) => {
+                          if (e.target.value !== (lead.note || '')) {
+                            handleNoteChange(lead.id, e.target.value);
+                          }
+                        }}
+                        placeholder="Agregar nota..."
+                        className="mt-1 w-full bg-white/70 border border-slate-200 rounded px-2 py-0.5 text-[10px] text-slate-700"
+                      />
                     </td>
                     <td className="px-4 py-3.5 text-slate-600">{lead.campaignName}</td>
                     <td className="px-4 py-3.5 font-metric text-slate-800">{lead.phone}</td>
@@ -104,7 +158,7 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
                       <select
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                        className="bg-white/85 border border-slate-900/10 rounded-lg px-2.5 py-1 text-[11px] text-white"
+                        className="bg-white/85 border border-slate-900/15 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-900"
                       >
                         <option value="Nuevo" className="bg-white">Nuevo</option>
                         <option value="Contactado" className="bg-white">Contactado</option>

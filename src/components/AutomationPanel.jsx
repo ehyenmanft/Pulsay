@@ -19,7 +19,14 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
     e.preventDefault();
     if (!ruleName.trim()) return;
     try {
-      await api.createRule({ name: ruleName, metric, operator, threshold, action });
+      await api.createRule({
+        accountId: data?.adAccounts?.[0]?.id,
+        name: ruleName,
+        metric,
+        operator,
+        threshold,
+        action,
+      });
       setRuleName('');
       showToast('Regla automatizada creada');
       await onRefresh();
@@ -30,8 +37,18 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
 
   const handleEvaluateRules = async () => {
     try {
-      const res = await api.evaluateRules();
+      const res = await api.evaluateRules(data?.campaigns || []);
       showToast(`Evaluación completada: ${res.executed} acciones aplicadas`);
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleRunTriggers = async () => {
+    try {
+      const res = await api.runCommentTriggers(data?.posts || [], data?.commentTriggers || []);
+      showToast(`Disparadores ejecutados: ${res.replied} respuestas enviadas`);
       await onRefresh();
     } catch (err) {
       showToast(err.message, 'error');
@@ -169,14 +186,23 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
 
       {/* Disparadores de Comentarios y DMs */}
       <section className="glass-panel rounded-xl p-5 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#E1306C]/15 border border-[#E1306C]/30 flex items-center justify-center">
-            <MessageSquare className="w-4 h-4 text-[#E1306C]" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#E1306C]/15 border border-[#E1306C]/30 flex items-center justify-center">
+              <MessageSquare className="w-4 h-4 text-[#E1306C]" />
+            </div>
+            <div>
+              <h3 className="font-display text-sm font-semibold text-slate-900">Disparadores por Palabra Clave (Comentarios → DM)</h3>
+              <p className="text-[11px] text-slate-500">Automatiza respuestas públicas y mensajes privados cuando alguien comenta una palabra clave</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-display text-sm font-semibold text-slate-900">Disparadores por Palabra Clave (Comentarios → DM)</h3>
-            <p className="text-[11px] text-slate-500">Automatiza respuestas públicas y mensajes privados cuando alguien comenta una palabra clave</p>
-          </div>
+          <button
+            type="button"
+            onClick={handleRunTriggers}
+            className="px-3.5 py-2 rounded-xl bg-[#0866FF] hover:bg-[#0758DE] text-white text-xs font-medium inline-flex items-center gap-1.5 btn-tactile cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" /> Ejecutar disparadores ahora
+          </button>
         </div>
 
         <form onSubmit={handleCreateTrigger} className="grid grid-cols-1 md:grid-cols-4 gap-2.5">

@@ -1,6 +1,8 @@
 import {
   clientAskGemini,
+  clientAssignBusinessAsset,
   clientCreateAudience,
+  clientCreateCampaignWizard,
   clientCreateRule,
   clientCreateTrigger,
   clientDeletePost,
@@ -14,12 +16,14 @@ import {
   clientPublishMulti,
   clientPublishPost,
   clientReplyComment,
+  clientRunCommentTriggers,
   clientSchedulePost,
   clientSendDm,
   clientToggleAdSet,
   clientToggleCampaign,
   clientToggleRule,
   clientUpdateBudget,
+  clientUpdateLeadNote,
   clientUpdateLeadStatus,
   completeMetaBrowserOAuthFromHash,
   getClientConfig,
@@ -29,6 +33,7 @@ import {
   registerPulSayUser,
   saveClientConfig,
   saveClientSession,
+  saveThreadsCredentials,
   startMetaBrowserOAuth,
   updatePulSayProfile,
 } from './clientEngine';
@@ -123,13 +128,17 @@ export const api = {
     const session = getClientSession();
     return clientUpdateBudget(session, id, dailyBudget);
   },
-  publishPost: async (pageId, message, imageUrl, targetPlatform) => {
+  publishPost: async (pageId, message, imageUrl, targetPlatform, options) => {
     const session = getClientSession();
-    return clientPublishPost(session, pageId, message, imageUrl, targetPlatform);
+    return clientPublishPost(session, pageId, message, imageUrl, targetPlatform, options);
   },
-  publishMulti: async (targets, message, imageUrl) => {
+  publishMulti: async (targets, message, imageUrl, extra = {}) => {
     const session = getClientSession();
-    return clientPublishMulti({ session, targets, message, imageUrl });
+    return clientPublishMulti({ session, targets, message, imageUrl, ...extra });
+  },
+  saveThreadsCredentials: async (creds) => {
+    const session = getClientSession();
+    return saveThreadsCredentials(session, creds);
   },
   editPost: async (postId, newMessage) => {
     const session = getClientSession();
@@ -183,13 +192,21 @@ export const api = {
     const session = getClientSession();
     return clientToggleRule(session, id);
   },
-  evaluateRules: async () => {
+  createCampaignWizard: async (params) => {
     const session = getClientSession();
-    return clientEvaluateRules(session);
+    return clientCreateCampaignWizard({ session, ...params });
+  },
+  evaluateRules: async (liveCampaigns = []) => {
+    const session = getClientSession();
+    return clientEvaluateRules(session, liveCampaigns);
   },
   updateLeadStatus: async (leadId, status) => {
     const session = getClientSession();
     return clientUpdateLeadStatus(session, leadId, status);
+  },
+  updateLeadNote: async (leadId, note) => {
+    const session = getClientSession();
+    return clientUpdateLeadNote(session, leadId, note);
   },
   createTrigger: async (params) => {
     const session = getClientSession();
@@ -198,5 +215,13 @@ export const api = {
   deleteTrigger: async (id) => {
     const session = getClientSession();
     return clientDeleteTrigger(session, id);
+  },
+  runCommentTriggers: async (posts, triggers) => {
+    const session = getClientSession();
+    return clientRunCommentTriggers(session, posts, triggers);
+  },
+  assignBusinessAsset: async (params) => {
+    const session = getClientSession();
+    return clientAssignBusinessAsset({ session, ...params });
   },
 };

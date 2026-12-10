@@ -712,6 +712,35 @@ function saveDemoState(demoUserId, state) {
   localStorage.setItem(LS_DEMO_STATES, JSON.stringify(map));
 }
 
+function readMetaUserStore(userId) {
+  const empty = { rules: [], triggers: [], leadOverrides: {}, localScheduled: [], threadsCreds: null };
+  if (!userId) return empty;
+  try {
+    const raw = localStorage.getItem(`pulsay_meta_store_v1_${userId}`);
+    if (!raw) return empty;
+    return { ...empty, ...JSON.parse(raw) };
+  } catch {
+    return empty;
+  }
+}
+
+function writeMetaUserStore(userId, patch) {
+  if (!userId) return;
+  const current = readMetaUserStore(userId);
+  const next = { ...current, ...patch };
+  localStorage.setItem(`pulsay_meta_store_v1_${userId}`, JSON.stringify(next));
+  return next;
+}
+
+export function saveThreadsCredentials(session, { threadsUserId, threadsAccessToken }) {
+  return writeMetaUserStore(session?.user?.id, {
+    threadsCreds: {
+      threadsUserId: (threadsUserId || '').trim(),
+      threadsAccessToken: (threadsAccessToken || '').trim(),
+    },
+  });
+}
+
 // ============================================================================
 // Meta Graph API directo desde el navegador (para GitHub Pages)
 // ============================================================================
@@ -958,11 +987,18 @@ export async function clientGetOverview(session) {
   let adAccountsRes = { data: [] };
   try {
     adAccountsRes = await metaFetch(
-      '/me/adaccounts?fields=id,name,currency,account_status,spend_cap,amount_spent,balance,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}',
+      '/me/adaccounts?fields=id,name,currency,account_status,spend_cap,amount_spent,balance,disable_reason,funding_source_details,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}',
       token
     );
-  } catch (err) {
-    metaDiagnostics.errors.push(`Cuentas Ads (/me/adaccounts): ${err.message}`);
+  } catch {
+    try {
+      adAccountsRes = await metaFetch(
+        '/me/adaccounts?fields=id,name,currency,account_status,spend_cap,amount_spent,balance,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}',
+        token
+      );
+    } catch (err) {
+      metaDiagnostics.errors.push(`Cuentas Ads (/me/adaccounts): ${err.message}`);
+    }
   }
 
   const adAccounts = (adAccountsRes.data || []).map((acc) => {
@@ -983,6 +1019,8 @@ export async function clientGetOverview(session) {
       status: acc.account_status === 1 ? 'ACTIVE' : 'PAUSED',
       spendCap: acc.spend_cap ? parseFloat(acc.spend_cap) / 100 : 0,
       balanceDue: acc.balance ? parseFloat(acc.balance) / 100 : 0,
+      fundingSource: acc.funding_source_details?.display_string || '',
+      disableReason: acc.disable_reason || 0,
       spend,
       revenue,
       roas: spend > 0 ? +(revenue / spend).toFixed(2) : 0,
@@ -998,8 +1036,44 @@ export async function clientGetOverview(session) {
   const adSets = [];
   const ads = [];
   const audiences = [];
+  const pixels = [];
+  const adBreakdowns = [];
 
   for (const acc of adAccounts.slice(0, 5)) {
+    try {
+      const pxRes = await metaFetch(`/${acc.id}/adspixels?fields=id,name,last_fired_time&limit=10`, token);
+      for (const px of pxRes.data || []) {
+        pixels.push({
+          id: px.id,
+          accountId: acc.id,
+          accountName: acc.name,
+          name: px.name || px.id,
+          lastFiredTime: px.last_fired_time || '',
+        });
+      }
+    } catch {
+      // Pixel read optional
+    }
+
+    try {
+      const brRes = await metaFetch(
+        `/${acc.id}/insights?date_preset=last_30d&breakdowns=publisher_platform&fields=spend,impressions,clicks,ctr&limit=10`,
+        token
+      );
+      for (const row of brRes.data || []) {
+        adBreakdowns.push({
+          accountId: acc.id,
+          accountName: acc.name,
+          platform: row.publisher_platform || 'meta',
+          spend: parseFloat(row.spend || 0),
+          impressions: parseInt(row.impressions || 0, 10),
+          clicks: parseInt(row.clicks || 0, 10),
+          ctr: parseFloat(row.ctr || 0),
+        });
+      }
+    } catch {
+      // Breakdowns optional
+    }
     try {
       const cmpRes = await metaFetch(
         `/${acc.id}/campaigns?fields=id,name,objective,status,daily_budget,insights.date_preset(last_30d){spend,impressions,clicks,ctr,actions,action_values}&limit=25`,
@@ -1170,19 +1244,48 @@ export async function clientGetOverview(session) {
     pageMap.set(pg.id, pg);
   }
   const businesses = [];
+  const businessUsers = [];
+  const catalogs = [];
   const standaloneIgMap = new Map();
   const whatsappAccounts = [];
   try {
-    const bizRes = await metaFetch(
-      '/me/businesses?fields=id,name,verification_status,owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
-      token
-    );
+    let bizRes;
+    try {
+      bizRes = await metaFetch(
+        '/me/businesses?fields=id,name,verification_status,business_users{id,name,email,role},owned_product_catalogs{id,name,product_count},owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+        token
+      );
+    } catch {
+      bizRes = await metaFetch(
+        '/me/businesses?fields=id,name,verification_status,owned_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},client_pages{id,name,category,fan_count,link,picture{url},access_token,instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography}},owned_instagram_accounts{id,username,name,profile_picture_url,followers_count,follows_count,media_count,biography},owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,verified_name,quality_rating}}',
+        token
+      );
+    }
     for (const biz of bizRes.data || []) {
       businesses.push({
         id: biz.id,
         name: biz.name,
         verificationStatus: biz.verification_status || 'unverified',
       });
+      for (const bu of biz.business_users?.data || []) {
+        businessUsers.push({
+          id: bu.id,
+          businessId: biz.id,
+          businessName: biz.name,
+          name: bu.name || bu.email || bu.id,
+          email: bu.email || '',
+          role: bu.role || 'EMPLOYEE',
+        });
+      }
+      for (const cat of biz.owned_product_catalogs?.data || []) {
+        catalogs.push({
+          id: cat.id,
+          businessId: biz.id,
+          businessName: biz.name,
+          name: cat.name || cat.id,
+          productCount: cat.product_count || 0,
+        });
+      }
       for (const pg of [...(biz.owned_pages?.data || []), ...(biz.client_pages?.data || [])]) {
         if (!pageMap.has(pg.id)) pageMap.set(pg.id, pg);
       }
@@ -1555,12 +1658,23 @@ export async function clientGetOverview(session) {
     }
   }
 
+  const metaExtras = readMetaUserStore(session.user?.id);
+  const mergedLeads = leads.map((l) => {
+    const ov = metaExtras.leadOverrides?.[l.id];
+    return ov ? { ...l, status: ov.status || l.status, note: ov.note || '' } : { ...l, note: '' };
+  });
+  const mergedScheduled = [...(metaExtras.localScheduled || []), ...scheduledPosts];
+
   return {
     mode: 'meta',
     metaDiagnostics,
     userProfile,
     facebookProfile,
     businesses,
+    businessUsers,
+    catalogs,
+    pixels,
+    adBreakdowns,
     instagramProfiles,
     adAccounts,
     campaigns,
@@ -1572,10 +1686,10 @@ export async function clientGetOverview(session) {
     adSets,
     ads,
     audiences,
-    scheduledPosts,
-    rules: [],
-    leads,
-    commentTriggers: [],
+    scheduledPosts: mergedScheduled,
+    rules: metaExtras.rules || [],
+    leads: mergedLeads,
+    commentTriggers: metaExtras.triggers || [],
     quickReplies: [
       '¡Hola! Con gusto te compartimos los detalles.',
       '¿En qué podemos ayudarte hoy?',
@@ -1586,7 +1700,9 @@ export async function clientGetOverview(session) {
       spendCap: a.spendCap || 0,
       currentSpend: a.spend,
       balanceDue: a.balanceDue || 0,
-      pixelStatus: 'ACTIVO',
+      fundingSource: a.fundingSource || '',
+      disableReason: a.disableReason || 0,
+      pixelStatus: pixels.some((px) => px.accountId === a.id) ? 'ACTIVO' : 'SIN PÍXEL',
       events24h: a.conversions,
       rejectedAds: ads.filter((ad) => ad.status === 'DISAPPROVED').length,
     })),
@@ -1625,8 +1741,10 @@ export async function clientUpdateBudget(session, id, dailyBudget) {
   return { ok: true };
 }
 
-export async function clientPublishPost(session, pageId, message, imageUrl = '', targetPlatform = 'Facebook') {
+export async function clientPublishPost(session, pageId, message, imageUrl = '', targetPlatform = 'Facebook', options = {}) {
   if (!message?.trim()) throw new Error('El texto no puede estar vacío');
+  const { mediaType = 'post', mediaUrls = [] } = options;
+  const urls = (mediaUrls.length ? mediaUrls : imageUrl?.trim() ? [imageUrl.trim()] : []).filter(Boolean);
 
   if (session.mode === 'demo') {
     const state = getDemoState(session.user.id);
@@ -1636,7 +1754,8 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
       pageId: page.id,
       pageName: page.name,
       platform: targetPlatform,
-      imageUrl: imageUrl?.trim() || '',
+      mediaType,
+      imageUrl: urls[0] || '',
       message: message.trim(),
       createdAt: new Date().toISOString(),
       likes: 0,
@@ -1658,11 +1777,61 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
   if (targetPlatform === 'Instagram') {
     const igId = pg?.instagram_business_account?.id;
     if (!igId) throw new Error('Esta página no tiene una cuenta de Instagram Business vinculada.');
-    if (!imageUrl?.trim()) throw new Error('Para publicar en Instagram necesitas proporcionar una URL pública de imagen.');
 
+    if (mediaType === 'carousel') {
+      if (urls.length < 2) throw new Error('Un carrusel de Instagram requiere al menos 2 URLs de imagen.');
+      const childIds = [];
+      for (const u of urls.slice(0, 10)) {
+        const child = await metaFetch(`/${igId}/media`, pageToken, {
+          method: 'POST',
+          body: { image_url: u, is_carousel_item: true },
+        });
+        childIds.push(child.id);
+      }
+      const parent = await metaFetch(`/${igId}/media`, pageToken, {
+        method: 'POST',
+        body: { media_type: 'CAROUSEL', children: childIds.join(','), caption: message.trim() },
+      });
+      await metaFetch(`/${igId}/media_publish`, pageToken, {
+        method: 'POST',
+        body: { creation_id: parent.id },
+      });
+      return { ok: true };
+    }
+
+    if (mediaType === 'reel') {
+      if (!urls[0]) throw new Error('Para publicar un Reel en Instagram proporciona la URL pública del video (.mp4).');
+      const container = await metaFetch(`/${igId}/media`, pageToken, {
+        method: 'POST',
+        body: { media_type: 'REELS', video_url: urls[0], caption: message.trim() },
+      });
+      await metaFetch(`/${igId}/media_publish`, pageToken, {
+        method: 'POST',
+        body: { creation_id: container.id },
+      });
+      return { ok: true };
+    }
+
+    if (mediaType === 'story') {
+      if (!urls[0]) throw new Error('Para publicar una Historia en Instagram proporciona una URL de imagen o video.');
+      const isVideo = /\.(mp4|mov)$/i.test(urls[0]);
+      const container = await metaFetch(`/${igId}/media`, pageToken, {
+        method: 'POST',
+        body: isVideo
+          ? { media_type: 'STORIES', video_url: urls[0] }
+          : { media_type: 'STORIES', image_url: urls[0] },
+      });
+      await metaFetch(`/${igId}/media_publish`, pageToken, {
+        method: 'POST',
+        body: { creation_id: container.id },
+      });
+      return { ok: true };
+    }
+
+    if (!urls[0]) throw new Error('Para publicar en Instagram necesitas proporcionar una URL pública de imagen.');
     const container = await metaFetch(`/${igId}/media`, pageToken, {
       method: 'POST',
-      body: { image_url: imageUrl.trim(), caption: message.trim() },
+      body: { image_url: urls[0], caption: message.trim() },
     });
     await metaFetch(`/${igId}/media_publish`, pageToken, {
       method: 'POST',
@@ -1671,10 +1840,35 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
     return { ok: true };
   }
 
-  if (imageUrl?.trim()) {
+  // Facebook: reel/video, carrusel de fotos, o post estándar
+  if (mediaType === 'reel' && urls[0]) {
+    await metaFetch(`/${pageId}/videos`, pageToken, {
+      method: 'POST',
+      body: { file_url: urls[0], description: message.trim() },
+    });
+    return { ok: true };
+  }
+
+  if (mediaType === 'carousel' && urls.length >= 2) {
+    const attached = [];
+    for (const u of urls.slice(0, 10)) {
+      const up = await metaFetch(`/${pageId}/photos`, pageToken, {
+        method: 'POST',
+        body: { url: u, published: false },
+      });
+      attached.push({ media_fbid: up.id });
+    }
+    await metaFetch(`/${pageId}/feed`, pageToken, {
+      method: 'POST',
+      body: { message: message.trim(), attached_media: attached },
+    });
+    return { ok: true };
+  }
+
+  if (urls[0]) {
     await metaFetch(`/${pageId}/photos`, pageToken, {
       method: 'POST',
-      body: { url: imageUrl.trim(), caption: message.trim() },
+      body: { url: urls[0], caption: message.trim() },
     });
   } else {
     await metaFetch(`/${pageId}/feed`, pageToken, {
@@ -1685,42 +1879,107 @@ export async function clientPublishPost(session, pageId, message, imageUrl = '',
   return { ok: true };
 }
 
-export async function clientPublishMulti({ session, targets = [], message, imageUrl = '' }) {
+export async function clientPublishMulti({
+  session,
+  targets = [],
+  message,
+  imageUrl = '',
+  mediaType = 'post',
+  mediaUrls = [],
+  whatsappPhoneId = '',
+  whatsappTo = '',
+  whatsappTemplate = '',
+}) {
   if (!message?.trim()) throw new Error('El texto no puede estar vacío');
   if (!targets || targets.length === 0) throw new Error('Selecciona al menos una cuenta y plataforma destino');
 
   const results = [];
+  const store = readMetaUserStore(session?.user?.id);
+
   for (const t of targets) {
     try {
-      if (t.platform === 'Threads' || t.platform === 'WhatsApp') {
+      if (t.platform === 'Threads') {
         if (session.mode === 'demo') {
           const state = getDemoState(session.user.id);
           const page = state.pages.find((p) => p.id === t.pageId) || state.pages[0];
           state.posts.unshift({
-            id: `post_${Date.now()}_${t.platform}`,
+            id: `post_${Date.now()}_Threads`,
             pageId: page.id,
             pageName: page.name,
-            platform: t.platform === 'WhatsApp' ? 'WhatsApp Difusión' : 'Threads',
+            platform: 'Threads',
             imageUrl: imageUrl?.trim() || '',
             message: message.trim(),
             createdAt: new Date().toISOString(),
             likes: 0,
             commentsCount: 0,
-            reach: t.platform === 'WhatsApp' ? 240 : 180,
+            reach: 180,
             comments: [],
           });
           saveDemoState(session.user.id, state);
-          results.push({ target: `${t.pageName} (${t.platform})`, ok: true });
+          results.push({ target: `${t.pageName} (Threads)`, ok: true });
         } else {
-          // En Meta real, Threads API y WhatsApp Cloud API requieren endpoints/tokens específicos de Threads/WABA
-          throw new Error(
-            t.platform === 'Threads'
-              ? 'Threads requiere token OAuth de threads.net (threads_content_publish).'
-              : 'WhatsApp Cloud API requiere Phone Number ID y plantilla aprobada.'
-          );
+          const creds = store.threadsCreds;
+          if (!creds?.threadsAccessToken || !creds?.threadsUserId) {
+            throw new Error('Configura tu Threads User ID y Token en Estudio / Configuración para publicar en Threads.');
+          }
+          const createUrl = new URL(`https://graph.threads.net/v1.0/${creds.threadsUserId}/threads`);
+          createUrl.searchParams.set('media_type', imageUrl?.trim() ? 'IMAGE' : 'TEXT');
+          if (imageUrl?.trim()) createUrl.searchParams.set('image_url', imageUrl.trim());
+          createUrl.searchParams.set('text', message.trim());
+          createUrl.searchParams.set('access_token', creds.threadsAccessToken);
+          const cRes = await fetch(createUrl.toString(), { method: 'POST' });
+          const cData = await cRes.json();
+          if (!cRes.ok || cData.error) throw new Error(cData?.error?.message || 'Error creando hilo en Threads');
+
+          const pubUrl = new URL(`https://graph.threads.net/v1.0/${creds.threadsUserId}/threads_publish`);
+          pubUrl.searchParams.set('creation_id', cData.id);
+          pubUrl.searchParams.set('access_token', creds.threadsAccessToken);
+          const pRes = await fetch(pubUrl.toString(), { method: 'POST' });
+          const pData = await pRes.json();
+          if (!pRes.ok || pData.error) throw new Error(pData?.error?.message || 'Error publicando en Threads');
+          results.push({ target: `${t.pageName} (Threads)`, ok: true });
+        }
+      } else if (t.platform === 'WhatsApp') {
+        if (session.mode === 'demo') {
+          const state = getDemoState(session.user.id);
+          const page = state.pages.find((p) => p.id === t.pageId) || state.pages[0];
+          state.posts.unshift({
+            id: `post_${Date.now()}_WhatsApp`,
+            pageId: page.id,
+            pageName: page.name,
+            platform: 'WhatsApp Difusión',
+            imageUrl: imageUrl?.trim() || '',
+            message: message.trim(),
+            createdAt: new Date().toISOString(),
+            likes: 0,
+            commentsCount: 0,
+            reach: 240,
+            comments: [],
+          });
+          saveDemoState(session.user.id, state);
+          results.push({ target: `${t.pageName} (WhatsApp)`, ok: true });
+        } else {
+          if (!whatsappPhoneId || !whatsappTo?.trim()) {
+            throw new Error('Selecciona el Phone Number ID de WhatsApp y escribe el número destino (ej. 584121234567).');
+          }
+          const body = whatsappTemplate?.trim()
+            ? {
+                messaging_product: 'whatsapp',
+                to: whatsappTo.trim(),
+                type: 'template',
+                template: { name: whatsappTemplate.trim(), language: { code: 'es' } },
+              }
+            : {
+                messaging_product: 'whatsapp',
+                to: whatsappTo.trim(),
+                type: 'text',
+                text: { body: message.trim() },
+              };
+          await metaFetch(`/${whatsappPhoneId}/messages`, session.accessToken, { method: 'POST', body });
+          results.push({ target: `${t.pageName} (WhatsApp)`, ok: true });
         }
       } else {
-        await clientPublishPost(session, t.pageId, message, imageUrl, t.platform);
+        await clientPublishPost(session, t.pageId, message, imageUrl, t.platform, { mediaType, mediaUrls });
         results.push({ target: `${t.pageName} (${t.platform})`, ok: true });
       }
     } catch (err) {
@@ -2441,13 +2700,35 @@ export async function clientSchedulePost({ session, pageId, platforms, message, 
     return { ok: true };
   }
 
-  const unixTs = Math.floor(new Date(scheduledFor).getTime() / 1000);
-  const pagesRes = await metaFetch('/me/accounts?fields=id,access_token', session.accessToken);
+  const plats = platforms?.length ? platforms : ['Facebook'];
+  const pagesRes = await metaFetch('/me/accounts?fields=id,name,access_token', session.accessToken);
   const pg = (pagesRes.data || []).find((p) => p.id === pageId);
-  await metaFetch(`/${pageId}/feed`, pg?.access_token || session.accessToken, {
-    method: 'POST',
-    body: { message: message.trim(), published: false, scheduled_publish_time: unixTs },
-  });
+
+  if (plats.includes('Facebook')) {
+    const unixTs = Math.floor(new Date(scheduledFor).getTime() / 1000);
+    await metaFetch(`/${pageId}/feed`, pg?.access_token || session.accessToken, {
+      method: 'POST',
+      body: { message: message.trim(), published: false, scheduled_publish_time: unixTs },
+    });
+  }
+
+  const extraPlats = plats.filter((p) => p !== 'Facebook');
+  if (extraPlats.length > 0) {
+    const store = readMetaUserStore(session.user?.id);
+    const localScheduled = [
+      {
+        id: `local_sch_${Date.now()}`,
+        pageId,
+        pageName: pg?.name || 'Cuenta Meta',
+        platforms: extraPlats,
+        message: message.trim(),
+        scheduledFor,
+        status: 'PROGRAMADO (COLA LOCAL)',
+      },
+      ...(store.localScheduled || []),
+    ];
+    writeMetaUserStore(session.user?.id, { localScheduled });
+  }
   return { ok: true };
 }
 
@@ -2456,6 +2737,13 @@ export async function clientDeleteScheduledPost(session, id) {
     const state = ensureDemoDefaults(session);
     state.scheduledPosts = state.scheduledPosts.filter((s) => s.id !== id);
     saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  if (String(id).startsWith('local_sch_')) {
+    const store = readMetaUserStore(session.user?.id);
+    writeMetaUserStore(session.user?.id, {
+      localScheduled: (store.localScheduled || []).filter((s) => s.id !== id),
+    });
     return { ok: true };
   }
   await metaFetch(`/${id}`, session.accessToken, { method: 'DELETE' });
@@ -2497,7 +2785,128 @@ export async function clientDuplicateAd(session, adId) {
   return { ok: true };
 }
 
-export async function clientCreateAudience({ session, accountId, name, subtype }) {
+export async function clientCreateCampaignWizard({
+  session,
+  accountId,
+  campaignName,
+  objective = 'OUTCOME_SALES',
+  dailyBudget = 25,
+  adSetName,
+  country = 'US',
+  ageMin = 18,
+  ageMax = 55,
+  adName,
+  headline,
+  primaryText,
+  imageUrl,
+  linkUrl,
+  pageId,
+}) {
+  if (!campaignName?.trim()) throw new Error('Ingresa un nombre para la campaña');
+  if (!accountId) throw new Error('Selecciona una cuenta publicitaria');
+
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const cmpId = `cmp_${Date.now()}`;
+    const asId = `as_${Date.now()}`;
+    const adId = `ad_${Date.now()}`;
+    state.campaigns.unshift({
+      id: cmpId,
+      accountId,
+      name: campaignName.trim(),
+      objective,
+      status: 'PAUSED',
+      dailyBudget: Number(dailyBudget || 25),
+      spend: 0,
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      revenue: 0,
+      roas: 0,
+      ctr: 0,
+    });
+    state.adSets.unshift({
+      id: asId,
+      campaignId: cmpId,
+      name: (adSetName || `${campaignName} - Conjunto 1`).trim(),
+      status: 'PAUSED',
+      dailyBudget: Number(dailyBudget || 25),
+      frequency: 1.0,
+      ctr: 0,
+      roas: 0,
+    });
+    state.ads.unshift({
+      id: adId,
+      adSetId: asId,
+      name: (adName || `${campaignName} - Anuncio 1`).trim(),
+      status: 'PAUSED',
+      frequency: 1.0,
+      ctr: 0,
+      spend: 0,
+      conversions: 0,
+      rejectedReason: '',
+    });
+    saveDemoState(session.user.id, state);
+    return { ok: true, campaignId: cmpId };
+  }
+
+  const cmp = await metaFetch(`/${accountId}/campaigns`, session.accessToken, {
+    method: 'POST',
+    body: {
+      name: campaignName.trim(),
+      objective,
+      status: 'PAUSED',
+      special_ad_categories: [],
+    },
+  });
+
+  const adSet = await metaFetch(`/${accountId}/adsets`, session.accessToken, {
+    method: 'POST',
+    body: {
+      name: (adSetName || `${campaignName} - Conjunto`).trim(),
+      campaign_id: cmp.id,
+      daily_budget: Math.round(Number(dailyBudget || 25) * 100),
+      billing_event: 'IMPRESSIONS',
+      optimization_goal: objective === 'OUTCOME_TRAFFIC' ? 'LINK_CLICKS' : 'REACH',
+      targeting: {
+        geo_locations: { countries: [country || 'US'] },
+        age_min: Number(ageMin || 18),
+        age_max: Number(ageMax || 55),
+      },
+      status: 'PAUSED',
+    },
+  });
+
+  if (pageId && linkUrl?.trim()) {
+    const creative = await metaFetch(`/${accountId}/adcreatives`, session.accessToken, {
+      method: 'POST',
+      body: {
+        name: `${campaignName} Creative`,
+        object_story_spec: {
+          page_id: pageId,
+          link_data: {
+            link: linkUrl.trim(),
+            message: primaryText?.trim() || campaignName.trim(),
+            name: headline?.trim() || campaignName.trim(),
+            ...(imageUrl?.trim() ? { picture: imageUrl.trim() } : {}),
+          },
+        },
+      },
+    });
+    await metaFetch(`/${accountId}/ads`, session.accessToken, {
+      method: 'POST',
+      body: {
+        name: (adName || `${campaignName} - Anuncio`).trim(),
+        adset_id: adSet.id,
+        creative: { creative_id: creative.id },
+        status: 'PAUSED',
+      },
+    });
+  }
+  return { ok: true, campaignId: cmp.id };
+}
+
+export async function clientCreateAudience({ session, accountId, name, subtype, originAudienceId, country = 'US', ratio = 0.02 }) {
   if (!name?.trim()) throw new Error('Ingresa un nombre para la audiencia');
   if (session.mode === 'demo') {
     const state = ensureDemoDefaults(session);
@@ -2511,6 +2920,19 @@ export async function clientCreateAudience({ session, accountId, name, subtype }
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
+  if (subtype === 'LOOKALIKE') {
+    if (!originAudienceId) throw new Error('Selecciona una audiencia origen para crear una Lookalike.');
+    await metaFetch(`/${accountId}/customaudiences`, session.accessToken, {
+      method: 'POST',
+      body: {
+        name: name.trim(),
+        subtype: 'LOOKALIKE',
+        origin_audience_id: originAudienceId,
+        lookalike_spec: { country: country || 'US', ratio: Number(ratio || 0.02), type: 'similarity' },
+      },
+    });
+    return { ok: true };
+  }
   await metaFetch(`/${accountId}/customaudiences`, session.accessToken, {
     method: 'POST',
     body: { name: name.trim(), subtype: subtype || 'CUSTOM', customer_file_source: 'USER_PROVIDED_ONLY' },
@@ -2518,24 +2940,44 @@ export async function clientCreateAudience({ session, accountId, name, subtype }
   return { ok: true };
 }
 
-export async function clientCreateRule({ session, name, metric, operator, threshold, action }) {
+export async function clientCreateRule({ session, accountId, name, metric, operator, threshold, action }) {
   if (!name?.trim()) throw new Error('Ingresa un nombre para la regla');
+  const rule = {
+    id: `rule_${Date.now()}`,
+    name: name.trim(),
+    metric,
+    operator,
+    threshold: Number(threshold),
+    action,
+    active: true,
+    lastTriggered: 'Pendiente',
+  };
   if (session.mode === 'demo') {
     const state = ensureDemoDefaults(session);
-    state.rules.unshift({
-      id: `rule_${Date.now()}`,
-      name: name.trim(),
-      metric,
-      operator,
-      threshold: Number(threshold),
-      action,
-      active: true,
-      lastTriggered: 'Pendiente',
-    });
+    state.rules.unshift(rule);
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
-  throw new Error('Las reglas locales operan sobre cuentas sincronizadas.');
+  const store = readMetaUserStore(session.user?.id);
+  writeMetaUserStore(session.user?.id, { rules: [rule, ...(store.rules || [])] });
+  if (accountId) {
+    try {
+      await metaFetch(`/${accountId}/adrules_library`, session.accessToken, {
+        method: 'POST',
+        body: {
+          name: rule.name,
+          evaluation_spec: {
+            evaluation_type: 'SCHEDULE',
+            filters: [{ field: 'entity_type', value: 'CAMPAIGN', operator: 'EQUAL' }],
+          },
+          execution_spec: { execution_type: action === 'PAUSE' ? 'PAUSE' : 'NOTIFICATION' },
+        },
+      });
+    } catch {
+      // Si el token no tiene ads_management avanzado, la regla opera en vivo desde PulSay
+    }
+  }
+  return { ok: true };
 }
 
 export async function clientToggleRule(session, ruleId) {
@@ -2547,31 +2989,58 @@ export async function clientToggleRule(session, ruleId) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
+  const store = readMetaUserStore(session.user?.id);
+  const rules = (store.rules || []).map((r) => (r.id === ruleId ? { ...r, active: !r.active } : r));
+  writeMetaUserStore(session.user?.id, { rules });
   return { ok: true };
 }
 
-export async function clientEvaluateRules(session) {
-  const state = session.mode === 'demo' ? ensureDemoDefaults(session) : null;
-  if (!state) return { executed: 0 };
+export async function clientEvaluateRules(session, liveCampaigns = []) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    let executed = 0;
+    for (const rule of state.rules.filter((r) => r.active)) {
+      for (const cmp of state.campaigns) {
+        const val = Number(cmp[rule.metric] || 0);
+        const hit = rule.operator === '>' ? val > rule.threshold : val < rule.threshold;
+        if (hit) {
+          if (rule.action === 'PAUSE' && cmp.status === 'ACTIVE') {
+            cmp.status = 'PAUSED';
+            rule.lastTriggered = 'Ahora mismo';
+            executed++;
+          } else if (rule.action === 'SCALE_20' && cmp.status === 'ACTIVE') {
+            cmp.dailyBudget = Math.round(cmp.dailyBudget * 1.2);
+            rule.lastTriggered = 'Ahora mismo';
+            executed++;
+          }
+        }
+      }
+    }
+    saveDemoState(session.user.id, state);
+    return { executed };
+  }
+
+  const store = readMetaUserStore(session.user?.id);
   let executed = 0;
-  for (const rule of state.rules.filter((r) => r.active)) {
-    for (const cmp of state.campaigns) {
+  const updatedRules = [...(store.rules || [])];
+  for (const rule of updatedRules.filter((r) => r.active)) {
+    for (const cmp of liveCampaigns) {
       const val = Number(cmp[rule.metric] || 0);
       const hit = rule.operator === '>' ? val > rule.threshold : val < rule.threshold;
-      if (hit) {
-        if (rule.action === 'PAUSE' && cmp.status === 'ACTIVE') {
-          cmp.status = 'PAUSED';
-          rule.lastTriggered = 'Ahora mismo';
+      if (hit && cmp.status === 'ACTIVE') {
+        if (rule.action === 'PAUSE') {
+          await clientToggleCampaign(session, cmp.id, 'PAUSED');
+          rule.lastTriggered = 'Ejecutada en Meta';
           executed++;
-        } else if (rule.action === 'SCALE_20' && cmp.status === 'ACTIVE') {
-          cmp.dailyBudget = Math.round(cmp.dailyBudget * 1.2);
-          rule.lastTriggered = 'Ahora mismo';
+        } else if (rule.action === 'SCALE_20' && cmp.dailyBudget > 0) {
+          await clientUpdateBudget(session, cmp.id, Math.round(cmp.dailyBudget * 1.2));
+          rule.lastTriggered = 'Escalada +20% en Meta';
           executed++;
         }
       }
     }
   }
-  saveDemoState(session.user.id, state);
+  writeMetaUserStore(session.user?.id, { rules: updatedRules });
   return { executed };
 }
 
@@ -2584,22 +3053,47 @@ export async function clientUpdateLeadStatus(session, leadId, status) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
+  const store = readMetaUserStore(session.user?.id);
+  const prev = store.leadOverrides?.[leadId] || {};
+  writeMetaUserStore(session.user?.id, {
+    leadOverrides: { ...(store.leadOverrides || {}), [leadId]: { ...prev, status } },
+  });
+  return { ok: true };
+}
+
+export async function clientUpdateLeadNote(session, leadId, note) {
+  if (session.mode === 'demo') {
+    const state = ensureDemoDefaults(session);
+    const lead = state.leads.find((l) => l.id === leadId);
+    if (!lead) throw new Error('Lead no encontrado');
+    lead.note = note;
+    saveDemoState(session.user.id, state);
+    return { ok: true };
+  }
+  const store = readMetaUserStore(session.user?.id);
+  const prev = store.leadOverrides?.[leadId] || {};
+  writeMetaUserStore(session.user?.id, {
+    leadOverrides: { ...(store.leadOverrides || {}), [leadId]: { ...prev, note } },
+  });
   return { ok: true };
 }
 
 export async function clientCreateTrigger({ session, keyword, replyPublic, replyDm }) {
   if (!keyword?.trim()) throw new Error('Ingresa una palabra clave');
+  const trg = {
+    id: `trg_${Date.now()}`,
+    keyword: keyword.trim().toUpperCase(),
+    replyPublic: replyPublic?.trim() || 'Te enviamos la información por mensaje directo.',
+    replyDm: replyDm?.trim() || 'Hola, aquí tienes los detalles solicitados.',
+  };
   if (session.mode === 'demo') {
     const state = ensureDemoDefaults(session);
-    state.commentTriggers.unshift({
-      id: `trg_${Date.now()}`,
-      keyword: keyword.trim().toUpperCase(),
-      replyPublic: replyPublic?.trim() || 'Te enviamos la información por mensaje directo.',
-      replyDm: replyDm?.trim() || 'Hola, aquí tienes los detalles solicitados.',
-    });
+    state.commentTriggers.unshift(trg);
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
+  const store = readMetaUserStore(session.user?.id);
+  writeMetaUserStore(session.user?.id, { triggers: [trg, ...(store.triggers || [])] });
   return { ok: true };
 }
 
@@ -2610,5 +3104,35 @@ export async function clientDeleteTrigger(session, id) {
     saveDemoState(session.user.id, state);
     return { ok: true };
   }
+  const store = readMetaUserStore(session.user?.id);
+  writeMetaUserStore(session.user?.id, {
+    triggers: (store.triggers || []).filter((t) => t.id !== id),
+  });
+  return { ok: true };
+}
+
+export async function clientRunCommentTriggers(session, posts = [], triggers = []) {
+  let replied = 0;
+  for (const post of posts) {
+    for (const c of post.comments || []) {
+      if (c.replied) continue;
+      const textUpper = (c.text || '').toUpperCase();
+      const match = triggers.find((t) => textUpper.includes((t.keyword || '').toUpperCase()));
+      if (match) {
+        await clientReplyComment(session, c.id, match.replyPublic);
+        replied++;
+      }
+    }
+  }
+  return { replied };
+}
+
+export async function clientAssignBusinessAsset({ session, assetId, userId, tasks = ['MANAGE'] }) {
+  if (!assetId || !userId) throw new Error('Selecciona el activo y el usuario');
+  if (session.mode === 'demo') return { ok: true };
+  await metaFetch(`/${assetId}/assigned_users`, session.accessToken, {
+    method: 'POST',
+    body: { user: userId, tasks },
+  });
   return { ok: true };
 }

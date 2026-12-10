@@ -6,6 +6,20 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
   const [audName, setAudName] = useState('');
   const [audSubtype, setAudSubtype] = useState('CUSTOM');
   const [audAccountId, setAudAccountId] = useState(data?.adAccounts?.[0]?.id || '');
+  const [originAudienceId, setOriginAudienceId] = useState('');
+
+  // Wizard de Campaña Completa
+  const [showWizard, setShowWizard] = useState(false);
+  const [cmpAccountId, setCmpAccountId] = useState('');
+  const [cmpName, setCmpName] = useState('');
+  const [cmpObjective, setCmpObjective] = useState('OUTCOME_SALES');
+  const [cmpBudget, setCmpBudget] = useState('25');
+  const [cmpCountry, setCmpCountry] = useState('US');
+  const [cmpPageId, setCmpPageId] = useState('');
+  const [cmpHeadline, setCmpHeadline] = useState('');
+  const [cmpText, setCmpText] = useState('');
+  const [cmpLink, setCmpLink] = useState('');
+  const [cmpImage, setCmpImage] = useState('');
 
   const handleToggleAdSet = async (adSet) => {
     const next = adSet.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
@@ -36,6 +50,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
         accountId: audAccountId || data?.adAccounts?.[0]?.id,
         name: audName,
         subtype: audSubtype,
+        originAudienceId: originAudienceId || data?.audiences?.[0]?.id,
       });
       setAudName('');
       showToast('Audiencia creada en la cuenta publicitaria');
@@ -45,8 +60,145 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
     }
   };
 
+  const handleCreateWizard = async (e) => {
+    e.preventDefault();
+    if (!cmpName.trim()) return;
+    try {
+      await api.createCampaignWizard({
+        accountId: cmpAccountId || data?.adAccounts?.[0]?.id,
+        campaignName: cmpName,
+        objective: cmpObjective,
+        dailyBudget: Number(cmpBudget || 25),
+        country: cmpCountry || 'US',
+        pageId: cmpPageId || data?.pages?.[0]?.id,
+        headline: cmpHeadline,
+        primaryText: cmpText,
+        linkUrl: cmpLink,
+        imageUrl: cmpImage,
+      });
+      setCmpName('');
+      setShowWizard(false);
+      showToast('Campaña, conjunto y anuncio creados en estado PAUSED');
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Creador Completo de Campañas (Ads Manager) */}
+      <section className="glass-panel rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-sm font-semibold text-slate-900">
+              Creador de Campañas (<span className="pop-mark-meta text-[11px]">Meta</span> Ads Manager)
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Crea Campaña, Conjunto de Anuncios y Anuncio directamente desde PulSay (se crea pausada por seguridad).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowWizard((v) => !v)}
+            className="px-3.5 py-2 rounded-xl pop-btn-meta text-xs inline-flex items-center gap-1.5 btn-tactile cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> {showWizard ? 'Cerrar creador' : 'Nueva campaña completa'}
+          </button>
+        </div>
+
+        {showWizard && (
+          <form onSubmit={handleCreateWizard} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+            <select
+              value={cmpAccountId || data?.adAccounts?.[0]?.id || ''}
+              onChange={(e) => setCmpAccountId(e.target.value)}
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            >
+              {(data?.adAccounts || []).map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={cmpName}
+              onChange={(e) => setCmpName(e.target.value)}
+              placeholder="Nombre de la campaña..."
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <select
+              value={cmpObjective}
+              onChange={(e) => setCmpObjective(e.target.value)}
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            >
+              <option value="OUTCOME_SALES">Ventas / Conversiones</option>
+              <option value="OUTCOME_LEADS">Generación de Leads</option>
+              <option value="OUTCOME_TRAFFIC">Tráfico</option>
+              <option value="OUTCOME_AWARENESS">Reconocimiento</option>
+            </select>
+            <input
+              type="number"
+              min="1"
+              value={cmpBudget}
+              onChange={(e) => setCmpBudget(e.target.value)}
+              placeholder="Presupuesto diario (USD)"
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <input
+              type="text"
+              value={cmpCountry}
+              onChange={(e) => setCmpCountry(e.target.value.toUpperCase())}
+              placeholder="País ISO (ej. US, VE, MX, ES)"
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <select
+              value={cmpPageId || data?.pages?.[0]?.id || ''}
+              onChange={(e) => setCmpPageId(e.target.value)}
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            >
+              <option value="">Página de Facebook (opcional)</option>
+              {(data?.pages || []).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={cmpHeadline}
+              onChange={(e) => setCmpHeadline(e.target.value)}
+              placeholder="Título del anuncio (opcional)"
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <input
+              type="text"
+              value={cmpText}
+              onChange={(e) => setCmpText(e.target.value)}
+              placeholder="Texto principal del anuncio (opcional)"
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <input
+              type="url"
+              value={cmpLink}
+              onChange={(e) => setCmpLink(e.target.value)}
+              placeholder="URL de destino (para crear anuncio)"
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <input
+              type="url"
+              value={cmpImage}
+              onChange={(e) => setCmpImage(e.target.value)}
+              placeholder="URL imagen creatividad (opcional)"
+              className="sm:col-span-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl pop-btn-primary text-xs btn-tactile cursor-pointer"
+            >
+              Crear campaña (Pausada)
+            </button>
+          </form>
+        )}
+      </section>
+
       {/* Monitor de Salud, Píxel y Facturación */}
       <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -242,6 +394,17 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
             <option value="CUSTOM" className="bg-white">Personalizada (IG/Web)</option>
             <option value="LOOKALIKE" className="bg-white">Similar (Lookalike 1-2%)</option>
           </select>
+          {audSubtype === 'LOOKALIKE' && (data?.audiences || []).length > 0 && (
+            <select
+              value={originAudienceId || data?.audiences?.[0]?.id || ''}
+              onChange={(e) => setOriginAudienceId(e.target.value)}
+              className="sm:col-span-3 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
+            >
+              {(data?.audiences || []).map((a) => (
+                <option key={a.id} value={a.id}>Origen: {a.name}</option>
+              ))}
+            </select>
+          )}
           <button
             type="submit"
             disabled={!audName.trim()}
