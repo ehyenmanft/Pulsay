@@ -4,22 +4,403 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Política de Privacidad — PulSay</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%23FFE600' stroke='%230B0B0F' stroke-width='2.5'/%3E%3Cpath d='M6 16h4l2.5-6.5 4 13 3-8.5 2 2H26' fill='none' stroke='%230B0B0F' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      body { font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; }
-      h1, h2 { color: #ffffff; }
-      a { color: #60a5fa; }
+      :root {
+        --art-bg: #FFFDF5;
+        --art-card: #FFFFFF;
+        --art-subtle: #FFF8D6;
+        --art-ink: #0B0B0F;
+        --art-muted: #52525B;
+        --art-border: #0B0B0F;
+        --art-shadow: 5px 5px 0px #0B0B0F;
+        --art-shadow-sm: 3px 3px 0px #0B0B0F;
+        --art-a1: #FFE600;
+        --art-a1-fg: #0B0B0F;
+        --art-a2: #FF2A85;
+        --art-a2-fg: #FFFFFF;
+        --art-a3: #00D4FF;
+        --art-a3-fg: #0B0B0F;
+        --art-a4: #B8FF00;
+        --art-a4-fg: #0B0B0F;
+        --meta-blue: #0866FF;
+        --fb-blue: #1877F2;
+      }
+
+      [data-theme="dark"] {
+        --art-bg: #0D0D12;
+        --art-card: #16161F;
+        --art-subtle: #20202D;
+        --art-ink: #FFFDF5;
+        --art-muted: #A1A1AA;
+        --art-border: #FFE600;
+        --art-shadow: 5px 5px 0px #FF2A85;
+        --art-shadow-sm: 3px 3px 0px #FF2A85;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: var(--art-bg);
+        background-image: radial-gradient(rgba(11, 11, 15, 0.085) 1.25px, transparent 1.25px);
+        background-size: 16px 16px;
+        color: var(--art-ink);
+        line-height: 1.6;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      [data-theme="dark"] body {
+        background-image: radial-gradient(rgba(255, 230, 0, 0.09) 1.25px, transparent 1.25px);
+      }
+
+      h1, h2, h3, .font-display {
+        font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+        letter-spacing: -0.025em;
+        margin: 0;
+      }
+
+      .font-metric {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--art-card);
+        border-bottom: 2.5px solid var(--art-border);
+        padding: 12px 20px;
+      }
+
+      .topbar-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--art-ink);
+      }
+
+      .brand-name {
+        font-family: 'Outfit', sans-serif;
+        font-size: 18px;
+        font-weight: 900;
+      }
+
+      .nav-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .nav-link {
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
+        color: var(--art-ink);
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 2px solid transparent;
+      }
+
+      .nav-link:hover, .nav-link.active {
+        background: var(--art-subtle);
+        border-color: var(--art-border);
+      }
+
+      .btn-pop {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 10px;
+        border: 2px solid var(--art-border);
+        box-shadow: var(--art-shadow-sm);
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+      }
+
+      .btn-pop:hover {
+        transform: translate(-1px, -1px);
+        box-shadow: var(--art-shadow);
+      }
+
+      .btn-yellow { background: var(--art-a1); color: var(--art-a1-fg); }
+      .btn-card { background: var(--art-card); color: var(--art-ink); }
+      .btn-meta { background: var(--meta-blue); color: #FFFFFF; }
+
+      .container {
+        max-width: 960px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .glass-panel {
+        background: var(--art-card);
+        border: 2.5px solid var(--art-border);
+        box-shadow: var(--art-shadow);
+        border-radius: 16px;
+        padding: 24px;
+      }
+
+      .pop-mark {
+        display: inline-block;
+        padding: 0.04em 0.36em;
+        border: 2px solid var(--art-border);
+        box-shadow: var(--art-shadow-sm);
+        font-weight: 800;
+        line-height: 1.15;
+      }
+
+      .pop-yellow { background: var(--art-a1); color: var(--art-a1-fg); transform: rotate(-1deg); }
+      .pop-pink { background: var(--art-a2); color: var(--art-a2-fg); transform: rotate(0.8deg); }
+      .pop-lime { background: var(--art-a4); color: var(--art-a4-fg); transform: rotate(0.8deg); }
+      .pop-meta { background: var(--meta-blue); color: #FFFFFF; transform: rotate(-0.8deg); }
+      .pop-fb { background: var(--fb-blue); color: #FFFFFF; transform: rotate(-0.8deg); }
+
+      .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .pill {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 3px 10px;
+        border-radius: 8px;
+        border: 2px solid var(--art-border);
+        background: var(--art-subtle);
+        color: var(--art-ink);
+      }
+
+      h1 {
+        font-size: clamp(1.6rem, 3vw, 2.3rem);
+        font-weight: 900;
+        line-height: 1.15;
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        font-size: 1.1rem;
+        font-weight: 800;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      p {
+        margin: 0 0 10px;
+        font-size: 14px;
+        color: var(--art-muted);
+      }
+
+      p:last-child { margin-bottom: 0; }
+      strong { color: var(--art-ink); }
+
+      ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+        font-size: 14px;
+        color: var(--art-muted);
+      }
+
+      li { margin-bottom: 6px; }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+
+      footer {
+        border-top: 2.5px solid var(--art-border);
+        background: var(--art-card);
+        padding: 18px 20px;
+      }
+
+      .footer-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--art-muted);
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .footer-links a {
+        color: var(--art-ink);
+        text-decoration: none;
+      }
+
+      .footer-links a:hover {
+        text-decoration: underline;
+      }
     </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pulsay_theme_v1') || 'light';
+          var eff = t === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : t;
+          document.documentElement.setAttribute('data-theme', eff === 'dark' ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
-    <h1>Política de Privacidad — PulSay</h1>
-    <p><strong>Última actualización:</strong> 2026</p>
-    <p>PulSay es una plataforma web que permite a los usuarios visualizar métricas y administrar sus propias cuentas publicitarias de Meta Ads, Páginas de Facebook, cuentas de Instagram Business y mensajes autorizados.</p>
-    <h2>1. Datos a los que accedemos</h2>
-    <p>Únicamente accedemos a los datos que el usuario autoriza explícitamente mediante el inicio de sesión oficial de Meta (OAuth 2.0): perfil básico, cuentas publicitarias, campañas, publicaciones, comentarios y conversaciones de mensajería.</p>
-    <h2>2. Uso y almacenamiento</h2>
-    <p>El token de acceso de Meta se almacena exclusivamente en el navegador del propio usuario para consultar sus métricas y ejecutar las acciones que el usuario solicite. No vendemos ni compartimos información con terceros.</p>
-    <h2>3. Revocación y eliminación de datos</h2>
-    <p>El usuario puede cerrar sesión en cualquier momento desde el dashboard o revocar el acceso directamente desde la configuración de aplicaciones conectadas en su cuenta de Facebook/Meta.</p>
-    <p><a href="./">← Volver al inicio de sesión</a></p>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="./" class="brand">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="2" y="2" width="28" height="28" rx="6" fill="#FFE600" stroke="#0B0B0F" stroke-width="2.5" />
+            <path d="M6 16h4l2.5-6.5 4 13 3-8.5 2 2H26" fill="none" stroke="#0B0B0F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-name">PulSay</span>
+        </a>
+
+        <nav class="nav-actions" aria-label="Navegación legal">
+          <a href="./privacy.html" class="nav-link active">Privacidad</a>
+          <a href="./data-deletion.html" class="nav-link">Eliminación de datos</a>
+          <a href="./terms.html" class="nav-link">Términos</a>
+          <button type="button" id="themeToggle" class="btn-pop btn-card" aria-label="Cambiar tema">
+            🌓 Tema
+          </button>
+          <a href="./" class="btn-pop btn-yellow">← Volver a PulSay</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="glass-panel">
+        <div class="badge-row">
+          <span class="pop-mark pop-yellow" style="font-size: 11px;">Documento Oficial</span>
+          <span class="pill font-metric">Actualizado: 2026</span>
+        </div>
+        <h1>
+          Política de <span class="pop-mark pop-pink">Privacidad</span> de PulSay
+        </h1>
+        <p>
+          PulSay es una plataforma web estática que permite a los usuarios visualizar métricas y administrar sus propias cuentas publicitarias de <span class="pop-mark pop-meta">Meta</span> Ads, Páginas de <span class="pop-mark pop-fb">Facebook</span>, cuentas de Instagram Business, Threads, WhatsApp Business y mensajes autorizados.
+        </p>
+      </section>
+
+      <div class="grid-2">
+        <section class="glass-panel">
+          <h2>
+            <span class="pop-mark pop-meta" style="font-size: 12px;">1</span>
+            Datos a los que accedemos
+          </h2>
+          <p>
+            Únicamente accedemos a los datos que el usuario autoriza explícitamente mediante el inicio de sesión oficial de <span class="pop-mark pop-meta">Meta</span> (OAuth 2.0):
+          </p>
+          <ul>
+            <li>Perfil básico de <span class="pop-mark pop-fb">Facebook</span> (nombre, ID, foto de perfil y correo si es autorizado).</li>
+            <li>Cuentas publicitarias, campañas, conjuntos, anuncios y métricas de rendimiento.</li>
+            <li>Páginas de <span class="pop-mark pop-fb">Facebook</span>, perfiles de Instagram Business, publicaciones y comentarios.</li>
+            <li>Conversaciones de mensajería y leads autorizados por el administrador.</li>
+          </ul>
+        </section>
+
+        <section class="glass-panel">
+          <h2>
+            <span class="pop-mark pop-lime" style="font-size: 12px;">2</span>
+            Uso y almacenamiento local
+          </h2>
+          <p>
+            El token de acceso de <span class="pop-mark pop-meta">Meta</span> se almacena exclusivamente en el navegador del propio usuario (<code>localStorage</code>) para consultar sus métricas en tiempo real y ejecutar las acciones que solicite.
+          </p>
+          <p>
+            <strong>No vendemos, alquilamos ni compartimos</strong> tu información ni tus tokens con terceros. Cada sesión es aislada en el dispositivo del usuario.
+          </p>
+        </section>
+      </div>
+
+      <section id="eliminacion" class="glass-panel">
+        <h2>
+          <span class="pop-mark pop-fb" style="font-size: 12px;">3</span>
+          Revocación y eliminación de datos
+        </h2>
+        <p>
+          El usuario mantiene el control total sobre su conexión y puede eliminar sus datos en cualquier momento de dos formas:
+        </p>
+        <ul>
+          <li>Cerrando sesión desde el panel de PulSay (botón <strong>Cambiar usuario</strong>), lo cual borra la sesión y el token almacenados en el navegador.</li>
+          <li>Revocando el acceso directamente desde la configuración de aplicaciones e integraciones comerciales en su cuenta de <span class="pop-mark pop-fb">Facebook</span> / <span class="pop-mark pop-meta">Meta</span>.</li>
+        </ul>
+        <p style="margin-top: 14px;">
+          <a href="./data-deletion.html" class="btn-pop btn-meta">Ver guía paso a paso de eliminación de datos →</a>
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <span>PulSay · Centro de Mandos <span class="pop-mark pop-meta" style="font-size: 11px;">Meta</span></span>
+        <div class="footer-links">
+          <a href="./privacy.html">Privacidad</a>
+          <a href="./data-deletion.html">Eliminación de datos</a>
+          <a href="./terms.html">Términos de uso</a>
+          <a href="./">Inicio</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      document.getElementById('themeToggle')?.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        var next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('pulsay_theme_v1', next); } catch (e) {}
+      });
+    </script>
   </body>
 </html>

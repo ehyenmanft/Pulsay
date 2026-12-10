@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eliminación de Datos — PulSay</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%23FFE600' stroke='%230B0B0F' stroke-width='2.5'/%3E%3Cpath d='M6 16h4l2.5-6.5 4 13 3-8.5 2 2H26' fill='none' stroke='%230B0B0F' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --art-bg: #FFFDF5;
+        --art-card: #FFFFFF;
+        --art-subtle: #FFF8D6;
+        --art-ink: #0B0B0F;
+        --art-muted: #52525B;
+        --art-border: #0B0B0F;
+        --art-shadow: 5px 5px 0px #0B0B0F;
+        --art-shadow-sm: 3px 3px 0px #0B0B0F;
+        --art-a1: #FFE600;
+        --art-a1-fg: #0B0B0F;
+        --art-a2: #FF2A85;
+        --art-a2-fg: #FFFFFF;
+        --art-a4: #B8FF00;
+        --art-a4-fg: #0B0B0F;
+        --meta-blue: #0866FF;
+        --fb-blue: #1877F2;
+      }
+
+      [data-theme="dark"] {
+        --art-bg: #0D0D12;
+        --art-card: #16161F;
+        --art-subtle: #20202D;
+        --art-ink: #FFFDF5;
+        --art-muted: #A1A1AA;
+        --art-border: #FFE600;
+        --art-shadow: 5px 5px 0px #FF2A85;
+        --art-shadow-sm: 3px 3px 0px #FF2A85;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: var(--art-bg);
+        background-image: radial-gradient(rgba(11, 11, 15, 0.085) 1.25px, transparent 1.25px);
+        background-size: 16px 16px;
+        color: var(--art-ink);
+        line-height: 1.6;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      [data-theme="dark"] body {
+        background-image: radial-gradient(rgba(255, 230, 0, 0.09) 1.25px, transparent 1.25px);
+      }
+
+      h1, h2 { font-family: 'Outfit', sans-serif; letter-spacing: -0.025em; margin: 0; }
+      .font-metric { font-family: 'JetBrains Mono', monospace; }
+
+      .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--art-card); border-bottom: 2.5px solid var(--art-border); padding: 12px 20px;
+      }
+      .topbar-inner {
+        max-width: 960px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--art-ink); }
+      .brand-name { font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 900; }
+      .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .nav-link {
+        font-size: 12px; font-weight: 800; text-decoration: none; color: var(--art-ink);
+        padding: 6px 10px; border-radius: 10px; border: 2px solid transparent;
+      }
+      .nav-link:hover, .nav-link.active { background: var(--art-subtle); border-color: var(--art-border); }
+
+      .btn-pop {
+        display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px;
+        border: 2px solid var(--art-border); box-shadow: var(--art-shadow-sm); font-size: 12px; font-weight: 800;
+        text-decoration: none; cursor: pointer;
+      }
+      .btn-yellow { background: var(--art-a1); color: var(--art-a1-fg); }
+      .btn-card { background: var(--art-card); color: var(--art-ink); }
+      .btn-pink { background: var(--art-a2); color: var(--art-a2-fg); }
+
+      .container {
+        max-width: 960px; width: 100%; margin: 0 auto; padding: 32px 20px 48px;
+        flex: 1; display: flex; flex-direction: column; gap: 20px;
+      }
+      .glass-panel {
+        background: var(--art-card); border: 2.5px solid var(--art-border);
+        box-shadow: var(--art-shadow); border-radius: 16px; padding: 24px;
+      }
+      .pop-mark {
+        display: inline-block; padding: 0.04em 0.36em; border: 2px solid var(--art-border);
+        box-shadow: var(--art-shadow-sm); font-weight: 800; line-height: 1.15;
+      }
+      .pop-yellow { background: var(--art-a1); color: var(--art-a1-fg); transform: rotate(-1deg); }
+      .pop-lime { background: var(--art-a4); color: var(--art-a4-fg); transform: rotate(0.8deg); }
+      .pop-meta { background: var(--meta-blue); color: #FFFFFF; transform: rotate(-0.8deg); }
+      .pop-fb { background: var(--fb-blue); color: #FFFFFF; transform: rotate(-0.8deg); }
+
+      h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 900; line-height: 1.15; margin-bottom: 10px; }
+      h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+      p { margin: 0 0 10px; font-size: 14px; color: var(--art-muted); }
+      ol { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: var(--art-muted); }
+      li { margin-bottom: 8px; }
+      strong { color: var(--art-ink); }
+
+      footer { border-top: 2.5px solid var(--art-border); background: var(--art-card); padding: 18px 20px; }
+      .footer-inner {
+        max-width: 960px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center;
+        justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 700; color: var(--art-muted);
+      }
+      .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
+      .footer-links a { color: var(--art-ink); text-decoration: none; }
+      .footer-links a:hover { text-decoration: underline; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pulsay_theme_v1') || 'light';
+          var eff = t === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : t;
+          document.documentElement.setAttribute('data-theme', eff === 'dark' ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="./" class="brand">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="2" y="2" width="28" height="28" rx="6" fill="#FFE600" stroke="#0B0B0F" stroke-width="2.5" />
+            <path d="M6 16h4l2.5-6.5 4 13 3-8.5 2 2H26" fill="none" stroke="#0B0B0F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-name">PulSay</span>
+        </a>
+        <nav class="nav-actions" aria-label="Navegación legal">
+          <a href="./privacy.html" class="nav-link">Privacidad</a>
+          <a href="./data-deletion.html" class="nav-link active">Eliminación de datos</a>
+          <a href="./terms.html" class="nav-link">Términos</a>
+          <button type="button" id="themeToggle" class="btn-pop btn-card">🌓 Tema</button>
+          <a href="./" class="btn-pop btn-yellow">← Volver a PulSay</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="glass-panel">
+        <h1>Eliminación de <span class="pop-mark pop-lime">Datos</span> del Usuario</h1>
+        <p>
+          PulSay no almacena tus tokens ni métricas de <span class="pop-mark pop-meta">Meta</span> en servidores externos. Toda la sesión vive en tu propio navegador. Aquí tienes cómo borrar completamente tus datos y revocar el acceso:
+        </p>
+      </section>
+
+      <section class="glass-panel">
+        <h2><span class="pop-mark pop-yellow" style="font-size: 12px;">Paso 1</span> Borrar sesión local en PulSay</h2>
+        <p>Puedes limpiar la sesión y las preferencias almacenadas en este navegador haciendo clic abajo o usando <strong>Cambiar usuario</strong> dentro del panel.</p>
+        <button type="button" id="clearLocalBtn" class="btn-pop btn-pink">Borrar datos locales de PulSay ahora</button>
+        <p id="clearStatus" style="margin-top: 10px; font-weight: 700;"></p>
+      </section>
+
+      <section class="glass-panel">
+        <h2><span class="pop-mark pop-fb" style="font-size: 12px;">Paso 2</span> Revocar acceso en <span class="pop-mark pop-fb" style="font-size: 13px;">Facebook</span></h2>
+        <ol>
+          <li>Abre tu cuenta de <span class="pop-mark pop-fb">Facebook</span> y ve a <strong>Configuración y privacidad → Configuración</strong>.</li>
+          <li>Ingresa en <strong>Aplicaciones y sitios web</strong> (o <strong>Integraciones comerciales</strong>).</li>
+          <li>Busca <strong>PulSay</strong> y haz clic en <strong>Eliminar</strong> para revocar todos los permisos concedidos.</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <span>PulSay · Centro de Mandos <span class="pop-mark pop-meta" style="font-size: 11px;">Meta</span></span>
+        <div class="footer-links">
+          <a href="./privacy.html">Privacidad</a>
+          <a href="./data-deletion.html">Eliminación de datos</a>
+          <a href="./terms.html">Términos de uso</a>
+          <a href="./">Inicio</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      document.getElementById('themeToggle')?.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        var next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('pulsay_theme_v1', next); } catch (e) {}
+      });
+
+      document.getElementById('clearLocalBtn')?.addEventListener('click', function () {
+        try {
+          Object.keys(localStorage).forEach(function (k) {
+            if (k.indexOf('pulsay') !== -1 || k.indexOf('meta') !== -1) {
+              localStorage.removeItem(k);
+            }
+          });
+          document.getElementById('clearStatus').textContent = '✓ Sesión y datos locales de PulSay eliminados de este navegador.';
+        } catch (e) {
+          document.getElementById('clearStatus').textContent = 'No se pudo acceder a localStorage en este navegador.';
+        }
+      });
+    </script>
+  </body>
+</html>
