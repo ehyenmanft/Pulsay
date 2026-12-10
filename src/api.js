@@ -99,7 +99,9 @@ async function probeBackend(force = false) {
     }
     _healthCache = {
       ok: true,
-      geminiConfigured: Boolean(cfgData.geminiConfigured),
+      geminiConfigured: Boolean(cfgData.geminiConfigured || cfgData.groqConfigured),
+      groqConfigured: Boolean(cfgData.groqConfigured),
+      aiProvider: cfgData.aiProvider || 'local',
       metaConfigured: Boolean(cfgData.metaConfigured),
       threadsOAuthConfigured: Boolean(cfgData.threadsOAuthConfigured),
       threadsAppId: cfgData.threadsAppId || '',
@@ -108,7 +110,7 @@ async function probeBackend(force = false) {
     };
     return _healthCache;
   } catch {
-    _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, threadsOAuthConfigured: false, threadsAppId: '', mediaStorage: 'local', checkedAt: now };
+    _healthCache = { ok: false, geminiConfigured: false, groqConfigured: false, aiProvider: 'local', metaConfigured: false, threadsOAuthConfigured: false, threadsAppId: '', mediaStorage: 'local', checkedAt: now };
     return _healthCache;
   } finally {
     clearTimeout(timer);
@@ -238,7 +240,9 @@ export const api = {
     const health = await probeBackend();
     return {
       metaConfigured: Boolean(cfg.metaAppId || health.metaConfigured),
-      geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured),
+      geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured || health.groqConfigured),
+      groqConfigured: Boolean(health.groqConfigured),
+      aiProvider: health.aiProvider || (cfg.geminiApiKey ? 'gemini' : 'local'),
       threadsOAuthConfigured: Boolean(health.threadsOAuthConfigured),
       threadsAppId: cfg.threadsAppId || health.threadsAppId || cfg.metaAppId || '',
       mediaStorage: health.mediaStorage || 'local',
@@ -251,7 +255,9 @@ export const api = {
     const health = await probeBackend(true);
     return {
       metaConfigured: Boolean(cfg.metaAppId || health.metaConfigured),
-      geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured),
+      geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured || health.groqConfigured),
+      groqConfigured: Boolean(health.groqConfigured),
+      aiProvider: health.aiProvider || (cfg.geminiApiKey ? 'gemini' : 'local'),
       threadsOAuthConfigured: Boolean(health.threadsOAuthConfigured),
       threadsAppId: cfg.threadsAppId || health.threadsAppId || cfg.metaAppId || '',
       mediaStorage: health.mediaStorage || 'local',
@@ -478,7 +484,7 @@ export const api = {
   askGemini: async (message, history) => {
     const session = requireSession();
     const health = await probeBackend();
-    if (health.ok && health.geminiConfigured) {
+    if (health.ok && (health.geminiConfigured || health.groqConfigured)) {
       try {
         const metaContext = await clientGetOverview(session);
         return await backendFetch('/api/gemini/chat', {
@@ -494,7 +500,7 @@ export const api = {
   generateContent: async (params) => {
     const session = requireSession();
     const health = await probeBackend();
-    if (health.ok && health.geminiConfigured) {
+    if (health.ok && (health.geminiConfigured || health.groqConfigured)) {
       try {
         const metaContext = await clientGetOverview(session);
         const page = (metaContext.pages || []).find((p) => p.id === params.pageId);
