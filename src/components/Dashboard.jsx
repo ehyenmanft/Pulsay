@@ -490,7 +490,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
             className="w-full py-2 px-2.5 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-xs font-bold text-slate-900 flex items-center justify-center gap-1.5 btn-tactile cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            Cambiar usuario
+            Cerrar sesión
           </button>
         </div>
       </aside>
