@@ -219,7 +219,7 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <span className="pop-mark-pink text-xs">Exclusivo de Meta</span>
+            <span className="pop-mark-meta text-xs">Exclusivo de Meta</span>
             <span>Accesos directos a business.facebook.com</span>
           </h3>
           <span className="text-[11px] font-bold text-slate-500">

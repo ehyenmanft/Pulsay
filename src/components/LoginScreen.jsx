@@ -31,16 +31,16 @@ const CHANNELS = [
   {
     id: 'ads',
     name: 'Meta Ads',
-    color: '#FFE600',
-    text: '#0B0B0F',
+    color: '#0866FF',
+    text: '#FFFFFF',
     badge: 'ROAS & Presupuestos',
     detail: 'Controla campañas, conjuntos y anuncios en tiempo real. Pausa, escala presupuestos y detecta fatiga creativa al instante.',
   },
   {
     id: 'fb',
     name: 'Facebook Pages',
-    color: '#00D4FF',
-    text: '#0B0B0F',
+    color: '#1877F2',
+    text: '#FFFFFF',
     badge: 'Posts & Alcance',
     detail: 'Visualiza métricas orgánicas, edita publicaciones existentes, programa contenido y responde comentarios desde un solo panel.',
   },
@@ -308,7 +308,7 @@ export default function LoginScreen({
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.08]">
               Gestiona, <span className="pop-mark-yellow">analiza</span> y{' '}
               <span className="pop-mark-pink">ejecuta</span> todo en{' '}
-              <span className="pop-mark-cyan">Meta</span> desde un solo lugar.
+              <span className="pop-mark-meta">Meta</span> desde un solo lugar.
             </h1>
 
             <p className="text-sm sm:text-base text-slate-700 max-w-[58ch] leading-relaxed font-medium">

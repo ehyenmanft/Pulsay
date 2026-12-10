@@ -610,7 +610,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 max-w-2xl">
                         <div className="flex items-center gap-2">
-                          <span className="pop-mark-pink text-[11px]">Diagnóstico Meta en Vivo</span>
+                          <span className="pop-mark-meta text-[11px]">Diagnóstico Meta en Vivo</span>
                           <span className="text-xs font-extrabold text-slate-900">
                             {(data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0
                               ? 'Meta no devolvió ninguna Página de Facebook ni cuenta de Instagram en este token.'
@@ -815,7 +815,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               <h3 className="font-display text-base font-extrabold text-slate-900">
                                 {data?.userProfile?.name || user.name}
                               </h3>
-                              <span className="pop-mark-lime text-[10px]">
+                              <span className={`${user.mode === 'meta' ? 'pop-mark-meta' : 'pop-mark-lime'} text-[10px]`}>
                                 {user.mode === 'meta' ? 'Meta Live' : 'Cuenta PulSay'}
                               </span>
                             </div>
@@ -929,6 +929,73 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                           </div>
                         </form>
                       )}
+
+                      {/* Perfil de Facebook conectado (Solo lectura) */}
+                      {(user.mode === 'meta' || data?.facebookProfile || user?.facebookProfile) && (() => {
+                        const fbProfile = data?.facebookProfile || user?.facebookProfile || {
+                          id: data?.userProfile?.id || user.metaId || user.id,
+                          name: data?.userProfile?.name || user.name,
+                          email: data?.userProfile?.email || user.email,
+                          avatar: data?.userProfile?.avatar || user.avatar,
+                        };
+                        const grantedPerms = data?.metaDiagnostics?.granted || [];
+                        return (
+                          <div className="pt-3 border-t-2 border-[#0B0B0F]/15 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="pop-mark-facebook text-[11px]">Facebook</span>
+                                <span className="text-xs font-extrabold text-slate-900">
+                                  Información del perfil conectado
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FFF8D6] border-2 border-[#0B0B0F] text-[#0B0B0F]">
+                                Solo lectura
+                              </span>
+                            </div>
+
+                            <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {fbProfile.avatar ? (
+                                  <img
+                                    src={fbProfile.avatar}
+                                    alt={fbProfile.name || 'Facebook'}
+                                    className="w-9 h-9 rounded-full border-2 border-[#1877F2] object-cover shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-full bg-[#1877F2] text-white border-2 border-[#0B0B0F] flex items-center justify-center font-extrabold text-xs shrink-0">
+                                    FB
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-bold uppercase text-slate-500">Nombre en Facebook</div>
+                                  <div className="font-extrabold text-slate-900 truncate">{fbProfile.name || '—'}</div>
+                                </div>
+                              </div>
+
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-bold uppercase text-slate-500">ID de Facebook</div>
+                                <div className="font-metric font-bold text-slate-900 truncate">{fbProfile.id || '—'}</div>
+                              </div>
+
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-bold uppercase text-slate-500">Correo de Facebook</div>
+                                <div className="font-semibold text-slate-900 truncate">
+                                  {fbProfile.email || 'No compartido por privacidad'}
+                                </div>
+                              </div>
+
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-bold uppercase text-slate-500">
+                                  Permisos activos ({grantedPerms.length})
+                                </div>
+                                <div className="font-medium text-slate-700 truncate" title={grantedPerms.join(', ')}>
+                                  {grantedPerms.length > 0 ? grantedPerms.join(', ') : 'public_profile (solo lectura)'}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       {/* Tarjetas de Perfiles Instagram y Páginas conectadas */}
                       {((data?.instagramProfiles?.length || 0) > 0 || (data?.pages?.length || 0) > 0) && (
@@ -1297,7 +1364,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                     type="button"
                                     onClick={() => togglePublishTarget(p, plat)}
                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${active
-                                      ? 'bg-blue-600 border-blue-500 text-white'
+                                      ? plat === 'Facebook'
+                                        ? 'bg-[#1877F2] border-[#1877F2] text-white'
+                                        : 'bg-blue-600 border-blue-500 text-white'
                                       : 'bg-white border-slate-200 text-slate-500 hover:text-white'
                                       }`}
                                   >
@@ -1367,7 +1436,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               type="button"
                               onClick={() => setNetworkFilter(tab.id)}
                               className={`px-3 py-1.5 rounded-lg text-xs font-medium btn-tactile cursor-pointer ${networkFilter === tab.id
-                                  ? 'bg-[#0866FF] text-white'
+                                  ? tab.id === 'Facebook'
+                                    ? 'bg-[#1877F2] text-white'
+                                    : 'bg-[#0866FF] text-white'
                                   : 'glass-subtle text-slate-600 hover:text-slate-900'
                                 }`}
                             >

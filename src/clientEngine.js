@@ -765,6 +765,25 @@ export function startMetaBrowserOAuth(metaAppId, metaConfigId = '', reauthorize 
   window.location.href = authUrl.toString();
 }
 
+async function fetchFacebookProfile(accessToken) {
+  let me;
+  try {
+    me = await metaFetch('/me?fields=id,name,first_name,last_name,email,picture.type(large)', accessToken);
+  } catch {
+    me = await metaFetch('/me?fields=id,name,picture.type(large)', accessToken);
+  }
+  return {
+    id: me.id || '',
+    name: me.name || '',
+    firstName: me.first_name || '',
+    lastName: me.last_name || '',
+    email: me.email || '',
+    avatar: me.picture?.data?.url || '',
+    readOnly: true,
+    syncedAt: new Date().toISOString(),
+  };
+}
+
 export async function completeMetaBrowserOAuthFromHash() {
   if (!window.location.hash || !window.location.hash.includes('access_token=')) {
     return null;
@@ -777,15 +796,16 @@ export async function completeMetaBrowserOAuthFromHash() {
   window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
 
   const prevSession = getClientSession();
-  const me = await metaFetch('/me?fields=id,name,email,picture.type(large)', accessToken);
+  const fbProfile = await fetchFacebookProfile(accessToken);
   const mergedUser = {
-    id: prevSession?.user?.id || me.id,
-    metaId: me.id,
-    name: prevSession?.user?.name || me.name,
-    email: prevSession?.user?.email || me.email || '',
+    id: prevSession?.user?.id || fbProfile.id,
+    metaId: fbProfile.id,
+    name: prevSession?.user?.name || fbProfile.name,
+    email: prevSession?.user?.email || fbProfile.email || '',
     phone: prevSession?.user?.phone || '',
     company: prevSession?.user?.company || '',
-    avatar: me.picture?.data?.url || prevSession?.user?.avatar || '',
+    avatar: fbProfile.avatar || prevSession?.user?.avatar || '',
+    facebookProfile: fbProfile,
     mode: 'meta',
     metaConnected: true,
     role: prevSession?.user?.company || 'Cuenta Meta Conectada',
@@ -814,16 +834,19 @@ export async function completeMetaBrowserOAuthFromHash() {
 }
 
 export async function loginWithMetaToken(accessToken) {
-  const me = await metaFetch('/me?fields=id,name,email,picture.type(large)', accessToken.trim());
+  const fbProfile = await fetchFacebookProfile(accessToken.trim());
   const session = {
     mode: 'meta',
     accessToken: accessToken.trim(),
     user: {
-      id: me.id,
-      name: me.name,
-      email: me.email || '',
-      avatar: me.picture?.data?.url || '',
+      id: fbProfile.id,
+      metaId: fbProfile.id,
+      name: fbProfile.name,
+      email: fbProfile.email || '',
+      avatar: fbProfile.avatar || '',
+      facebookProfile: fbProfile,
       mode: 'meta',
+      metaConnected: true,
       role: 'Cuenta Meta Conectada',
     },
   };
@@ -898,6 +921,7 @@ export async function clientGetOverview(session) {
     errors: [],
   };
 
+  let facebookProfile = session.user?.facebookProfile || null;
   let userProfile = {
     id: session.user?.metaId || session.user?.id || '',
     name: session.user?.name || '',
@@ -907,14 +931,15 @@ export async function clientGetOverview(session) {
     avatar: session.user?.avatar || '',
   };
   try {
-    const meRes = await metaFetch('/me?fields=id,name,email,picture.type(large)', token);
+    const fb = await fetchFacebookProfile(token);
+    facebookProfile = fb;
     userProfile = {
-      id: meRes.id || userProfile.id,
-      name: userProfile.name || meRes.name,
-      email: userProfile.email || meRes.email,
+      id: fb.id || userProfile.id,
+      name: userProfile.name || fb.name,
+      email: userProfile.email || fb.email,
       phone: userProfile.phone || '',
       company: userProfile.company || '',
-      avatar: meRes.picture?.data?.url || userProfile.avatar,
+      avatar: fb.avatar || userProfile.avatar,
     };
   } catch (err) {
     metaDiagnostics.errors.push(`Perfil (/me): ${err.message}`);
@@ -1534,6 +1559,7 @@ export async function clientGetOverview(session) {
     mode: 'meta',
     metaDiagnostics,
     userProfile,
+    facebookProfile,
     businesses,
     instagramProfiles,
     adAccounts,

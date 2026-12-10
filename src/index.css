@@ -140,7 +140,9 @@
 .pop-mark-yellow,
 .pop-mark-pink,
 .pop-mark-cyan,
-.pop-mark-lime {
+.pop-mark-lime,
+.pop-mark-meta,
+.pop-mark-facebook {
   display: inline-block;
   padding: 0.04em 0.34em;
   margin: 0 0.04em;
@@ -155,7 +157,9 @@
 .pop-mark-yellow:hover,
 .pop-mark-pink:hover,
 .pop-mark-cyan:hover,
-.pop-mark-lime:hover {
+.pop-mark-lime:hover,
+.pop-mark-meta:hover,
+.pop-mark-facebook:hover {
   transform: rotate(0.5deg) scale(1.03);
 }
 
@@ -180,6 +184,18 @@
   background-color: var(--art-a4);
   color: var(--art-a4-fg);
   transform: rotate(1.1deg);
+}
+
+.pop-mark-meta {
+  background-color: var(--meta-blue) !important;
+  color: #FFFFFF !important;
+  transform: rotate(-0.8deg);
+}
+
+.pop-mark-facebook {
+  background-color: #1877F2 !important;
+  color: #FFFFFF !important;
+  transform: rotate(-0.8deg);
 }
 
 .pop-stamp {
