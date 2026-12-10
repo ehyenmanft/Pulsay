@@ -184,7 +184,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
                     )}
                     {rejected && (
                       <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] inline-flex items-center gap-1">
-                        <ShieldAlert className="w-3 h-3" /> Rechazado por <span className="pop-mark-meta">Meta</span>
+                        <ShieldAlert className="w-3 h-3" /> Rechazado por Meta
                       </span>
                     )}
                   </div>

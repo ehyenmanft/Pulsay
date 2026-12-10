@@ -134,6 +134,18 @@
   box-shadow: var(--art-shadow) !important;
 }
 
+.pop-btn-meta {
+  background-color: var(--meta-blue) !important;
+  color: #FFFFFF !important;
+  border: var(--art-bw) solid var(--art-border) !important;
+  box-shadow: var(--art-shadow-sm) !important;
+  font-weight: 800;
+}
+.pop-btn-meta:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: var(--art-shadow) !important;
+}
+
 /* ============================================================================
    Frases y palabras de énfasis estilizadas y marcadas
    ============================================================================ */

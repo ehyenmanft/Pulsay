@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import BrandText from './BrandText';
 import {
   CheckCircle2,
   Circle,
@@ -99,13 +98,13 @@ export default function MetaSetupGuide({ data, onRefresh }) {
           </span>
           <div>
             <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0B0B0F] flex items-center gap-2">
-              <span>Guía Oficial <span className="pop-mark-meta">Meta</span>: Paso a Paso para Conectar Todo</span>
+              Guía Oficial Meta: Paso a Paso para Conectar Todo
               <span className="font-metric text-[11px] px-2 py-0.5 rounded bg-white border-2 border-[#0B0B0F]">
                 {completedCount}/{steps.length} listos
               </span>
             </h3>
             <p className="text-[11px] font-bold text-[#0B0B0F]/80">
-              Basada en la documentación oficial de <span className="pop-mark-meta">Meta</span> Graph API & Login for Business.
+              Basada en la documentación oficial de Meta Graph API & Login for Business.
             </p>
           </div>
         </div>
@@ -144,7 +143,7 @@ export default function MetaSetupGuide({ data, onRefresh }) {
                     <Circle className="w-4 h-4 text-[#FF2A85] shrink-0" />
                   )}
                   <span className="font-display text-xs sm:text-sm font-extrabold text-slate-900">
-                    Paso {st.num}: <BrandText text={st.title} />
+                    Paso {st.num}: {st.title}
                   </span>
                   <span
                     className={`text-[10px] font-extrabold px-2 py-0.5 rounded border border-[#0B0B0F] ${
@@ -155,11 +154,11 @@ export default function MetaSetupGuide({ data, onRefresh }) {
                   </span>
                 </div>
 
-                <p className="text-[11px] font-semibold text-slate-600"><BrandText text={st.officialNote} /></p>
+                <p className="text-[11px] font-semibold text-slate-600">{st.officialNote}</p>
 
                 <ul className="list-disc pl-5 text-xs text-slate-800 space-y-0.5">
                   {st.howTo.map((line, i) => (
-                    <li key={i}><BrandText text={line} /></li>
+                    <li key={i}>{line}</li>
                   ))}
                 </ul>
               </div>
@@ -171,7 +170,7 @@ export default function MetaSetupGuide({ data, onRefresh }) {
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-xs font-extrabold text-[#0B0B0F] inline-flex items-center gap-1.5 shrink-0 self-start btn-tactile"
                 >
-                  <BrandText text={st.linkLabel} /> <ExternalLink className="w-3.5 h-3.5" />
+                  {st.linkLabel} <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               ) : (
                 <div className="flex flex-wrap gap-2 shrink-0 self-start">

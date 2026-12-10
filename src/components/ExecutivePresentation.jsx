@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import BrandText from './BrandText';
 import {
   Presentation,
   ChevronLeft,
@@ -422,11 +421,11 @@ function SlideCard({ slide, artStyle, expanded = false }) {
         />
 
         <h4 className={`font-display font-extrabold text-slate-900 ${expanded ? 'text-lg sm:text-xl' : 'text-base'}`}>
-          <BrandText text={slide.title} />
+          {slide.title}
         </h4>
 
         <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
-          <BrandText text={slide.summary} />
+          {slide.summary}
         </p>
 
         <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-1">
@@ -434,7 +433,7 @@ function SlideCard({ slide, artStyle, expanded = false }) {
             <Sparkles className="w-3.5 h-3.5" />
             <span>Explicación detallada</span>
           </div>
-          <p className="text-xs text-slate-700 leading-relaxed"><BrandText text={slide.why} /></p>
+          <p className="text-xs text-slate-700 leading-relaxed">{slide.why}</p>
         </div>
       </div>
 

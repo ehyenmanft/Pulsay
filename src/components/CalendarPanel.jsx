@@ -49,7 +49,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
               <CalendarClock className="w-4 h-4 text-[#C084FC]" />
             </div>
             <div>
-              <h3 className="font-display text-sm font-semibold text-slate-900">Programador Nativo de <span className="pop-mark-meta">Meta</span></h3>
+              <h3 className="font-display text-sm font-semibold text-slate-900">Programador Nativo de Meta</h3>
               <p className="text-[11px] text-slate-500">Programa publicaciones futuras sin usar Metricool ni Hootsuite</p>
             </div>
           </div>
@@ -91,7 +91,7 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
                     : 'glass-subtle text-slate-500 hover:text-white'
                 }`}
               >
-                {plat === 'Facebook' ? <span className="pop-mark-facebook">Facebook</span> : plat}
+                {plat}
               </button>
             );
           })}

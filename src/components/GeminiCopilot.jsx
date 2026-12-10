@@ -193,7 +193,7 @@ export default function GeminiCopilot({ user, metaData, geminiConfigured, onExec
 
                     {action.status === 'executed' && (
                       <div className="text-emerald-400 text-[11px] font-medium flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Acción ejecutada en <span className="pop-mark-meta">Meta</span>
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Acción ejecutada en Meta
                       </div>
                     )}
                     {action.status === 'dismissed' && (
@@ -209,7 +209,7 @@ export default function GeminiCopilot({ user, metaData, geminiConfigured, onExec
         {loading && (
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin text-violet-400" />
-            Analizando tus cuentas de <span className="pop-mark-meta">Meta</span>...
+            Analizando tus cuentas de Meta...
           </div>
         )}
       </div>
