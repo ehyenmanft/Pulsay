@@ -32,17 +32,19 @@ import {
   loginPulSayUser,
   loginWithMetaToken,
   registerPulSayUser,
+  removeThreadsCredentials,
   removeWhatsAppCredentials,
   saveClientConfig,
   saveClientSession,
   saveThreadsCredentials,
   saveWhatsAppCredentials,
   startMetaBrowserOAuth,
+  startThreadsBrowserOAuth,
   updatePulSayProfile,
 } from './clientEngine';
 
 const LS_BACKEND_TOKEN = 'pulsay_backend_token_v1';
-let _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, checkedAt: 0 };
+let _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, threadsOAuthConfigured: false, threadsAppId: '', mediaStorage: 'local', checkedAt: 0 };
 
 function getBackendToken() {
   try {
@@ -99,11 +101,14 @@ async function probeBackend(force = false) {
       ok: true,
       geminiConfigured: Boolean(cfgData.geminiConfigured),
       metaConfigured: Boolean(cfgData.metaConfigured),
+      threadsOAuthConfigured: Boolean(cfgData.threadsOAuthConfigured),
+      threadsAppId: cfgData.threadsAppId || '',
+      mediaStorage: cfgData.mediaStorage || 'local',
       checkedAt: now,
     };
     return _healthCache;
   } catch {
-    _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, checkedAt: now };
+    _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, threadsOAuthConfigured: false, threadsAppId: '', mediaStorage: 'local', checkedAt: now };
     return _healthCache;
   } finally {
     clearTimeout(timer);
@@ -173,6 +178,60 @@ function requireSession() {
   return session;
 }
 
+async function completeThreadsOAuthFromQuery() {
+  if (typeof window === 'undefined' || !window.location.search) return null;
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const state = params.get('state') || '';
+  const err = params.get('error');
+  if (!state.startsWith('pulsay_threads_') && !sessionStorage.getItem('pulsay_threads_oauth_state')) {
+    return null;
+  }
+  const expectedState = sessionStorage.getItem('pulsay_threads_oauth_state') || '';
+  sessionStorage.removeItem('pulsay_threads_oauth_state');
+
+  const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+  window.history.replaceState({}, document.title, window.location.pathname);
+
+  if (err) {
+    throw new Error(params.get('error_description') || err);
+  }
+  if (!code || (expectedState && state !== expectedState)) {
+    return null;
+  }
+
+  const exchange = await backendFetch('/api/auth/threads/exchange', {
+    method: 'POST',
+    body: JSON.stringify({ code: code.replace(/#_$/, ''), redirectUri: cleanUrl }),
+  }, false);
+
+  let session = getClientSession();
+  if (!session) {
+    session = {
+      mode: 'pulsay',
+      accessToken: '',
+      user: {
+        id: `th_${exchange.threadsUserId}`,
+        name: exchange.profile?.name || 'Usuario Threads',
+        email: '',
+        avatar: exchange.profile?.avatar || '',
+        mode: 'pulsay',
+        metaConnected: false,
+        role: 'Cuenta Threads Conectada',
+      },
+    };
+    saveClientSession(session);
+  }
+
+  await saveThreadsCredentials(session, {
+    threadsUserId: exchange.threadsUserId,
+    threadsAccessToken: exchange.threadsAccessToken,
+    profile: exchange.profile,
+  });
+  await syncSessionToBackend(session);
+  return session;
+}
+
 export const api = {
   getConfigStatus: async () => {
     const cfg = getClientConfig();
@@ -180,6 +239,9 @@ export const api = {
     return {
       metaConfigured: Boolean(cfg.metaAppId || health.metaConfigured),
       geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured),
+      threadsOAuthConfigured: Boolean(health.threadsOAuthConfigured),
+      threadsAppId: cfg.threadsAppId || health.threadsAppId || cfg.metaAppId || '',
+      mediaStorage: health.mediaStorage || 'local',
       backendConnected: health.ok,
       config: cfg,
     };
@@ -190,11 +252,18 @@ export const api = {
     return {
       metaConfigured: Boolean(cfg.metaAppId || health.metaConfigured),
       geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured),
+      threadsOAuthConfigured: Boolean(health.threadsOAuthConfigured),
+      threadsAppId: cfg.threadsAppId || health.threadsAppId || cfg.metaAppId || '',
+      mediaStorage: health.mediaStorage || 'local',
       backendConnected: health.ok,
       config: cfg,
     };
   },
   getMe: async () => {
+    const threadsSession = await completeThreadsOAuthFromQuery();
+    if (threadsSession) {
+      return { authenticated: true, user: threadsSession.user };
+    }
     const oauthSession = await completeMetaBrowserOAuthFromHash();
     if (oauthSession) {
       probeBackend().then((h) => h.ok && syncSessionToBackend(oauthSession));
@@ -211,6 +280,18 @@ export const api = {
       throw new Error('Falta configurar el Meta App ID en appConfig.js.');
     }
     startMetaBrowserOAuth(metaAppId, metaConfigId, reauthorize, useStandardScopes);
+  },
+  startThreadsOAuth: async (customAppId = '') => {
+    const health = await probeBackend();
+    if (!health.ok) {
+      throw new Error('Para conectar Threads en 1 clic activa el backend (VITE_BACKEND_URL) o pega tu Token abajo.');
+    }
+    const cfg = getClientConfig();
+    const appId = customAppId || cfg.threadsAppId || health.threadsAppId || cfg.metaAppId;
+    if (!appId) {
+      throw new Error('Falta configurar THREADS_APP_ID o META_APP_ID.');
+    }
+    startThreadsBrowserOAuth(appId);
   },
   loginWithToken: async (token) => {
     const session = await loginWithMetaToken(token);
@@ -333,7 +414,32 @@ export const api = {
   },
   saveThreadsCredentials: async (creds) => {
     const session = requireSession();
-    return saveThreadsCredentials(session, creds);
+    const saved = await saveThreadsCredentials(session, creds);
+    const health = await probeBackend();
+    if (health.ok && saved?.threadsCreds) {
+      try {
+        await backendFetch('/api/auth/threads/manual', {
+          method: 'POST',
+          body: JSON.stringify(saved.threadsCreds),
+        });
+      } catch {
+        // Guardado local en el navegador
+      }
+    }
+    return saved;
+  },
+  removeThreadsCredentials: async () => {
+    const session = requireSession();
+    const res = removeThreadsCredentials(session);
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch('/api/auth/threads', { method: 'DELETE' });
+      } catch {
+        // ignore
+      }
+    }
+    return res;
   },
   saveWhatsAppCredentials: async (creds) => {
     const session = requireSession();

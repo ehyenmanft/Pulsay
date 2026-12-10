@@ -28,6 +28,12 @@ import {
   updateCampaignBudget,
 } from './metaClient.js';
 import { askGeminiCopilot, generateStudioProposals } from './geminiClient.js';
+import { getMediaStorageDriver, uploadMediaBuffer } from './mediaStorage.js';
+import {
+  exchangeThreadsCodeForToken,
+  getThreadsConfig,
+  publishThreadsPost,
+} from './threadsClient.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -141,10 +147,60 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/auth/config-status', (_req, res) => {
+  const threadsCfg = getThreadsConfig();
   res.json({
     metaConfigured: Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET),
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    threadsOAuthConfigured: Boolean(threadsCfg.appId && threadsCfg.appSecret),
+    threadsAppId: threadsCfg.appId || '',
+    mediaStorage: getMediaStorageDriver(),
   });
+});
+
+// ============================================================================
+// OAuth 2.0 y Vinculación de Threads
+// ============================================================================
+app.post('/api/auth/threads/exchange', async (req, res) => {
+  try {
+    const { code, redirectUri } = req.body || {};
+    if (!code || !redirectUri) {
+      return res.status(400).json({ error: 'Faltan code y redirectUri de Threads' });
+    }
+    const result = await exchangeThreadsCodeForToken({ code, redirectUri });
+    const session = getAuthSession(req);
+    if (session?.user?.id) {
+      saveUserAutomation(session.user.id, {
+        threadsCreds: {
+          threadsUserId: result.threadsUserId,
+          threadsAccessToken: result.threadsAccessToken,
+          profile: result.profile,
+        },
+      });
+    }
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/threads/manual', requireAuth, (req, res) => {
+  const { threadsUserId = '', threadsAccessToken = '', profile = null } = req.body || {};
+  if (!threadsAccessToken.trim()) {
+    return res.status(400).json({ error: 'Falta el Access Token de Threads' });
+  }
+  saveUserAutomation(req.session.user?.id, {
+    threadsCreds: {
+      threadsUserId: String(threadsUserId).trim(),
+      threadsAccessToken: String(threadsAccessToken).trim(),
+      profile,
+    },
+  });
+  res.json({ ok: true });
+});
+
+app.delete('/api/auth/threads', requireAuth, (req, res) => {
+  saveUserAutomation(req.session.user?.id, { threadsCreds: null });
+  res.json({ ok: true });
 });
 
 app.get('/api/auth/me', (req, res) => {
@@ -401,9 +457,9 @@ app.post('/api/meta/comments/:id/reply', requireAuth, async (req, res) => {
 });
 
 // ============================================================================
-// Subida directa de multimedia (Drag & Drop)
+// Subida directa de multimedia (Drag & Drop + Cloudinary / S3-R2 / Local)
 // ============================================================================
-app.post('/api/media/upload', (req, res) => {
+app.post('/api/media/upload', async (req, res) => {
   try {
     const { filename = 'media.png', mimeType = '', dataBase64 = '' } = req.body || {};
     if (!dataBase64) return res.status(400).json({ error: 'Archivo vacío' });
@@ -417,10 +473,17 @@ app.post('/api/media/upload', (req, res) => {
     const buffer = Buffer.from(cleanBase64, 'base64');
     const ext = path.extname(filename) || (mimeType.startsWith('video/') ? '.mp4' : '.png');
     const safeName = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
-    fs.writeFileSync(path.join(UPLOADS_DIR, safeName), buffer);
+    const dataUri = dataBase64.startsWith('data:') ? dataBase64 : `data:${mimeType};base64,${cleanBase64}`;
 
-    const hostUrl = `${req.protocol}://${req.get('host')}`;
-    res.json({ ok: true, url: `${hostUrl}/uploads/${safeName}` });
+    const uploaded = await uploadMediaBuffer({
+      buffer,
+      dataUri,
+      safeName,
+      mimeType,
+      uploadsDir: UPLOADS_DIR,
+      req,
+    });
+    res.json({ ok: true, url: uploaded.url, provider: uploaded.provider });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -566,6 +629,16 @@ async function publishScheduledJob(job) {
           body: JSON.stringify({ creation_id: createData.id }),
         }
       );
+    } else if (plat === 'Threads') {
+      const threadsCreds = getUserAutomation(job.userId)?.threadsCreds;
+      if (threadsCreds?.threadsUserId && threadsCreds?.threadsAccessToken) {
+        await publishThreadsPost({
+          threadsUserId: threadsCreds.threadsUserId,
+          threadsAccessToken: threadsCreds.threadsAccessToken,
+          text: job.message,
+          imageUrl: job.imageUrl,
+        });
+      }
     }
   }
 }

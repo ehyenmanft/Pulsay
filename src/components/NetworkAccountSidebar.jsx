@@ -69,7 +69,7 @@ function NetworkDetailContent({
     facebook: pages.length || (fbProfile ? 1 : 0),
     instagram: igProfiles.length,
     ads: adAccounts.length,
-    threads: postsByNet.threads.length,
+    threads: data?.threadsConnected ? Math.max(1, postsByNet.threads.length) : postsByNet.threads.length,
     whatsapp: waAccounts.length,
   };
 
@@ -114,7 +114,7 @@ function NetworkDetailContent({
 
   const handleSaveThreads = async (e) => {
     e.preventDefault();
-    if (!threadsUserId.trim() || !threadsToken.trim()) return;
+    if (!threadsToken.trim()) return;
     try {
       await api.saveThreadsCredentials({
         threadsUserId,
@@ -123,8 +123,26 @@ function NetworkDetailContent({
       setShowThreadsForm(false);
       setThreadsUserId('');
       setThreadsToken('');
-      showToast?.('Cuenta de Threads vinculada');
+      showToast?.('Cuenta de Threads vinculada correctamente');
       await onRefresh?.();
+    } catch (err) {
+      showToast?.(err.message, 'error');
+    }
+  };
+
+  const handleRemoveThreads = async () => {
+    try {
+      await api.removeThreadsCredentials();
+      showToast?.('Cuenta de Threads desvinculada');
+      await onRefresh?.();
+    } catch (err) {
+      showToast?.(err.message, 'error');
+    }
+  };
+
+  const handleStartThreadsOAuth = async () => {
+    try {
+      await api.startThreadsOAuth();
     } catch (err) {
       showToast?.(err.message, 'error');
     }
@@ -448,13 +466,43 @@ function NetworkDetailContent({
         {/* 4. THREADS */}
         {activeNet === 'threads' && (
           <div className="space-y-3">
-            <div className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] space-y-1.5">
+            <div className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-extrabold text-slate-900">Actividad en Threads</div>
                 <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border border-[#0B0B0F] ${data?.threadsConnected ? 'bg-[#B8FF00] text-[#0B0B0F]' : 'bg-[#FFE600] text-[#0B0B0F]'}`}>
                   {data?.threadsConnected ? 'Conectado' : 'Sin vincular'}
                 </span>
               </div>
+
+              {data?.threadsConnected && data?.threadsProfile && (
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#0B0B0F]/10">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {data.threadsProfile.avatar ? (
+                      <img src={data.threadsProfile.avatar} alt={data.threadsProfile.username || 'Threads'} className="w-8 h-8 rounded-full border-2 border-[#0B0B0F] object-cover shrink-0" />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-[#0B0B0F] text-white flex items-center justify-center text-[10px] font-extrabold shrink-0">
+                        @
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-slate-900 truncate">
+                        {data.threadsProfile.username ? `@${data.threadsProfile.username}` : data.threadsProfile.name}
+                      </div>
+                      <div className="text-[10px] font-metric text-slate-500 truncate">
+                        ID: {data.threadsProfile.id || '—'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveThreads}
+                    className="text-[10px] font-bold text-[#FF2A85] hover:underline shrink-0 cursor-pointer"
+                  >
+                    Desvincular
+                  </button>
+                </div>
+              )}
+
               <div className="font-metric text-[11px] text-slate-700">
                 {postsByNet.threads.length} publicaciones ·{' '}
                 {postsByNet.threads.reduce((s, p) => s + (p.likes || 0), 0)} likes ·{' '}
@@ -465,30 +513,39 @@ function NetworkDetailContent({
             <div className="rounded-xl p-3 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-2">
               <button
                 type="button"
-                onClick={() => setShowThreadsForm((v) => !v)}
+                onClick={handleStartThreadsOAuth}
                 className="w-full py-2 px-2.5 rounded-xl bg-[#0B0B0F] text-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
               >
-                {showThreadsForm ? 'Cerrar configuración' : data?.threadsConnected ? 'Actualizar cuenta de Threads' : 'Conectar cuenta de Threads'}
+                {data?.threadsConnected ? 'Reconectar Threads en 1 clic' : 'Conectar Threads con Meta (1 clic)'}
+              </button>
+              <p className="text-[10px] text-slate-600 leading-snug">
+                Autoriza Threads OAuth 2.0 en 1 clic (requiere backend activo) o conecta pegando tu Access Token.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowThreadsForm((v) => !v)}
+                className="w-full py-1.5 px-2.5 rounded-xl bg-white border-2 border-[#0B0B0F] text-[11px] font-bold text-slate-900 hover:bg-[#FFF8D6] cursor-pointer"
+              >
+                {showThreadsForm ? 'Cerrar configuración manual' : '¿Ya tienes tu Token? Conectar manualmente'}
               </button>
               {showThreadsForm && (
                 <form onSubmit={handleSaveThreads} className="space-y-2 pt-1">
                   <p className="text-[10px] text-slate-600 leading-snug">
-                    Ingresa tu Threads User ID y Access Token de Threads API para publicar desde PulSay.
+                    Pega tu Threads Access Token; el Threads User ID se autodetectará si lo dejas vacío.
                   </p>
-                  <input
-                    type="text"
-                    required
-                    value={threadsUserId}
-                    onChange={(e) => setThreadsUserId(e.target.value)}
-                    placeholder="Threads User ID *"
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
-                  />
                   <input
                     type="password"
                     required
                     value={threadsToken}
                     onChange={(e) => setThreadsToken(e.target.value)}
                     placeholder="Threads Access Token *"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={threadsUserId}
+                    onChange={(e) => setThreadsUserId(e.target.value)}
+                    placeholder="Threads User ID (opcional, se autodetecta)"
                     className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
                   />
                   <button

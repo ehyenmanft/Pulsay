@@ -347,12 +347,14 @@ export function getClientConfig() {
       ...local,
       metaAppId: local.metaAppId || APP_CONFIG.META_APP_ID,
       metaConfigId: local.metaConfigId || APP_CONFIG.META_CONFIG_ID,
+      threadsAppId: local.threadsAppId || APP_CONFIG.THREADS_APP_ID || '',
       backendUrl: local.backendUrl || APP_CONFIG.BACKEND_URL,
     };
   } catch {
     return {
       metaAppId: APP_CONFIG.META_APP_ID,
       metaConfigId: APP_CONFIG.META_CONFIG_ID,
+      threadsAppId: APP_CONFIG.THREADS_APP_ID || '',
       backendUrl: APP_CONFIG.BACKEND_URL,
     };
   }
@@ -832,13 +834,127 @@ function writeMetaUserStore(userId, patch) {
   return next;
 }
 
-export function saveThreadsCredentials(session, { threadsUserId, threadsAccessToken }) {
+export async function saveThreadsCredentials(session, { threadsUserId = '', threadsAccessToken = '', profile = null }) {
+  const cleanToken = String(threadsAccessToken || '').trim();
+  let cleanId = String(threadsUserId || '').trim();
+  let resolvedProfile = profile;
+
+  if (cleanToken && (!resolvedProfile || !cleanId)) {
+    try {
+      const meUrl = new URL('https://graph.threads.net/v1.0/me');
+      meUrl.searchParams.set('fields', 'id,username,name,threads_profile_picture_url,threads_biography');
+      meUrl.searchParams.set('access_token', cleanToken);
+      const res = await fetch(meUrl.toString());
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.id) {
+        cleanId = String(data.id);
+        resolvedProfile = {
+          id: cleanId,
+          username: data.username || '',
+          name: data.name || (data.username ? `@${data.username}` : 'Cuenta Threads'),
+          avatar: data.threads_profile_picture_url || '',
+          biography: data.threads_biography || '',
+        };
+      }
+    } catch {
+      // Usar valores provistos si falla autodetección
+    }
+  }
+
+  if (!cleanId) {
+    throw new Error('No se pudo detectar el Threads User ID. Verifica el token o ingrésalo manualmente.');
+  }
+
   return writeMetaUserStore(session?.user?.id, {
     threadsCreds: {
-      threadsUserId: (threadsUserId || '').trim(),
-      threadsAccessToken: (threadsAccessToken || '').trim(),
+      threadsUserId: cleanId,
+      threadsAccessToken: cleanToken,
+      profile: resolvedProfile || null,
     },
   });
+}
+
+export function removeThreadsCredentials(session) {
+  return writeMetaUserStore(session?.user?.id, { threadsCreds: null });
+}
+
+export function startThreadsBrowserOAuth(threadsAppId) {
+  const redirectUri = `${window.location.origin}${window.location.pathname}`;
+  const state = `pulsay_threads_${Math.random().toString(36).slice(2, 12)}`;
+  try {
+    sessionStorage.setItem('pulsay_threads_oauth_state', state);
+  } catch {
+    // ignore
+  }
+  const authUrl = new URL('https://threads.net/oauth/authorize');
+  authUrl.searchParams.set('client_id', threadsAppId);
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('scope', 'threads_basic,threads_content_publish');
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('state', state);
+  window.location.href = authUrl.toString();
+}
+
+async function fetchThreadsAccountData(threadsCreds) {
+  if (!threadsCreds?.threadsAccessToken) {
+    return { profile: null, posts: [] };
+  }
+  const token = threadsCreds.threadsAccessToken;
+  let profile = threadsCreds.profile || {
+    id: threadsCreds.threadsUserId || '',
+    username: '',
+    name: 'Cuenta Threads',
+    avatar: '',
+    biography: '',
+  };
+  const posts = [];
+
+  try {
+    const [meRes, threadsRes] = await Promise.all([
+      fetch(
+        `https://graph.threads.net/v1.0/me?fields=id,username,name,threads_profile_picture_url,threads_biography&access_token=${encodeURIComponent(token)}`
+      ),
+      fetch(
+        `https://graph.threads.net/v1.0/me/threads?fields=id,text,media_type,media_url,permalink,timestamp&limit=10&access_token=${encodeURIComponent(token)}`
+      ),
+    ]);
+    if (meRes.ok) {
+      const meData = await meRes.json().catch(() => ({}));
+      if (meData.id) {
+        profile = {
+          id: String(meData.id),
+          username: meData.username || profile.username || '',
+          name: meData.name || (meData.username ? `@${meData.username}` : profile.name),
+          avatar: meData.threads_profile_picture_url || profile.avatar || '',
+          biography: meData.threads_biography || profile.biography || '',
+        };
+      }
+    }
+    if (threadsRes.ok) {
+      const tData = await threadsRes.json().catch(() => ({}));
+      const pageLabel = profile.username ? `@${profile.username}` : profile.name || 'Threads';
+      for (const item of tData.data || []) {
+        posts.push({
+          id: `th_${item.id}`,
+          pageId: profile.id || threadsCreds.threadsUserId || 'threads',
+          pageName: pageLabel,
+          platform: 'Threads',
+          message: item.text || '(Hilo multimedia)',
+          imageUrl: item.media_type === 'IMAGE' ? item.media_url || '' : '',
+          permalink: item.permalink || '',
+          createdAt: item.timestamp || new Date().toISOString(),
+          likes: 0,
+          commentsCount: 0,
+          reach: 0,
+          comments: [],
+        });
+      }
+    }
+  } catch {
+    // Mantener caché de perfil si Threads API no responde
+  }
+
+  return { profile, posts };
 }
 
 export function saveWhatsAppCredentials(session, { wabaId, phoneNumberId, displayPhone, verifiedName }) {
@@ -1069,7 +1185,10 @@ export async function clientGetOverview(session) {
 
   if (session.mode === 'pulsay' || !session.accessToken) {
     const metaExtras = readMetaUserStore(session.user?.id);
-    const manualWa = await resolveManualWhatsAppAccount(metaExtras, null);
+    const [manualWa, threadsData] = await Promise.all([
+      resolveManualWhatsAppAccount(metaExtras, null),
+      fetchThreadsAccountData(metaExtras.threadsCreds),
+    ]);
     return {
       mode: 'pulsay',
       metaConnected: false,
@@ -1088,7 +1207,8 @@ export async function clientGetOverview(session) {
       pages: [],
       whatsappAccounts: manualWa ? [manualWa] : [],
       threadsConnected: Boolean(metaExtras.threadsCreds?.threadsAccessToken && metaExtras.threadsCreds?.threadsUserId),
-      posts: [],
+      threadsProfile: threadsData.profile,
+      posts: threadsData.posts,
       conversations: [],
       timeseries: [],
       adSets: [],
@@ -1097,7 +1217,7 @@ export async function clientGetOverview(session) {
       scheduledPosts: metaExtras.localScheduled || [],
       rules: metaExtras.rules || [],
       leads: [],
-      commentTriggers: metaExtras.commentTriggers || [],
+      commentTriggers: metaExtras.triggers || metaExtras.commentTriggers || [],
       quickReplies: [
         '¡Hola! Con gusto te compartimos los detalles.',
         '¿En qué podemos ayudarte hoy?',
@@ -1729,9 +1849,16 @@ export async function clientGetOverview(session) {
   }
 
   const metaExtras = readMetaUserStore(session.user?.id);
-  const resolvedWa = await resolveManualWhatsAppAccount(metaExtras, token);
+  const [resolvedWa, threadsData] = await Promise.all([
+    resolveManualWhatsAppAccount(metaExtras, token),
+    fetchThreadsAccountData(metaExtras.threadsCreds),
+  ]);
   if (resolvedWa && !whatsappAccounts.some((w) => w.id === resolvedWa.id)) {
     whatsappAccounts.unshift(resolvedWa);
+  }
+  const seenPostIds = new Set(posts.map((p) => p.id));
+  for (const tp of threadsData.posts) {
+    if (!seenPostIds.has(tp.id)) posts.push(tp);
   }
 
   const mergedLeads = leads.map((l) => {
@@ -1756,6 +1883,7 @@ export async function clientGetOverview(session) {
     pages,
     whatsappAccounts,
     threadsConnected: Boolean(metaExtras.threadsCreds?.threadsAccessToken && metaExtras.threadsCreds?.threadsUserId),
+    threadsProfile: threadsData.profile,
     posts,
     conversations,
     timeseries,

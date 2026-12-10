@@ -28,6 +28,7 @@ jobs:
         run: npm run build
         env:
           VITE_BACKEND_URL: ${{ secrets.VITE_BACKEND_URL }}
+          VITE_THREADS_APP_ID: ${{ secrets.VITE_THREADS_APP_ID }}
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@v4

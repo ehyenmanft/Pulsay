@@ -6,8 +6,8 @@ Plataforma web de gestión unificada para **Meta Ads, Facebook Pages, Instagram 
 
 ### 1. Modo Híbrido (Frontend en GitHub Pages + Backend 24/7)
 1. Despliega el backend incluido (`server/index.js`) en **Render** (`render.yaml`), **Railway** (`railway.json`) o mediante **Docker** (`Dockerfile`).
-2. Configura en el servidor las variables de `.env.example` (`META_APP_ID`, `META_APP_SECRET`, `GEMINI_API_KEY`, `SESSION_SECRET`, `CLIENT_URL`).
-3. En tu repositorio de GitHub ve a **Settings → Secrets and variables → Actions** y agrega el secreto `VITE_BACKEND_URL` con la URL HTTPS pública del backend (ej. `https://pulsay-backend.onrender.com`).
+2. Configura en el servidor las variables de `.env.example` (`META_APP_ID`, `META_APP_SECRET`, `GEMINI_API_KEY`, `SESSION_SECRET`, `CLIENT_URL`, más `THREADS_APP_ID`/`THREADS_APP_SECRET` para Threads OAuth en 1 clic y `CLOUDINARY_*` o `S3_*` para multimedia permanente).
+3. En tu repositorio de GitHub ve a **Settings → Secrets and variables → Actions** y agrega el secreto `VITE_BACKEND_URL` con la URL HTTPS pública del backend (ej. `https://pulsay-backend.onrender.com`) y opcionalmente `VITE_THREADS_APP_ID`.
 4. Al hacer push a `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) compila `dist/` y lo publica en `gh-pages`.
 
 ### 2. Despliegue Unificado (Frontend + Backend en un solo servicio)

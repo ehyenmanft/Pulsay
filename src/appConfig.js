@@ -2,6 +2,7 @@
 export const APP_CONFIG = {
   META_APP_ID: import.meta.env.VITE_META_APP_ID || '1620753846754399',
   META_CONFIG_ID: import.meta.env.VITE_META_CONFIG_ID || '1163949699947007',
+  THREADS_APP_ID: import.meta.env.VITE_THREADS_APP_ID || '',
   BACKEND_URL: import.meta.env.VITE_BACKEND_URL || '',
   AMPLIFY_API_URL: import.meta.env.VITE_AMPLIFY_API_URL || 'https://pulsay.backend.amplify.app',
   AMPLIFY_PUBLISHABLE_KEY:
