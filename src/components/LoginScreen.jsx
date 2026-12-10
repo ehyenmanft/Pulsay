@@ -707,7 +707,7 @@ export default function LoginScreen({
 
       <footer className="border-t-[2.5px] border-[#0B0B0F] bg-white py-5 px-4 sm:px-8">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-600">
-          <span>PulSay · Centro de Mandos Meta · Edición Pop Art</span>
+          <span>PulSay · Operado por EMPRENDIMIENTO JAMES ARANDA (RIF: J-508784014)</span>
           <div className="flex items-center gap-4">
             <a href="./privacy.html" className="hover:text-[#FF2A85] transition-colors">Política de Privacidad</a>
             <a href="./data-deletion.html" className="hover:text-[#FF2A85] transition-colors">Eliminación de datos</a>
