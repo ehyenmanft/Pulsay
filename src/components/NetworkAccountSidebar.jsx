@@ -27,8 +27,15 @@ function NetworkDetailContent({
   user,
   data,
   onNavigateTab,
+  onRefresh,
+  showToast,
   onCloseMobile,
 }) {
+  const [showWaForm, setShowWaForm] = useState(false);
+  const [waPhoneId, setWaPhoneId] = useState('');
+  const [waWabaId, setWaWabaId] = useState('');
+  const [waDisplayPhone, setWaDisplayPhone] = useState('');
+  const [waName, setWaName] = useState('');
   const pages = data?.pages || [];
   const igProfiles = data?.instagramProfiles || [];
   const adAccounts = data?.adAccounts || [];
@@ -68,6 +75,38 @@ function NetworkDetailContent({
   const goToModule = (tab) => {
     onNavigateTab?.(tab);
     onCloseMobile?.();
+  };
+
+  const handleSaveWa = async (e) => {
+    e.preventDefault();
+    if (!waPhoneId.trim() && !waWabaId.trim()) return;
+    try {
+      await api.saveWhatsAppCredentials({
+        phoneNumberId: waPhoneId,
+        wabaId: waWabaId,
+        displayPhone: waDisplayPhone,
+        verifiedName: waName,
+      });
+      setShowWaForm(false);
+      setWaPhoneId('');
+      setWaWabaId('');
+      setWaDisplayPhone('');
+      setWaName('');
+      showToast?.('Cuenta de WhatsApp Business vinculada');
+      await onRefresh?.();
+    } catch (err) {
+      showToast?.(err.message, 'error');
+    }
+  };
+
+  const handleRemoveWa = async () => {
+    try {
+      await api.removeWhatsAppCredentials();
+      showToast?.('Vinculación manual de WhatsApp eliminada');
+      await onRefresh?.();
+    } catch (err) {
+      showToast?.(err.message, 'error');
+    }
   };
 
   return (
@@ -438,9 +477,76 @@ function NetworkDetailContent({
                     </div>
                   )}
                   <div className="text-[10px] font-metric text-slate-500 truncate">ID: {wa.id}</div>
+                  {wa.manual && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveWa}
+                      className="text-[10px] font-bold text-[#FF2A85] hover:underline cursor-pointer"
+                    >
+                      Desvincular cuenta manual
+                    </button>
+                  )}
                 </div>
               ))
             )}
+
+            {/* Conectar WhatsApp Business desde PulSay */}
+            <div className="rounded-xl p-3 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-2">
+              <button
+                type="button"
+                onClick={() => api.startMetaOAuth(true, true)}
+                className="w-full py-2 px-2.5 rounded-xl bg-[#25D366] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-[11px] font-extrabold btn-tactile cursor-pointer"
+              >
+                Conectar WhatsApp con Meta
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowWaForm((v) => !v)}
+                className="w-full py-1.5 px-2.5 rounded-xl bg-white border-2 border-[#0B0B0F] text-[11px] font-bold text-slate-900 hover:bg-[#FFF8D6] cursor-pointer"
+              >
+                {showWaForm ? 'Cerrar vinculación manual' : 'Vincular Phone Number ID'}
+              </button>
+              {showWaForm && (
+                <form onSubmit={handleSaveWa} className="space-y-1.5 pt-1">
+                  <input
+                    type="text"
+                    required
+                    value={waPhoneId}
+                    onChange={(e) => setWaPhoneId(e.target.value)}
+                    placeholder="Phone Number ID (obligatorio)"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={waWabaId}
+                    onChange={(e) => setWaWabaId(e.target.value)}
+                    placeholder="WABA ID (opcional)"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={waDisplayPhone}
+                    onChange={(e) => setWaDisplayPhone(e.target.value)}
+                    placeholder="Número visible (ej. +58 412...)"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={waName}
+                    onChange={(e) => setWaName(e.target.value)}
+                    placeholder="Nombre del negocio (opcional)"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full py-1.5 px-2.5 rounded-lg pop-btn-primary text-[11px] cursor-pointer"
+                  >
+                    Guardar WhatsApp
+                  </button>
+                </form>
+              )}
+            </div>
+
             <div className="rounded-xl p-3 bg-white border-2 border-[#0B0B0F] text-[11px] space-y-1">
               <div className="font-extrabold text-slate-900">Difusiones WhatsApp</div>
               <div className="font-metric text-slate-700">{postsByNet.whatsapp.length} envíos registrados</div>
@@ -478,6 +584,8 @@ export default function NetworkAccountSidebar({
   user,
   data,
   onNavigateTab,
+  onRefresh,
+  showToast,
   mobileOpen,
   onCloseMobile,
 }) {
@@ -496,6 +604,8 @@ export default function NetworkAccountSidebar({
           user={user}
           data={data}
           onNavigateTab={onNavigateTab}
+          onRefresh={onRefresh}
+          showToast={showToast}
         />
       </aside>
 
@@ -509,6 +619,8 @@ export default function NetworkAccountSidebar({
               user={user}
               data={data}
               onNavigateTab={onNavigateTab}
+              onRefresh={onRefresh}
+              showToast={showToast}
               onCloseMobile={onCloseMobile}
             />
           </div>

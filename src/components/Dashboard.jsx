@@ -1864,6 +1864,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
         user={user}
         data={data}
         onNavigateTab={(tab) => setActiveTab(tab)}
+        onRefresh={loadData}
+        showToast={showToast}
         mobileOpen={networkSidebarOpen}
         onCloseMobile={() => setNetworkSidebarOpen(false)}
       />

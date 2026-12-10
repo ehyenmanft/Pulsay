@@ -31,9 +31,11 @@ import {
   loginPulSayUser,
   loginWithMetaToken,
   registerPulSayUser,
+  removeWhatsAppCredentials,
   saveClientConfig,
   saveClientSession,
   saveThreadsCredentials,
+  saveWhatsAppCredentials,
   startMetaBrowserOAuth,
   updatePulSayProfile,
 } from './clientEngine';
@@ -139,6 +141,14 @@ export const api = {
   saveThreadsCredentials: async (creds) => {
     const session = getClientSession();
     return saveThreadsCredentials(session, creds);
+  },
+  saveWhatsAppCredentials: async (creds) => {
+    const session = getClientSession();
+    return saveWhatsAppCredentials(session, creds);
+  },
+  removeWhatsAppCredentials: async () => {
+    const session = getClientSession();
+    return removeWhatsAppCredentials(session);
   },
   editPost: async (postId, newMessage) => {
     const session = getClientSession();

@@ -741,6 +741,21 @@ export function saveThreadsCredentials(session, { threadsUserId, threadsAccessTo
   });
 }
 
+export function saveWhatsAppCredentials(session, { wabaId, phoneNumberId, displayPhone, verifiedName }) {
+  return writeMetaUserStore(session?.user?.id, {
+    whatsappCreds: {
+      wabaId: (wabaId || '').trim(),
+      phoneNumberId: (phoneNumberId || '').trim(),
+      displayPhone: (displayPhone || '').trim(),
+      verifiedName: (verifiedName || '').trim() || 'WhatsApp Business',
+    },
+  });
+}
+
+export function removeWhatsAppCredentials(session) {
+  return writeMetaUserStore(session?.user?.id, { whatsappCreds: null });
+}
+
 // ============================================================================
 // Meta Graph API directo desde el navegador (para GitHub Pages)
 // ============================================================================
@@ -787,6 +802,8 @@ export function startMetaBrowserOAuth(metaAppId, metaConfigId = '', reauthorize 
       'instagram_manage_insights',
       'instagram_content_publish',
       'instagram_manage_messages',
+      'whatsapp_business_management',
+      'whatsapp_business_messaging',
     ].join(',');
     authUrl.searchParams.set('scope', scopes);
   }
@@ -1659,6 +1676,49 @@ export async function clientGetOverview(session) {
   }
 
   const metaExtras = readMetaUserStore(session.user?.id);
+  if (metaExtras.whatsappCreds?.phoneNumberId || metaExtras.whatsappCreds?.wabaId) {
+    const wc = metaExtras.whatsappCreds;
+    let resolvedWa = null;
+    if (wc.wabaId) {
+      try {
+        const wabaRes = await metaFetch(
+          `/${wc.wabaId}?fields=id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating}`,
+          token
+        );
+        resolvedWa = {
+          id: wabaRes.id || wc.wabaId,
+          name: wabaRes.name || wc.verifiedName || 'WhatsApp Business',
+          businessName: 'Vinculación directa PulSay',
+          manual: true,
+          phones: wabaRes.phone_numbers?.data || (wc.phoneNumberId
+            ? [{ id: wc.phoneNumberId, display_phone_number: wc.displayPhone || wc.phoneNumberId, verified_name: wc.verifiedName, quality_rating: 'CONNECTED' }]
+            : []),
+        };
+      } catch {
+        // Fallback a credenciales guardadas manualmente
+      }
+    }
+    if (!resolvedWa) {
+      resolvedWa = {
+        id: wc.wabaId || `waba_${wc.phoneNumberId}`,
+        name: wc.verifiedName || 'WhatsApp Business',
+        businessName: 'Vinculación directa PulSay',
+        manual: true,
+        phones: [
+          {
+            id: wc.phoneNumberId,
+            display_phone_number: wc.displayPhone || wc.phoneNumberId,
+            verified_name: wc.verifiedName || 'WhatsApp Business',
+            quality_rating: 'MANUAL',
+          },
+        ],
+      };
+    }
+    if (!whatsappAccounts.some((w) => w.id === resolvedWa.id)) {
+      whatsappAccounts.unshift(resolvedWa);
+    }
+  }
+
   const mergedLeads = leads.map((l) => {
     const ov = metaExtras.leadOverrides?.[l.id];
     return ov ? { ...l, status: ov.status || l.status, note: ov.note || '' } : { ...l, note: '' };
