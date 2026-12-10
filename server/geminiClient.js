@@ -211,3 +211,105 @@ ${JSON.stringify(metaContext, null, 2)}`;
     usedFallback: false,
   };
 }
+
+export async function generateStudioProposals({ pageName = 'tu marca', objective, format, tone, topic, metaContext = {} }) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const cleanTopic = (topic || '').trim();
+
+  const buildLocalProposals = () => {
+    const baseTopic = cleanTopic || `impulsar ${objective || 'conversiones'} en ${pageName}`;
+    return [
+      {
+        id: `prop_${Date.now()}_1`,
+        angle: 'Ángulo de Dolor → Solución',
+        hook: `¿Sigues perdiendo tiempo intentando resolver ${baseTopic} sin resultados claros?`,
+        copy: `En ${pageName} lo simplificamos para ti (${format} · Tono ${tone}).\n\n✅ Resultados medibles desde la primera semana\n✅ Proceso guiado sin fricción\n\nEscríbenos hoy y recibe una evaluación personalizada.`,
+        visualIdea: 'Carrusel o reel corto mostrando el antes y después con métricas reales en pantalla.',
+        cta: 'Enviar mensaje ahora',
+        whyItWorks: 'Ataca directamente la objeción principal y reduce la fricción con un CTA conversacional.',
+      },
+      {
+        id: `prop_${Date.now()}_2`,
+        angle: 'Prueba Social + Autoridad',
+        hook: `Lo que cambió cuando nuestros clientes aplicaron esto en ${pageName}:`,
+        copy: `Más allá de prometer, mostramos datos reales.\n\nDescubre cómo optimizamos ${baseTopic} con un enfoque ${tone.toLowerCase()} orientado a ${objective}.\n\n👇 Comenta INFO o guarda este post para aplicarlo hoy.`,
+        visualIdea: 'Captura de testimonio / caso real sobre fondo limpio con tipografía de alto contraste.',
+        cta: 'Comenta INFO',
+        whyItWorks: 'Combina evidencia social con un disparador de comentario ideal para automatizar DMs.',
+      },
+      {
+        id: `prop_${Date.now()}_3`,
+        angle: 'Oferta Directa / Escasez',
+        hook: `Solo esta semana: accede a ${pageName} con condiciones preferenciales`,
+        copy: `Si estabas esperando el momento ideal para avanzar con ${baseTopic}, es ahora.\n\n⚡ Cupos limitados para esta ronda\n📲 Atención directa por WhatsApp o DM\n\nHaz clic en el enlace o respóndenos ahora.`,
+        visualIdea: 'Pieza de alto contraste con foco en el beneficio principal y sello de tiempo limitado.',
+        cta: 'Ir al enlace / WhatsApp',
+        whyItWorks: 'Genera urgencia clara para audiencias tibias y retargeting de carrito/leads.',
+      },
+    ];
+  };
+
+  if (!apiKey) {
+    return { proposals: buildLocalProposals(), usedFallback: true };
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const prompt = `Genera exactamente 3 propuestas creativas en español para ${pageName}.
+Objetivo: ${objective}
+Formato: ${format}
+Tono: ${tone}
+Tema o producto: ${cleanTopic || 'elige el ángulo más rentable según los datos de la cuenta'}
+Contexto resumido de métricas: ${JSON.stringify({
+      campaignsCount: (metaContext.campaigns || []).length,
+      pagesCount: (metaContext.pages || []).length,
+      topPosts: (metaContext.posts || []).slice(0, 3).map((p) => p.message?.slice(0, 80)),
+    })}`;
+
+    const response = await ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            proposals: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  angle: { type: Type.STRING },
+                  hook: { type: Type.STRING },
+                  copy: { type: Type.STRING },
+                  visualIdea: { type: Type.STRING },
+                  cta: { type: Type.STRING },
+                  whyItWorks: { type: Type.STRING },
+                },
+                required: ['angle', 'hook', 'copy', 'visualIdea', 'cta', 'whyItWorks'],
+              },
+            },
+          },
+          required: ['proposals'],
+        },
+        temperature: 0.7,
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    if (Array.isArray(parsed.proposals) && parsed.proposals.length > 0) {
+      return {
+        proposals: parsed.proposals.slice(0, 3).map((p, i) => ({
+          id: `prop_${Date.now()}_${i + 1}`,
+          ...p,
+        })),
+        usedFallback: false,
+      };
+    }
+  } catch {
+    // Fallback limpio si falla parsing o cuota
+  }
+
+  return { proposals: buildLocalProposals(), usedFallback: true };
+}

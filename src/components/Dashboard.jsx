@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   LogOut,
   RefreshCw,
@@ -42,19 +42,22 @@ import {
   Legend,
 } from 'recharts';
 import { api } from '../api';
-import PulSayMascot from './PulSayMascot';
-import ContentStudio from './ContentStudio';
 import BrandLogo from './BrandLogo';
-import AdsGranularPanel from './AdsGranularPanel';
-import AutomationPanel from './AutomationPanel';
-import LeadsCrmPanel from './LeadsCrmPanel';
-import CalendarPanel from './CalendarPanel';
-import BusinessSuiteHub from './BusinessSuiteHub';
-import ExecutivePresentation from './ExecutivePresentation';
-import MetaSetupGuide from './MetaSetupGuide';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
 import NetworkAccountSidebar from './NetworkAccountSidebar';
+
+const PulSayMascot = lazy(() => import('./PulSayMascot'));
+const ContentStudio = lazy(() => import('./ContentStudio'));
+const AdsGranularPanel = lazy(() => import('./AdsGranularPanel'));
+const AutomationPanel = lazy(() => import('./AutomationPanel'));
+const LeadsCrmPanel = lazy(() => import('./LeadsCrmPanel'));
+const CalendarPanel = lazy(() => import('./CalendarPanel'));
+const BusinessSuiteHub = lazy(() => import('./BusinessSuiteHub'));
+const ExecutivePresentation = lazy(() => import('./ExecutivePresentation'));
+const MetaSetupGuide = lazy(() => import('./MetaSetupGuide'));
+
+const PanelFallback = () => <div className="glass-panel rounded-2xl h-48 animate-pulse" />;
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, artStyle, onArtStyleChange, onLogout }) {
   const [data, setData] = useState(null);
@@ -779,7 +782,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 )}
 
                 {user.mode === 'meta' && ((data?.pages?.length || 0) === 0 || (data?.posts?.length || 0) === 0) && (
-                  <MetaSetupGuide data={data} onRefresh={loadData} />
+                  <Suspense fallback={<PanelFallback />}>
+                    <MetaSetupGuide data={data} onRefresh={loadData} />
+                  </Suspense>
                 )}
 
                 {/* Barra rápida interactiva de acciones */}
@@ -1178,14 +1183,16 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                     </div>
 
                     {/* Presentación Explicativa Automática basada en métricas */}
-                    <ExecutivePresentation
-                      data={data}
-                      kpis={kpis}
-                      campaigns={filteredCampaigns}
-                      artStyle={artStyle}
-                      onNavigateTab={(tab) => setActiveTab(tab)}
-                      onOpenAssistant={() => setAssistantOpen(true)}
-                    />
+                    <Suspense fallback={<PanelFallback />}>
+                      <ExecutivePresentation
+                        data={data}
+                        kpis={kpis}
+                        campaigns={filteredCampaigns}
+                        artStyle={artStyle}
+                        onNavigateTab={(tab) => setActiveTab(tab)}
+                        onOpenAssistant={() => setAssistantOpen(true)}
+                      />
+                    </Suspense>
 
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
                       <div className="glass-panel rounded-xl p-4 sm:p-5 min-w-0">
@@ -1436,7 +1443,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       </div>
                     </div>
 
-                    <AdsGranularPanel data={data} onRefresh={loadData} showToast={showToast} />
+                    <Suspense fallback={<PanelFallback />}>
+                      <AdsGranularPanel data={data} onRefresh={loadData} showToast={showToast} />
+                    </Suspense>
                   </div>
                 )}
 
@@ -1748,12 +1757,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       </div>
                     </form>
 
-                    <CalendarPanel
-                      pages={data?.pages || []}
-                      scheduledPosts={data?.scheduledPosts || []}
-                      onRefresh={loadData}
-                      showToast={showToast}
-                    />
+                    <Suspense fallback={<PanelFallback />}>
+                      <CalendarPanel
+                        pages={data?.pages || []}
+                        scheduledPosts={data?.scheduledPosts || []}
+                        onRefresh={loadData}
+                        showToast={showToast}
+                      />
+                    </Suspense>
 
                     {/* Visualizador por Red (FB, IG, Threads, WhatsApp) */}
                     <div className="glass-panel rounded-xl p-4 space-y-4">
@@ -2063,51 +2074,59 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       </div>
                     </div>
 
-                    <LeadsCrmPanel
-                      leads={data?.leads || []}
-                      onRefresh={loadData}
-                      showToast={showToast}
-                    />
+                    <Suspense fallback={<PanelFallback />}>
+                      <LeadsCrmPanel
+                        leads={data?.leads || []}
+                        onRefresh={loadData}
+                        showToast={showToast}
+                      />
+                    </Suspense>
                   </div>
                 )}
 
                 {/* TAB 5: AUTOMATIZACIÓN */}
                 {activeTab === 'automation' && (
-                  <AutomationPanel data={data} onRefresh={loadData} showToast={showToast} />
+                  <Suspense fallback={<PanelFallback />}>
+                    <AutomationPanel data={data} onRefresh={loadData} showToast={showToast} />
+                  </Suspense>
                 )}
                 {/* TAB 5: ESTUDIO CREATIVO IA */}
                 {activeTab === 'studio' && (
-                  <ContentStudio
-                    pages={data?.pages || []}
-                    geminiConfigured={configStatus.geminiConfigured}
-                    onPublishDirect={async (pageId, copy) => {
-                      try {
-                        await api.publishPost(pageId, copy, '', 'Facebook');
-                        showToast('Publicación generada por IA enviada a Facebook');
-                        await loadData();
+                  <Suspense fallback={<PanelFallback />}>
+                    <ContentStudio
+                      pages={data?.pages || []}
+                      geminiConfigured={configStatus.geminiConfigured}
+                      onPublishDirect={async (pageId, copy) => {
+                        try {
+                          await api.publishPost(pageId, copy, '', 'Facebook');
+                          showToast('Publicación generada por IA enviada a Facebook');
+                          await loadData();
+                          setActiveTab('organic');
+                        } catch (err) {
+                          showToast(err.message, 'error');
+                        }
+                      }}
+                      onLoadIntoComposer={(pageId, copy) => {
+                        const targetPage = (data?.pages || []).find((pg) => pg.id === pageId) || (data?.pages || [])[0];
+                        if (targetPage) {
+                          setSelectedTargets([{ pageId: targetPage.id, pageName: targetPage.name, platform: 'Facebook' }]);
+                        }
+                        setNewPostText(copy);
                         setActiveTab('organic');
-                      } catch (err) {
-                        showToast(err.message, 'error');
-                      }
-                    }}
-                    onLoadIntoComposer={(pageId, copy) => {
-                      const targetPage = (data?.pages || []).find((pg) => pg.id === pageId) || (data?.pages || [])[0];
-                      if (targetPage) {
-                        setSelectedTargets([{ pageId: targetPage.id, pageName: targetPage.name, platform: 'Facebook' }]);
-                      }
-                      setNewPostText(copy);
-                      setActiveTab('organic');
-                      showToast('Copy cargado en el publicador; agrega una imagen o ajusta detalles.');
-                    }}
-                  />
+                        showToast('Copy cargado en el publicador; agrega una imagen o ajusta detalles.');
+                      }}
+                    />
+                  </Suspense>
                 )}
                 {/* TAB 6: CENTRO BUSINESS SUITE (Operación + Redirección Meta) */}
                 {activeTab === 'suite' && (
-                  <BusinessSuiteHub
-                    data={data}
-                    onNavigateTab={(tab) => setActiveTab(tab)}
-                    onOpenAssistant={() => setAssistantOpen(true)}
-                  />
+                  <Suspense fallback={<PanelFallback />}>
+                    <BusinessSuiteHub
+                      data={data}
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                      onOpenAssistant={() => setAssistantOpen(true)}
+                    />
+                  </Suspense>
                 )}
               </>
             )}
@@ -2128,14 +2147,16 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       />
 
       {/* Asistente flotante animado estilo Office (globo personalizable) */}
-      <PulSayMascot
-        user={user}
-        metaData={data}
-        geminiConfigured={configStatus.geminiConfigured}
-        open={assistantOpen}
-        onToggleOpen={() => setAssistantOpen((v) => !v)}
-        onExecuteAction={handleExecuteGeminiAction}
-      />
+      <Suspense fallback={null}>
+        <PulSayMascot
+          user={user}
+          metaData={data}
+          geminiConfigured={configStatus.geminiConfigured}
+          open={assistantOpen}
+          onToggleOpen={() => setAssistantOpen((v) => !v)}
+          onExecuteAction={handleExecuteGeminiAction}
+        />
+      </Suspense>
 
       {/* Navegación móvil inferior */}
       <nav

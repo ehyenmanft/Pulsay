@@ -25,6 +25,7 @@ import {
   clientUpdateBudget,
   clientUpdateLeadNote,
   clientUpdateLeadStatus,
+  clearAmplifySession,
   completeMetaBrowserOAuthFromHash,
   getClientConfig,
   getClientSession,
@@ -40,6 +41,132 @@ import {
   updatePulSayProfile,
 } from './clientEngine';
 
+const LS_BACKEND_TOKEN = 'pulsay_backend_token_v1';
+let _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, checkedAt: 0 };
+
+function getBackendToken() {
+  try {
+    return localStorage.getItem(LS_BACKEND_TOKEN) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveBackendToken(token) {
+  try {
+    if (token) localStorage.setItem(LS_BACKEND_TOKEN, token);
+    else localStorage.removeItem(LS_BACKEND_TOKEN);
+  } catch {
+    // ignore
+  }
+}
+
+function resolveBackendBase() {
+  const cfg = getClientConfig();
+  if (cfg.backendUrl) {
+    return cfg.backendUrl.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname || '';
+    if (host.endsWith('.github.io')) return null;
+    return '';
+  }
+  return null;
+}
+
+async function probeBackend(force = false) {
+  const base = resolveBackendBase();
+  if (base === null) return { ok: false, geminiConfigured: false, metaConfigured: false };
+
+  const now = Date.now();
+  if (!force && now - _healthCache.checkedAt < 30000) {
+    return _healthCache;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch(`${base}/api/health`, { signal: controller.signal, credentials: 'include' });
+    if (!res.ok) throw new Error('offline');
+    let cfgData = {};
+    try {
+      const cfgRes = await fetch(`${base}/api/auth/config-status`, { signal: controller.signal, credentials: 'include' });
+      if (cfgRes.ok) cfgData = await cfgRes.json();
+    } catch {
+      // ignore
+    }
+    _healthCache = {
+      ok: true,
+      geminiConfigured: Boolean(cfgData.geminiConfigured),
+      metaConfigured: Boolean(cfgData.metaConfigured),
+      checkedAt: now,
+    };
+    return _healthCache;
+  } catch {
+    _healthCache = { ok: false, geminiConfigured: false, metaConfigured: false, checkedAt: now };
+    return _healthCache;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function syncSessionToBackend(session) {
+  const base = resolveBackendBase();
+  if (base === null || !session?.user) return null;
+  try {
+    const res = await fetch(`${base}/api/auth/sync-session`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(getBackendToken() ? { Authorization: `Bearer ${getBackendToken()}` } : {}),
+      },
+      body: JSON.stringify({
+        mode: session.mode || 'pulsay',
+        accessToken: session.accessToken || '',
+        user: session.user,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    if (data.sessionToken) saveBackendToken(data.sessionToken);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+async function backendFetch(path, options = {}, retryOn401 = true) {
+  const base = resolveBackendBase();
+  if (base === null) throw new Error('Backend no configurado');
+  const token = getBackendToken();
+  const res = await fetch(`${base}${path}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+
+  if (res.status === 401 && retryOn401) {
+    const session = getClientSession();
+    if (session?.user) {
+      const synced = await syncSessionToBackend(session);
+      if (synced?.ok) {
+        return backendFetch(path, options, false);
+      }
+    }
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Error del servidor (${res.status})`);
+  }
+  return data;
+}
+
 function requireSession() {
   const session = getClientSession();
   if (!session) throw new Error('Sesión expirada. Inicia sesión nuevamente.');
@@ -49,25 +176,33 @@ function requireSession() {
 export const api = {
   getConfigStatus: async () => {
     const cfg = getClientConfig();
+    const health = await probeBackend();
     return {
-      metaConfigured: Boolean(cfg.metaAppId),
-      geminiConfigured: Boolean(cfg.geminiApiKey),
+      metaConfigured: Boolean(cfg.metaAppId || health.metaConfigured),
+      geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured),
+      backendConnected: health.ok,
       config: cfg,
     };
   },
   saveConfig: async (patch) => {
     const cfg = saveClientConfig(patch);
+    const health = await probeBackend(true);
     return {
-      metaConfigured: Boolean(cfg.metaAppId),
-      geminiConfigured: Boolean(cfg.geminiApiKey),
+      metaConfigured: Boolean(cfg.metaAppId || health.metaConfigured),
+      geminiConfigured: Boolean(cfg.geminiApiKey || health.geminiConfigured),
+      backendConnected: health.ok,
       config: cfg,
     };
   },
   getMe: async () => {
     const oauthSession = await completeMetaBrowserOAuthFromHash();
-    if (oauthSession) return { authenticated: true, user: oauthSession.user };
+    if (oauthSession) {
+      probeBackend().then((h) => h.ok && syncSessionToBackend(oauthSession));
+      return { authenticated: true, user: oauthSession.user };
+    }
     const session = getClientSession();
     if (!session) return { authenticated: false, user: null };
+    probeBackend().then((h) => h.ok && syncSessionToBackend(session));
     return { authenticated: true, user: session.user };
   },
   startMetaOAuth: (reauthorize = false, useStandardScopes = false) => {
@@ -79,19 +214,60 @@ export const api = {
   },
   loginWithToken: async (token) => {
     const session = await loginWithMetaToken(token);
+    const health = await probeBackend();
+    if (health.ok) await syncSessionToBackend(session);
     return { ok: true, user: session.user };
   },
   registerAccount: async (payload) => {
     const session = await registerPulSayUser(payload);
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        const reg = await backendFetch('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }, false);
+        if (reg.sessionToken) saveBackendToken(reg.sessionToken);
+      } catch {
+        await syncSessionToBackend(session);
+      }
+    }
     return { ok: true, user: session.user };
   },
   loginAccount: async (payload) => {
-    const session = await loginPulSayUser(payload);
+    let session;
+    try {
+      session = await loginPulSayUser(payload);
+    } catch (localErr) {
+      const health = await probeBackend();
+      if (!health.ok) throw localErr;
+      const srv = await backendFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }, false);
+      if (srv.sessionToken) saveBackendToken(srv.sessionToken);
+      session = { mode: srv.user.mode || 'pulsay', accessToken: '', user: srv.user };
+      saveClientSession(session);
+      return { ok: true, user: session.user };
+    }
+    const health = await probeBackend();
+    if (health.ok) await syncSessionToBackend(session);
     return { ok: true, user: session.user };
   },
   updateProfile: async (patch) => {
     const session = requireSession();
     const updated = updatePulSayProfile(session, patch);
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch('/api/auth/profile', {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+      } catch {
+        // Perfil ya guardado en sesión y Amplify
+      }
+    }
     return { ok: true, user: updated.user };
   },
   loginDemo: async (demoUserId) => {
@@ -117,9 +293,21 @@ export const api = {
           },
     };
     saveClientSession(session);
+    const health = await probeBackend();
+    if (health.ok) await syncSessionToBackend(session);
     return { ok: true, user: session.user };
   },
   logout: async () => {
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch('/api/auth/logout', { method: 'POST', body: '{}' }, false);
+      } catch {
+        // ignore
+      }
+    }
+    saveBackendToken('');
+    await clearAmplifySession();
     saveClientSession(null);
     return { ok: true };
   },
@@ -173,19 +361,65 @@ export const api = {
   },
   askGemini: async (message, history) => {
     const session = requireSession();
+    const health = await probeBackend();
+    if (health.ok && health.geminiConfigured) {
+      try {
+        const metaContext = await clientGetOverview(session);
+        return await backendFetch('/api/gemini/chat', {
+          method: 'POST',
+          body: JSON.stringify({ message, history, metaContext }),
+        });
+      } catch {
+        // Fallback transparente al motor local
+      }
+    }
     return clientAskGemini({ message, history, session });
   },
   generateContent: async (params) => {
     const session = requireSession();
+    const health = await probeBackend();
+    if (health.ok && health.geminiConfigured) {
+      try {
+        const metaContext = await clientGetOverview(session);
+        const page = (metaContext.pages || []).find((p) => p.id === params.pageId);
+        return await backendFetch('/api/gemini/generate-content', {
+          method: 'POST',
+          body: JSON.stringify({ ...params, pageName: page?.name || 'tu marca', metaContext }),
+        });
+      } catch {
+        // Fallback transparente al motor local
+      }
+    }
     return clientGenerateContentIdeas({ session, ...params });
   },
   schedulePost: async (params) => {
     const session = requireSession();
-    return clientSchedulePost({ session, ...params });
+    const localRes = await clientSchedulePost({ session, ...params });
+    const health = await probeBackend();
+    if (health.ok && session.mode === 'meta') {
+      try {
+        await backendFetch('/api/schedule/queue', {
+          method: 'POST',
+          body: JSON.stringify({ ...params, accessToken: session.accessToken || '' }),
+        });
+      } catch {
+        // Mantener copia local
+      }
+    }
+    return localRes;
   },
   deleteScheduledPost: async (id) => {
     const session = requireSession();
-    return clientDeleteScheduledPost(session, id);
+    const localRes = await clientDeleteScheduledPost(session, id);
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch(`/api/schedule/queue/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch {
+        // ignore
+      }
+    }
+    return localRes;
   },
   toggleAdSet: async (id, status) => {
     const session = requireSession();
@@ -201,11 +435,32 @@ export const api = {
   },
   createRule: async (params) => {
     const session = requireSession();
-    return clientCreateRule({ session, ...params });
+    const localRes = await clientCreateRule({ session, ...params });
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch('/api/rules', {
+          method: 'POST',
+          body: JSON.stringify(params),
+        });
+      } catch {
+        // ignore
+      }
+    }
+    return localRes;
   },
   toggleRule: async (id) => {
     const session = requireSession();
-    return clientToggleRule(session, id);
+    const localRes = await clientToggleRule(session, id);
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch(`/api/rules/${encodeURIComponent(id)}/toggle`, { method: 'PATCH', body: '{}' });
+      } catch {
+        // ignore
+      }
+    }
+    return localRes;
   },
   createCampaignWizard: async (params) => {
     const session = requireSession();
@@ -213,6 +468,18 @@ export const api = {
   },
   evaluateRules: async (liveCampaigns = []) => {
     const session = requireSession();
+    const health = await probeBackend();
+    if (health.ok && session.mode === 'meta') {
+      try {
+        const res = await backendFetch('/api/rules/evaluate', {
+          method: 'POST',
+          body: JSON.stringify({ campaigns: liveCampaigns }),
+        });
+        if (res && typeof res.executed === 'number') return res;
+      } catch {
+        // Fallback local
+      }
+    }
     return clientEvaluateRules(session, liveCampaigns);
   },
   updateLeadStatus: async (leadId, status) => {
@@ -225,11 +492,32 @@ export const api = {
   },
   createTrigger: async (params) => {
     const session = requireSession();
-    return clientCreateTrigger({ session, ...params });
+    const localRes = await clientCreateTrigger({ session, ...params });
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch('/api/triggers', {
+          method: 'POST',
+          body: JSON.stringify(params),
+        });
+      } catch {
+        // ignore
+      }
+    }
+    return localRes;
   },
   deleteTrigger: async (id) => {
     const session = requireSession();
-    return clientDeleteTrigger(session, id);
+    const localRes = await clientDeleteTrigger(session, id);
+    const health = await probeBackend();
+    if (health.ok) {
+      try {
+        await backendFetch(`/api/triggers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch {
+        // ignore
+      }
+    }
+    return localRes;
   },
   runCommentTriggers: async (posts, triggers) => {
     const session = requireSession();
@@ -240,20 +528,30 @@ export const api = {
     return clientAssignBusinessAsset({ session, ...params });
   },
   uploadMedia: async (file) => {
-    const cfg = getClientConfig();
-    const base = (cfg.backendUrl || '').replace(/\/$/, '');
+    const session = getClientSession();
+    const base = resolveBackendBase();
     const dataBase64 = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.onerror = () => reject(new Error('No se pudo leer el archivo seleccionado'));
       reader.readAsDataURL(file);
     });
+
+    if (base === null) {
+      if (session?.mode === 'demo') return dataBase64;
+      throw new Error('Configura VITE_BACKEND_URL para subir archivos con URL pública, o pega una URL directa.');
+    }
+
     let res;
     try {
+      const token = getBackendToken();
       res = await fetch(`${base}/api/media/upload`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           filename: file.name,
           mimeType: file.type,
@@ -261,6 +559,7 @@ export const api = {
         }),
       });
     } catch {
+      if (session?.mode === 'demo') return dataBase64;
       throw new Error('No hay servidor de subida activo. Pega una URL pública o inicia el backend.');
     }
     const data = await res.json().catch(() => ({}));

@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api } from './api';
 import LoginScreen from './components/LoginScreen';
-import Dashboard from './components/Dashboard';
 import { applyTheme, getSavedTheme, resolveTheme } from './theme';
 import { applyArtStyle, getSavedArtStyle } from './artStyles';
+
+const Dashboard = lazy(() => import('./components/Dashboard'));
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -75,14 +76,23 @@ export default function App() {
   }
 
   return (
-    <Dashboard
-      user={user}
-      configStatus={configStatus}
-      themeMode={themeMode}
-      onThemeChange={handleThemeChange}
-      artStyle={artStyle}
-      onArtStyleChange={handleArtStyleChange}
-      onLogout={handleLogout}
-    />
+    <Suspense
+      fallback={
+        <div className="min-h-[100dvh] bg-daylight-mesh flex items-center justify-center text-slate-600 gap-2 text-sm">
+          <Loader2 className="w-5 h-5 animate-spin text-[#0866FF]" />
+          Cargando panel de PulSay...
+        </div>
+      }
+    >
+      <Dashboard
+        user={user}
+        configStatus={configStatus}
+        themeMode={themeMode}
+        onThemeChange={handleThemeChange}
+        artStyle={artStyle}
+        onArtStyleChange={handleArtStyleChange}
+        onLogout={handleLogout}
+      />
+    </Suspense>
   );
 }

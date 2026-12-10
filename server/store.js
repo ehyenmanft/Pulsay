@@ -4,6 +4,8 @@ import path from 'node:path';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const AUTOMATION_FILE = path.join(DATA_DIR, 'user-automation.json');
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -74,6 +76,156 @@ export function deleteSession(sid) {
     delete sessions[sid];
     saveSessions(sessions);
   }
+}
+
+// ============================================================================
+// Persistencia de Usuarios PulSay (Multi-dispositivo en servidor)
+// ============================================================================
+function loadJsonMap(filePath, fallback) {
+  ensureDataDir();
+  if (!fs.existsSync(filePath)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJsonMap(filePath, value) {
+  ensureDataDir();
+  fs.writeFileSync(filePath, JSON.stringify(value, null, 2), 'utf-8');
+}
+
+function hashPasswordScrypt(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPasswordScrypt(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const storedBuf = Buffer.from(keyHex, 'hex');
+  if (derived.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(derived, storedBuf);
+}
+
+export function registerServerUser({ fullName, email, phone = '', company = '', password }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanName = String(fullName || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  const cleanCompany = String(company || '').trim();
+
+  if (!cleanName || !cleanEmail) {
+    throw new Error('Completa tu nombre y correo electrónico.');
+  }
+  if (!password || String(password).length < 6) {
+    throw new Error('La contraseña debe tener al menos 6 caracteres.');
+  }
+
+  const users = loadJsonMap(USERS_FILE, []);
+  if (users.some((u) => u.email === cleanEmail)) {
+    throw new Error('Ya existe una cuenta registrada con ese correo electrónico.');
+  }
+
+  const userRecord = {
+    id: `usr_${crypto.randomUUID().slice(0, 12)}`,
+    name: cleanName,
+    email: cleanEmail,
+    phone: cleanPhone,
+    company: cleanCompany,
+    passwordHash: hashPasswordScrypt(password),
+    createdAt: new Date().toISOString(),
+  };
+  users.push(userRecord);
+  saveJsonMap(USERS_FILE, users);
+
+  return {
+    id: userRecord.id,
+    name: userRecord.name,
+    email: userRecord.email,
+    phone: userRecord.phone,
+    company: userRecord.company,
+    avatar: '',
+    mode: 'pulsay',
+    metaConnected: false,
+    role: cleanCompany || 'Cuenta PulSay',
+  };
+}
+
+export function loginServerUser({ email, password }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !password) {
+    throw new Error('Ingresa tu correo electrónico y contraseña.');
+  }
+  const users = loadJsonMap(USERS_FILE, []);
+  const found = users.find((u) => u.email === cleanEmail);
+  if (!found) {
+    throw new Error('No encontramos una cuenta con ese correo. Regístrate primero.');
+  }
+  if (!verifyPasswordScrypt(password, found.passwordHash)) {
+    throw new Error('Contraseña incorrecta.');
+  }
+  return {
+    id: found.id,
+    name: found.name,
+    email: found.email,
+    phone: found.phone || '',
+    company: found.company || '',
+    avatar: found.avatar || '',
+    mode: found.metaAccessToken ? 'meta' : 'pulsay',
+    metaConnected: Boolean(found.metaAccessToken),
+    role: found.company || (found.metaAccessToken ? 'Cuenta Meta Conectada' : 'Cuenta PulSay'),
+  };
+}
+
+export function updateServerUserProfile(userId, patch = {}) {
+  const users = loadJsonMap(USERS_FILE, []);
+  const idx = users.findIndex((u) => u.id === userId || (patch.email && u.email === String(patch.email).trim().toLowerCase()));
+  if (idx < 0) return null;
+  users[idx] = {
+    ...users[idx],
+    ...(patch.name !== undefined ? { name: String(patch.name).trim() } : {}),
+    ...(patch.email !== undefined ? { email: String(patch.email).trim().toLowerCase() } : {}),
+    ...(patch.phone !== undefined ? { phone: String(patch.phone).trim() } : {}),
+    ...(patch.company !== undefined ? { company: String(patch.company).trim() } : {}),
+    updatedAt: new Date().toISOString(),
+  };
+  saveJsonMap(USERS_FILE, users);
+  const u = users[idx];
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    phone: u.phone || '',
+    company: u.company || '',
+    avatar: u.avatar || '',
+    mode: u.metaAccessToken ? 'meta' : 'pulsay',
+    metaConnected: Boolean(u.metaAccessToken),
+    role: u.company || 'Cuenta PulSay',
+  };
+}
+
+// ============================================================================
+// Persistencia de Reglas y Disparadores 24/7 por Usuario
+// ============================================================================
+export function getUserAutomation(userId) {
+  if (!userId) return { rules: [], triggers: [], accessToken: '' };
+  const all = loadJsonMap(AUTOMATION_FILE, {});
+  return all[userId] || { rules: [], triggers: [], accessToken: '' };
+}
+
+export function saveUserAutomation(userId, patch) {
+  if (!userId) return { rules: [], triggers: [], accessToken: '' };
+  const all = loadJsonMap(AUTOMATION_FILE, {});
+  const cur = all[userId] || { rules: [], triggers: [], accessToken: '' };
+  all[userId] = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+  saveJsonMap(AUTOMATION_FILE, all);
+  return all[userId];
+}
+
+export function listAllUserAutomations() {
+  return loadJsonMap(AUTOMATION_FILE, {});
 }
 
 // ============================================================================

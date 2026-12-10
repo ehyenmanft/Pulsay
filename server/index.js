@@ -10,7 +10,14 @@ import {
   deleteSession,
   getDemoState,
   getSession,
+  getUserAutomation,
+  listAllUserAutomations,
+  loginServerUser,
+  registerServerUser,
+  saveUserAutomation,
   signSessionId,
+  updateSession,
+  updateServerUserProfile,
   verifySignedSessionId,
 } from './store.js';
 import {
@@ -20,11 +27,13 @@ import {
   toggleCampaignStatus,
   updateCampaignBudget,
 } from './metaClient.js';
-import { askGeminiCopilot } from './geminiClient.js';
+import { askGeminiCopilot, generateStudioProposals } from './geminiClient.js';
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const ALLOWED_ORIGINS = CLIENT_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
 const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v22.0';
 const COOKIE_NAME = 'meta_dash_sid';
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -58,20 +67,49 @@ function writeJsonFile(filePath, data) {
 
 app.use(
   cors({
-    origin: CLIENT_URL,
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const clean = origin.replace(/\/+$/, '');
+      if (
+        ALLOWED_ORIGINS.includes(clean) ||
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean) ||
+        /^https:\/\/[a-z0-9-]+\.github\.io$/i.test(clean) ||
+        /^https:\/\/[a-z0-9.-]+\.amplifyapp\.com$/i.test(clean)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origen no permitido por CORS: ${origin}`));
+    },
     credentials: true,
   })
 );
 app.use(express.json({ limit: '15mb' }));
 app.use(cookieParser());
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-app.use('/uploads', express.static(UPLOADS_DIR));
+app.use(
+  '/uploads',
+  (_req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  },
+  express.static(UPLOADS_DIR)
+);
+
+function extractRawSessionToken(req) {
+  const authHeader = req.headers?.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return req.cookies?.[COOKIE_NAME] || '';
+}
 
 function getAuthSession(req) {
-  const raw = req.cookies?.[COOKIE_NAME];
+  const raw = extractRawSessionToken(req);
   const sid = verifySignedSessionId(raw);
   if (!sid) return null;
-  return getSession(sid);
+  const session = getSession(sid);
+  if (session) session._sid = sid;
+  return session;
 }
 
 function requireAuth(req, res, next) {
@@ -84,12 +122,15 @@ function requireAuth(req, res, next) {
 }
 
 function setSessionCookie(res, sid) {
-  res.cookie(COOKIE_NAME, signSessionId(sid), {
+  const signed = signSessionId(sid);
+  const isProd = process.env.NODE_ENV === 'production';
+  res.cookie(COOKIE_NAME, signed, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7 días
   });
+  return signed;
 }
 
 // ============================================================================
@@ -113,7 +154,7 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 // ============================================================================
-// Inicio de sesión Demo Multi-Usuario
+// Inicio de sesión Demo Multi-Usuario y Cuentas PulSay
 // ============================================================================
 app.post('/api/auth/demo', (req, res) => {
   const { demoUserId = 'demo-admin' } = req.body || {};
@@ -122,8 +163,60 @@ app.post('/api/auth/demo', (req, res) => {
     mode: 'demo',
     user: state.user,
   });
-  setSessionCookie(res, sid);
-  res.json({ ok: true, user: state.user });
+  const sessionToken = setSessionCookie(res, sid);
+  res.json({ ok: true, user: state.user, sessionToken });
+});
+
+app.post('/api/auth/register', (req, res) => {
+  try {
+    const user = registerServerUser(req.body || {});
+    const sid = createSession({ mode: 'pulsay', accessToken: '', user });
+    const sessionToken = setSessionCookie(res, sid);
+    res.json({ ok: true, user, sessionToken });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/login', (req, res) => {
+  try {
+    const user = loginServerUser(req.body || {});
+    const sid = createSession({ mode: user.mode || 'pulsay', accessToken: '', user });
+    const sessionToken = setSessionCookie(res, sid);
+    res.json({ ok: true, user, sessionToken });
+  } catch (err) {
+    res.status(401).json({ error: err.message });
+  }
+});
+
+app.patch('/api/auth/profile', requireAuth, (req, res) => {
+  const updated = updateServerUserProfile(req.session.user?.id, req.body || {});
+  const mergedUser = updated || {
+    ...req.session.user,
+    ...(req.body?.name !== undefined ? { name: String(req.body.name).trim() } : {}),
+    ...(req.body?.email !== undefined ? { email: String(req.body.email).trim() } : {}),
+    ...(req.body?.phone !== undefined ? { phone: String(req.body.phone).trim() } : {}),
+    ...(req.body?.company !== undefined ? { company: String(req.body.company).trim() } : {}),
+  };
+  updateSession(req.session._sid, { user: mergedUser });
+  res.json({ ok: true, user: mergedUser });
+});
+
+app.post('/api/auth/sync-session', (req, res) => {
+  const { mode = 'pulsay', accessToken = '', user } = req.body || {};
+  if (!user || !user.id) {
+    return res.status(400).json({ error: 'Datos de sesión inválidos' });
+  }
+  const existing = getAuthSession(req);
+  if (existing && existing.user?.id === user.id) {
+    updateSession(existing._sid, { mode, accessToken, user });
+    if (accessToken) saveUserAutomation(user.id, { accessToken });
+    return res.json({ ok: true, sessionToken: extractRawSessionToken(req) });
+  }
+  const sid = createSession({ mode, accessToken, user });
+  const sessionToken = setSessionCookie(res, sid);
+  if (accessToken) saveUserAutomation(user.id, { accessToken });
+  res.json({ ok: true, sessionToken });
 });
 
 // ============================================================================
@@ -248,7 +341,7 @@ app.get('/api/auth/meta/callback', async (req, res) => {
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  const raw = req.cookies?.[COOKIE_NAME];
+  const raw = extractRawSessionToken(req);
   const sid = verifySignedSessionId(raw);
   if (sid) deleteSession(sid);
   res.clearCookie(COOKIE_NAME);
@@ -348,15 +441,40 @@ app.get('/api/webhooks/meta', (req, res) => {
   return res.sendStatus(403);
 });
 
-app.post('/api/webhooks/meta', (req, res) => {
+app.post('/api/webhooks/meta', async (req, res) => {
   const events = readJsonFile(WEBHOOK_EVENTS_FILE, []);
-  events.unshift({
+  const newEvent = {
     id: `wh_${Date.now()}`,
     receivedAt: new Date().toISOString(),
     object: req.body?.object || 'unknown',
     entry: req.body?.entry || [],
-  });
+  };
+  events.unshift(newEvent);
   writeJsonFile(WEBHOOK_EVENTS_FILE, events.slice(0, 200));
+
+  // Evaluar disparadores automáticos de comentarios si llegan por webhook
+  try {
+    if (req.body?.object === 'page' && Array.isArray(req.body?.entry)) {
+      const automations = listAllUserAutomations();
+      const allTriggers = Object.entries(automations).flatMap(([uid, data]) =>
+        (data.triggers || []).map((t) => ({ ...t, userId: uid, accessToken: data.accessToken }))
+      );
+      for (const entry of req.body.entry) {
+        for (const ch of entry.changes || []) {
+          if (ch.field === 'feed' && ch.value?.item === 'comment' && ch.value?.comment_id && ch.value?.message) {
+            const msgUpper = String(ch.value.message).toUpperCase();
+            const match = allTriggers.find((t) => t.accessToken && msgUpper.includes(String(t.keyword || '').toUpperCase()));
+            if (match) {
+              await replyToComment({ mode: 'meta', accessToken: match.accessToken }, ch.value.comment_id, match.replyPublic);
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // No bloquear confirmación 200 al webhook de Meta
+  }
+
   res.sendStatus(200);
 });
 
@@ -364,22 +482,28 @@ app.get('/api/webhooks/events', requireAuth, (_req, res) => {
   res.json({ events: readJsonFile(WEBHOOK_EVENTS_FILE, []) });
 });
 
-app.get('/api/schedule/queue', requireAuth, (_req, res) => {
-  res.json({ queue: readJsonFile(SCHEDULED_QUEUE_FILE, []) });
+app.get('/api/schedule/queue', requireAuth, (req, res) => {
+  const queue = readJsonFile(SCHEDULED_QUEUE_FILE, []);
+  const filtered = queue
+    .filter((j) => j.userId === req.session.user?.id)
+    .map((j) => ({ ...j, accessToken: undefined }));
+  res.json({ queue: filtered });
 });
 
 app.post('/api/schedule/queue', requireAuth, (req, res) => {
-  const { pageId, message, scheduledFor, platforms = ['Facebook'] } = req.body || {};
+  const { id, pageId, pageName, message, scheduledFor, platforms = ['Facebook'], imageUrl = '', accessToken = '' } = req.body || {};
   if (!message?.trim() || !scheduledFor) {
     return res.status(400).json({ error: 'Falta mensaje o fecha de programación' });
   }
   const queue = readJsonFile(SCHEDULED_QUEUE_FILE, []);
   const job = {
-    id: `job_${Date.now()}`,
+    id: id || `job_${Date.now()}`,
     userId: req.session.user?.id,
-    accessToken: req.session.accessToken || '',
+    accessToken: accessToken || req.session.accessToken || '',
     pageId,
+    pageName: pageName || 'Página Meta',
     message: message.trim(),
+    imageUrl: imageUrl || '',
     platforms,
     scheduledFor,
     status: 'PENDING',
@@ -388,6 +512,63 @@ app.post('/api/schedule/queue', requireAuth, (req, res) => {
   writeJsonFile(SCHEDULED_QUEUE_FILE, queue);
   res.json({ ok: true, job: { ...job, accessToken: undefined } });
 });
+
+app.delete('/api/schedule/queue/:id', requireAuth, (req, res) => {
+  const queue = readJsonFile(SCHEDULED_QUEUE_FILE, []);
+  const next = queue.filter((j) => !(j.id === req.params.id && j.userId === req.session.user?.id));
+  writeJsonFile(SCHEDULED_QUEUE_FILE, next);
+  res.json({ ok: true });
+});
+
+async function publishScheduledJob(job) {
+  const token = job.accessToken;
+  if (!token || !job.pageId) throw new Error('Sin token o página válida');
+
+  const pageMetaRes = await fetch(
+    `https://graph.facebook.com/${GRAPH_VERSION}/${job.pageId}?fields=access_token,instagram_business_account{id}&access_token=${encodeURIComponent(token)}`
+  );
+  const pageMeta = await pageMetaRes.json().catch(() => ({}));
+  const pageToken = pageMeta.access_token || token;
+
+  for (const plat of job.platforms || ['Facebook']) {
+    if (plat === 'Facebook') {
+      if (job.imageUrl) {
+        const res = await fetch(
+          `https://graph.facebook.com/${GRAPH_VERSION}/${job.pageId}/photos?access_token=${encodeURIComponent(pageToken)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: job.imageUrl, caption: job.message }),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data?.error?.message || 'Error publicando foto en Facebook');
+      } else {
+        await publishPagePost({ mode: 'meta', accessToken: token }, job.pageId, job.message);
+      }
+    } else if (plat === 'Instagram' && pageMeta.instagram_business_account?.id && job.imageUrl) {
+      const igId = pageMeta.instagram_business_account.id;
+      const createRes = await fetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/${igId}/media?access_token=${encodeURIComponent(pageToken)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_url: job.imageUrl, caption: job.message }),
+        }
+      );
+      const createData = await createRes.json();
+      if (!createRes.ok || createData.error) throw new Error(createData?.error?.message || 'Error creando media IG');
+      await fetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/${igId}/media_publish?access_token=${encodeURIComponent(pageToken)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ creation_id: createData.id }),
+        }
+      );
+    }
+  }
+}
 
 setInterval(async () => {
   const queue = readJsonFile(SCHEDULED_QUEUE_FILE, []);
@@ -400,14 +581,9 @@ setInterval(async () => {
     if (new Date(job.scheduledFor).getTime() > now) continue;
     changed = true;
     try {
-      if (job.accessToken && job.pageId) {
-        await publishPagePost({ mode: 'meta', accessToken: job.accessToken }, job.pageId, job.message);
-        job.status = 'PUBLISHED';
-        job.publishedAt = new Date().toISOString();
-      } else {
-        job.status = 'FAILED';
-        job.error = 'Sin token o página válida';
-      }
+      await publishScheduledJob(job);
+      job.status = 'PUBLISHED';
+      job.publishedAt = new Date().toISOString();
     } catch (err) {
       job.status = 'FAILED';
       job.error = err.message;
@@ -417,7 +593,122 @@ setInterval(async () => {
 }, 60 * 1000);
 
 // ============================================================================
-// Copiloto Gemini (Análisis + Propuesta de Acciones)
+// Reglas Automáticas 24/7 y Disparadores en Servidor
+// ============================================================================
+app.get('/api/rules', requireAuth, (req, res) => {
+  const state = getUserAutomation(req.session.user?.id);
+  res.json({ rules: state.rules || [], triggers: state.triggers || [] });
+});
+
+app.post('/api/rules', requireAuth, (req, res) => {
+  const { id, name, metric, operator, threshold, action } = req.body || {};
+  if (!name?.trim()) return res.status(400).json({ error: 'Ingresa un nombre para la regla' });
+  const state = getUserAutomation(req.session.user?.id);
+  const rule = {
+    id: id || `rule_${Date.now()}`,
+    name: name.trim(),
+    metric,
+    operator,
+    threshold: Number(threshold),
+    action,
+    active: true,
+    lastTriggered: 'Pendiente',
+  };
+  saveUserAutomation(req.session.user?.id, {
+    accessToken: req.session.accessToken || state.accessToken || '',
+    rules: [rule, ...(state.rules || [])],
+  });
+  res.json({ ok: true, rule });
+});
+
+app.patch('/api/rules/:id/toggle', requireAuth, (req, res) => {
+  const state = getUserAutomation(req.session.user?.id);
+  const rules = (state.rules || []).map((r) => (r.id === req.params.id ? { ...r, active: !r.active } : r));
+  saveUserAutomation(req.session.user?.id, { rules });
+  res.json({ ok: true, rules });
+});
+
+async function evaluateUserRules(session, liveCampaigns = null) {
+  const state = getUserAutomation(session.user?.id);
+  const rules = [...(state.rules || [])];
+  if (!rules.length || !session.accessToken) return { executed: 0 };
+
+  let campaigns = liveCampaigns;
+  if (!Array.isArray(campaigns)) {
+    const overview = await fetchMetaOverview(session);
+    campaigns = overview.campaigns || [];
+  }
+
+  let executed = 0;
+  for (const rule of rules.filter((r) => r.active)) {
+    for (const cmp of campaigns) {
+      const val = Number(cmp[rule.metric] || 0);
+      const hit = rule.operator === '>' ? val > rule.threshold : val < rule.threshold;
+      if (hit && cmp.status === 'ACTIVE') {
+        if (rule.action === 'PAUSE') {
+          await toggleCampaignStatus(session, cmp.id, 'PAUSED');
+          rule.lastTriggered = new Date().toISOString();
+          executed++;
+        } else if (rule.action === 'SCALE_20' && cmp.dailyBudget > 0) {
+          await updateCampaignBudget(session, cmp.id, Math.round(cmp.dailyBudget * 1.2));
+          rule.lastTriggered = new Date().toISOString();
+          executed++;
+        }
+      }
+    }
+  }
+  saveUserAutomation(session.user?.id, { rules });
+  return { executed };
+}
+
+app.post('/api/rules/evaluate', requireAuth, async (req, res) => {
+  try {
+    const { campaigns } = req.body || {};
+    const result = await evaluateUserRules(req.session, Array.isArray(campaigns) ? campaigns : null);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/triggers', requireAuth, (req, res) => {
+  const { id, keyword, replyPublic, replyDm } = req.body || {};
+  if (!keyword?.trim()) return res.status(400).json({ error: 'Ingresa una palabra clave' });
+  const state = getUserAutomation(req.session.user?.id);
+  const trg = {
+    id: id || `trg_${Date.now()}`,
+    keyword: keyword.trim().toUpperCase(),
+    replyPublic: replyPublic?.trim() || 'Te enviamos la información por mensaje directo.',
+    replyDm: replyDm?.trim() || 'Hola, aquí tienes los detalles solicitados.',
+  };
+  saveUserAutomation(req.session.user?.id, {
+    accessToken: req.session.accessToken || state.accessToken || '',
+    triggers: [trg, ...(state.triggers || [])],
+  });
+  res.json({ ok: true, trigger: trg });
+});
+
+app.delete('/api/triggers/:id', requireAuth, (req, res) => {
+  const state = getUserAutomation(req.session.user?.id);
+  const triggers = (state.triggers || []).filter((t) => t.id !== req.params.id);
+  saveUserAutomation(req.session.user?.id, { triggers });
+  res.json({ ok: true });
+});
+
+setInterval(async () => {
+  const all = listAllUserAutomations();
+  for (const [userId, state] of Object.entries(all)) {
+    if (!state.accessToken || !(state.rules || []).some((r) => r.active)) continue;
+    try {
+      await evaluateUserRules({ mode: 'meta', accessToken: state.accessToken, user: { id: userId } });
+    } catch {
+      // Continuar con el resto de cuentas
+    }
+  }
+}, 5 * 60 * 1000);
+
+// ============================================================================
+// Copiloto Gemini y Estudio Creativo IA
 // ============================================================================
 app.post('/api/gemini/chat', requireAuth, async (req, res) => {
   try {
@@ -438,7 +729,28 @@ app.post('/api/gemini/chat', requireAuth, async (req, res) => {
   }
 });
 
-// Servir frontend compilado si existe dist/
+app.post('/api/gemini/generate-content', requireAuth, async (req, res) => {
+  try {
+    const { pageName, objective, format, tone, topic, metaContext } = req.body || {};
+    const result = await generateStudioProposals({
+      pageName,
+      objective,
+      format,
+      tone,
+      topic,
+      metaContext: metaContext || {},
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Servir frontend compilado si existe dist/ (excluyendo /api/*)
+app.use('/api/*', (_req, res) => {
+  res.status(404).json({ error: 'Endpoint de API no encontrado' });
+});
+
 const distDir = path.resolve(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
@@ -447,6 +759,6 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`MetaPulse AI Backend corriendo en http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`PulSay Backend corriendo en http://0.0.0.0:${PORT}`);
 });

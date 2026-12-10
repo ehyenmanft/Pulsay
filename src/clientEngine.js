@@ -8,6 +8,7 @@ const LS_CONFIG = 'pulsay_config_v1';
 const LS_SESSION = 'pulsay_session_v1';
 const LS_USERS = 'pulsay_users_v1';
 const LS_DEMO_STATES = 'pulsay_demo_states_v1';
+const LS_AMPLIFY_TOKEN = 'pulsay_amplify_token_v1';
 
 async function hashPassword(password) {
   const data = new TextEncoder().encode(String(password));
@@ -32,6 +33,23 @@ function saveStoredUsers(users) {
   localStorage.setItem(LS_USERS, JSON.stringify(users));
 }
 
+function getAmplifyToken() {
+  try {
+    return localStorage.getItem(LS_AMPLIFY_TOKEN) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveAmplifyToken(token) {
+  try {
+    if (token) localStorage.setItem(LS_AMPLIFY_TOKEN, token);
+    else localStorage.removeItem(LS_AMPLIFY_TOKEN);
+  } catch {
+    // ignore
+  }
+}
+
 async function amplifyAuthRequest(path, body) {
   const baseUrl = APP_CONFIG.AMPLIFY_API_URL;
   const apiKey = APP_CONFIG.AMPLIFY_PUBLISHABLE_KEY;
@@ -50,21 +68,50 @@ async function amplifyAuthRequest(path, body) {
   if (!res.ok) {
     throw new Error(data.message || data.error || `Error Amplify Auth (${res.status})`);
   }
+  const headerToken = res.headers.get('set-auth-token') || '';
+  const bodyToken = data?.token || data?.session?.token || '';
+  if (headerToken || bodyToken) {
+    saveAmplifyToken(headerToken || bodyToken);
+  }
   return data;
+}
+
+export async function clearAmplifySession() {
+  const baseUrl = APP_CONFIG.AMPLIFY_API_URL;
+  const apiKey = APP_CONFIG.AMPLIFY_PUBLISHABLE_KEY;
+  const token = getAmplifyToken();
+  saveAmplifyToken('');
+  if (!baseUrl || !apiKey) return;
+  try {
+    await fetch(`${baseUrl}/auth/sign-out`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: apiKey,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({}),
+    });
+  } catch {
+    // ignore
+  }
 }
 
 async function syncProfileToAmplifyRest(profile) {
   const baseUrl = APP_CONFIG.AMPLIFY_API_URL;
   const apiKey = APP_CONFIG.AMPLIFY_PUBLISHABLE_KEY;
   if (!baseUrl || !apiKey) return;
+  const token = getAmplifyToken();
   try {
-    await fetch(`${baseUrl}/rest/user_profiles`, {
+    await fetch(`${baseUrl}/rest/user_profiles?on_conflict=user_id`, {
       method: 'POST',
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         apikey: apiKey,
-        Prefer: 'resolution=merge-duplicates',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Prefer: 'resolution=merge-duplicates,return=minimal',
       },
       body: JSON.stringify({
         user_id: profile.id,
@@ -75,8 +122,44 @@ async function syncProfileToAmplifyRest(profile) {
       }),
     });
   } catch {
-    // Si aún no existe la tabla user_profiles en PostgreSQL, se mantiene en sesión local
+    // Si aún no existe la tabla user_profiles o bloquea RLS, se mantiene en sesión local
   }
+}
+
+async function fetchProfileFromAmplifyRest(userId, email) {
+  const baseUrl = APP_CONFIG.AMPLIFY_API_URL;
+  const apiKey = APP_CONFIG.AMPLIFY_PUBLISHABLE_KEY;
+  if (!baseUrl || !apiKey) return null;
+  const token = getAmplifyToken();
+  const headers = {
+    apikey: apiKey,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  try {
+    if (userId) {
+      const r = await fetch(`${baseUrl}/rest/user_profiles?user_id=eq.${encodeURIComponent(userId)}&limit=1`, {
+        credentials: 'include',
+        headers,
+      });
+      if (r.ok) {
+        const rows = await r.json().catch(() => []);
+        if (Array.isArray(rows) && rows[0]) return rows[0];
+      }
+    }
+    if (email) {
+      const r2 = await fetch(`${baseUrl}/rest/user_profiles?email=eq.${encodeURIComponent(email)}&limit=1`, {
+        credentials: 'include',
+        headers,
+      });
+      if (r2.ok) {
+        const rows2 = await r2.json().catch(() => []);
+        if (Array.isArray(rows2) && rows2[0]) return rows2[0];
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 export async function registerPulSayUser({ fullName, email, phone, company = '', password }) {
@@ -183,15 +266,32 @@ export async function loginPulSayUser({ email, password }) {
     }
   }
 
+  let cloudProfile = null;
+  if (amplifyUser) {
+    cloudProfile = await fetchProfileFromAmplifyRest(amplifyUser.id, cleanEmail);
+  }
+
   const profile = {
     id: amplifyUser?.id || found?.id || `usr_${Date.now()}`,
-    name: found?.name || amplifyUser?.name || cleanEmail.split('@')[0],
-    email: amplifyUser?.email || found?.email || cleanEmail,
-    phone: found?.phone || '',
-    company: found?.company || '',
+    name: cloudProfile?.full_name || found?.name || amplifyUser?.name || cleanEmail.split('@')[0],
+    email: cloudProfile?.email || amplifyUser?.email || found?.email || cleanEmail,
+    phone: cloudProfile?.phone || found?.phone || '',
+    company: cloudProfile?.company || found?.company || '',
     avatar: found?.avatar || amplifyUser?.image || '',
     metaAccessToken: found?.metaAccessToken || '',
   };
+
+  if (cloudProfile && !found) {
+    users.push({
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      company: profile.company,
+      createdAt: new Date().toISOString(),
+    });
+    saveStoredUsers(users);
+  }
 
   const session = {
     mode: profile.metaAccessToken ? 'meta' : 'pulsay',

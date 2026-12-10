@@ -1,13 +1,23 @@
-# Pulsay — Gestión Unificada de Cuentas Meta
+# PulSay — Gestión Unificada de Cuentas Meta
 
-Plataforma web 100% estática para **GitHub Pages** con inicio de sesión con Meta (OAuth 2.0), visualización unificada de métricas (**Meta Ads, Facebook, Instagram, Threads y WhatsApp**), bandeja de mensajes, publicación simultánea multi-canal y asistente inteligente integrado.
+Plataforma web de gestión unificada para **Meta Ads, Facebook Pages, Instagram Business, Threads y WhatsApp Business**, con modo estático/híbrido en **GitHub Pages**, sincronización cloud en **AWS Amplify** y backend **Node.js 24/7** listo para Render, Railway o Docker.
 
-## Despliegue en GitHub Pages
-1. Compila el proyecto con `npm run build` y publica `dist/` en la rama `gh-pages`.
-2. En tu repositorio ve a **Settings → Pages** y selecciona la rama `gh-pages`.
+## Modos de Despliegue
 
-## Desarrollo local
+### 1. Modo Híbrido (Frontend en GitHub Pages + Backend 24/7)
+1. Despliega el backend incluido (`server/index.js`) en **Render** (`render.yaml`), **Railway** (`railway.json`) o mediante **Docker** (`Dockerfile`).
+2. Configura en el servidor las variables de `.env.example` (`META_APP_ID`, `META_APP_SECRET`, `GEMINI_API_KEY`, `SESSION_SECRET`, `CLIENT_URL`).
+3. En tu repositorio de GitHub ve a **Settings → Secrets and variables → Actions** y agrega el secreto `VITE_BACKEND_URL` con la URL HTTPS pública del backend (ej. `https://pulsay-backend.onrender.com`).
+4. Al hacer push a `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) compila `dist/` y lo publica en `gh-pages`.
+
+### 2. Despliegue Unificado (Frontend + Backend en un solo servicio)
+`node server/index.js` sirve automáticamente los archivos compilados de `dist/` junto a todas las rutas `/api/*`, Webhooks (`/api/webhooks/meta`), subida multimedia (`/api/media/upload`), colas programadas y reglas automáticas 24/7.
+
+## Desarrollo Local
 ```bash
 npm install
+# Solo frontend estático:
 npm run dev:client
+# Frontend + Backend Node completo:
+npm run dev
 ```
