@@ -43,6 +43,7 @@ import {
 } from 'recharts';
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
+import ActivePermissionsField from './ActivePermissionsField';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
 import NetworkAccountSidebar from './NetworkAccountSidebar';
@@ -815,15 +816,15 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
                     {data?.metaDiagnostics && (
                       <div className="pt-2 border-t-2 border-[#0B0B0F]/15 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px]">
-                        <div className="bg-white rounded-xl p-2.5 border-2 border-[#0B0B0F]">
+                        <div className="bg-white rounded-xl p-2.5 border-2 border-[#0B0B0F] min-w-0">
                           <div className="font-extrabold text-slate-900 mb-1">
                             Permisos activos ({data.metaDiagnostics.granted?.length || 0}):
                           </div>
-                          <div className="text-slate-600 break-words">
-                            {data.metaDiagnostics.granted?.length
-                              ? data.metaDiagnostics.granted.join(', ')
-                              : 'Ninguno detectado'}
-                          </div>
+                          <ActivePermissionsField
+                            permissions={data.metaDiagnostics.granted || []}
+                            emptyText="Ninguno detectado"
+                            className="text-slate-600"
+                          />
                         </div>
                         <div className="bg-white rounded-xl p-2.5 border-2 border-[#0B0B0F]">
                           <div className="font-extrabold text-slate-900 mb-1">
@@ -1163,9 +1164,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 <div className="text-[10px] font-bold uppercase text-slate-500">
                                   Permisos activos ({grantedPerms.length})
                                 </div>
-                                <div className="font-medium text-slate-700 truncate" title={grantedPerms.join(', ')}>
-                                  {grantedPerms.length > 0 ? grantedPerms.join(', ') : 'public_profile (solo lectura)'}
-                                </div>
+                                <ActivePermissionsField
+                                  permissions={grantedPerms}
+                                  emptyText="Perfil público (solo lectura)"
+                                  className="font-medium text-slate-700"
+                                />
                               </div>
                             </div>
                           </div>
