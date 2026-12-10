@@ -31,7 +31,7 @@ import {
   toggleCampaignStatus,
   updateCampaignBudget,
 } from './metaClient.js';
-import { askGeminiCopilot, generateStudioProposals } from './geminiClient.js';
+import { askGeminiCopilot, generateStudioProposals, getAiProviderStatus } from './geminiClient.js';
 import { getMediaStorageDriver, uploadMediaBuffer } from './mediaStorage.js';
 import {
   exchangeThreadsCodeForToken,
@@ -186,9 +186,12 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/auth/config-status', (_req, res) => {
   const threadsCfg = getThreadsConfig();
+  const aiStatus = getAiProviderStatus();
   res.json({
     metaConfigured: Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET),
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    geminiConfigured: aiStatus.geminiConfigured,
+    groqConfigured: aiStatus.groqConfigured,
+    aiProvider: aiStatus.activeProvider,
     threadsOAuthConfigured: Boolean(threadsCfg.appId && threadsCfg.appSecret),
     threadsAppId: threadsCfg.appId || '',
     mediaStorage: getMediaStorageDriver(),
