@@ -50,6 +50,10 @@
 
       * { box-sizing: border-box; }
 
+      html, body {
+        overflow-x: clip;
+      }
+
       body {
         margin: 0;
         font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -246,8 +250,15 @@
 
       .grid-2 {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
         gap: 16px;
+      }
+
+      @media (max-width: 520px) {
+        .topbar { padding: 10px 14px; }
+        .container { padding: 20px 14px 36px; gap: 14px; }
+        .glass-panel { padding: 16px; border-radius: 14px; }
+        .nav-link { padding: 5px 8px; }
       }
 
       footer {
