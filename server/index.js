@@ -6,6 +6,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import {
+  IS_SERVERLESS,
   createSession,
   deleteSession,
   getDemoState,
@@ -14,8 +15,11 @@ import {
   listAllUserAutomations,
   loginServerUser,
   registerServerUser,
+  resolveDataDir,
   saveUserAutomation,
+  sealSessionToken,
   signSessionId,
+  unsealSessionToken,
   updateSession,
   updateServerUserProfile,
   verifySignedSessionId,
@@ -37,15 +41,26 @@ import {
 
 const app = express();
 app.set('trust proxy', 1);
-const PORT = process.env.PORT || 3001;
-const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const PORT = Number(process.env.PORT || (IS_SERVERLESS ? 3000 : 3001));
+const RAW_CLIENT_URL = (process.env.CLIENT_URL || '').replace(/\/+$/, '');
+const CLIENT_URL = RAW_CLIENT_URL || 'http://localhost:5173';
 const ALLOWED_ORIGINS = CLIENT_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
 const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v22.0';
 const COOKIE_NAME = 'meta_dash_sid';
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = resolveDataDir();
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const WEBHOOK_EVENTS_FILE = path.join(DATA_DIR, 'webhook-events.json');
 const SCHEDULED_QUEUE_FILE = path.join(DATA_DIR, 'scheduled-queue.json');
+
+function resolvePublicOrigin(req) {
+  const host = req.get('host');
+  if (!host) return `http://localhost:${PORT}`;
+  return `${req.protocol}://${host}`;
+}
+
+function resolveClientRedirectUrl(req) {
+  return RAW_CLIENT_URL ? ALLOWED_ORIGINS[0] : resolvePublicOrigin(req);
+}
 
 const oauthStates = new Map();
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -111,6 +126,16 @@ function extractRawSessionToken(req) {
 
 function getAuthSession(req) {
   const raw = extractRawSessionToken(req);
+  if (!raw) return null;
+  if (raw.startsWith('s2.')) {
+    const unsealed = unsealSessionToken(raw);
+    if (!unsealed || !unsealed.user) return null;
+    const sid = unsealed.sid || '';
+    const stored = sid ? getSession(sid) : null;
+    const merged = stored ? { ...unsealed, ...stored, user: stored.user || unsealed.user } : unsealed;
+    merged._sid = sid;
+    return merged;
+  }
   const sid = verifySignedSessionId(raw);
   if (!sid) return null;
   const session = getSession(sid);
@@ -127,23 +152,36 @@ function requireAuth(req, res, next) {
   next();
 }
 
-function setSessionCookie(res, sid) {
-  const signed = signSessionId(sid);
-  const isProd = process.env.NODE_ENV === 'production';
-  res.cookie(COOKIE_NAME, signed, {
+function setSessionCookie(res, sid, sessionPayload = null) {
+  const source = sessionPayload || (sid ? getSession(sid) : null);
+  const token = source
+    ? sealSessionToken({
+        sid: sid || '',
+        mode: source.mode || 'pulsay',
+        accessToken: source.accessToken || '',
+        user: source.user || null,
+      })
+    : signSessionId(sid);
+  const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
+  res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: isProd ? 'none' : 'lax',
     secure: isProd,
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7 días
   });
-  return signed;
+  return token;
 }
 
 // ============================================================================
 // Estado de configuración (sin exponer secretos)
 // ============================================================================
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'pulsay-backend', timestamp: new Date().toISOString() });
+  res.json({
+    ok: true,
+    service: 'pulsay-backend',
+    runtime: IS_SERVERLESS ? 'serverless' : 'node-server',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.get('/api/auth/config-status', (_req, res) => {
@@ -215,19 +253,21 @@ app.get('/api/auth/me', (req, res) => {
 app.post('/api/auth/demo', (req, res) => {
   const { demoUserId = 'demo-admin' } = req.body || {};
   const state = getDemoState(demoUserId);
-  const sid = createSession({
+  const payload = {
     mode: 'demo',
     user: state.user,
-  });
-  const sessionToken = setSessionCookie(res, sid);
+  };
+  const sid = createSession(payload);
+  const sessionToken = setSessionCookie(res, sid, payload);
   res.json({ ok: true, user: state.user, sessionToken });
 });
 
 app.post('/api/auth/register', (req, res) => {
   try {
     const user = registerServerUser(req.body || {});
-    const sid = createSession({ mode: 'pulsay', accessToken: '', user });
-    const sessionToken = setSessionCookie(res, sid);
+    const payload = { mode: 'pulsay', accessToken: '', user };
+    const sid = createSession(payload);
+    const sessionToken = setSessionCookie(res, sid, payload);
     res.json({ ok: true, user, sessionToken });
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -237,8 +277,9 @@ app.post('/api/auth/register', (req, res) => {
 app.post('/api/auth/login', (req, res) => {
   try {
     const user = loginServerUser(req.body || {});
-    const sid = createSession({ mode: user.mode || 'pulsay', accessToken: '', user });
-    const sessionToken = setSessionCookie(res, sid);
+    const payload = { mode: user.mode || 'pulsay', accessToken: '', user };
+    const sid = createSession(payload);
+    const sessionToken = setSessionCookie(res, sid, payload);
     res.json({ ok: true, user, sessionToken });
   } catch (err) {
     res.status(401).json({ error: err.message });
@@ -254,8 +295,15 @@ app.patch('/api/auth/profile', requireAuth, (req, res) => {
     ...(req.body?.phone !== undefined ? { phone: String(req.body.phone).trim() } : {}),
     ...(req.body?.company !== undefined ? { company: String(req.body.company).trim() } : {}),
   };
-  updateSession(req.session._sid, { user: mergedUser });
-  res.json({ ok: true, user: mergedUser });
+  if (req.session._sid) {
+    updateSession(req.session._sid, { user: mergedUser });
+  }
+  const sessionToken = setSessionCookie(res, req.session._sid, {
+    mode: req.session.mode,
+    accessToken: req.session.accessToken,
+    user: mergedUser,
+  });
+  res.json({ ok: true, user: mergedUser, sessionToken });
 });
 
 app.post('/api/auth/sync-session', (req, res) => {
@@ -265,12 +313,14 @@ app.post('/api/auth/sync-session', (req, res) => {
   }
   const existing = getAuthSession(req);
   if (existing && existing.user?.id === user.id) {
-    updateSession(existing._sid, { mode, accessToken, user });
+    if (existing._sid) updateSession(existing._sid, { mode, accessToken, user });
     if (accessToken) saveUserAutomation(user.id, { accessToken });
-    return res.json({ ok: true, sessionToken: extractRawSessionToken(req) });
+    const sessionToken = setSessionCookie(res, existing._sid, { mode, accessToken, user });
+    return res.json({ ok: true, sessionToken });
   }
-  const sid = createSession({ mode, accessToken, user });
-  const sessionToken = setSessionCookie(res, sid);
+  const payload = { mode, accessToken, user };
+  const sid = createSession(payload);
+  const sessionToken = setSessionCookie(res, sid, payload);
   if (accessToken) saveUserAutomation(user.id, { accessToken });
   res.json({ ok: true, sessionToken });
 });
@@ -280,7 +330,7 @@ app.post('/api/auth/sync-session', (req, res) => {
 // ============================================================================
 app.get('/api/auth/meta', (req, res) => {
   const appId = process.env.META_APP_ID;
-  const redirectUri = process.env.META_REDIRECT_URI || `http://localhost:${PORT}/api/auth/meta/callback`;
+  const redirectUri = process.env.META_REDIRECT_URI || `${resolvePublicOrigin(req)}/api/auth/meta/callback`;
 
   if (!appId || !process.env.META_APP_SECRET) {
     return res.status(400).json({
@@ -317,24 +367,25 @@ app.get('/api/auth/meta', (req, res) => {
 
 app.get('/api/auth/meta/callback', async (req, res) => {
   const { code, state, error, error_description } = req.query;
+  const clientRedirectBase = resolveClientRedirectUrl(req);
 
   if (error) {
-    return res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent(error_description || error)}`);
+    return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent(error_description || error)}`);
   }
 
   if (!state || !oauthStates.has(state)) {
-    return res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent('Estado OAuth inválido o expirado')}`);
+    return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent('Estado OAuth inválido o expirado')}`);
   }
   const createdAt = oauthStates.get(state);
   oauthStates.delete(state);
   if (Date.now() - createdAt > OAUTH_STATE_TTL_MS) {
-    return res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent('Estado OAuth expirado')}`);
+    return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent('Estado OAuth expirado')}`);
   }
 
   try {
     const appId = process.env.META_APP_ID;
     const appSecret = process.env.META_APP_SECRET;
-    const redirectUri = process.env.META_REDIRECT_URI || `http://localhost:${PORT}/api/auth/meta/callback`;
+    const redirectUri = process.env.META_REDIRECT_URI || `${resolvePublicOrigin(req)}/api/auth/meta/callback`;
 
     // 1. Intercambiar code por Access Token
     const tokenUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`);
@@ -383,22 +434,24 @@ app.get('/api/auth/meta/callback', async (req, res) => {
       role: 'Cuenta Meta Conectada',
     };
 
-    const sid = createSession({
+    const payload = {
       mode: 'meta',
       accessToken,
       user,
-    });
+    };
+    const sid = createSession(payload);
 
-    setSessionCookie(res, sid);
-    res.redirect(CLIENT_URL);
+    setSessionCookie(res, sid, payload);
+    res.redirect(clientRedirectBase);
   } catch (err) {
-    res.redirect(`${CLIENT_URL}/?auth_error=${encodeURIComponent(err.message)}`);
+    res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent(err.message)}`);
   }
 });
 
 app.post('/api/auth/logout', (req, res) => {
   const raw = extractRawSessionToken(req);
-  const sid = verifySignedSessionId(raw);
+  const unsealed = raw.startsWith('s2.') ? unsealSessionToken(raw) : null;
+  const sid = unsealed?.sid || verifySignedSessionId(raw);
   if (sid) deleteSession(sid);
   res.clearCookie(COOKIE_NAME);
   res.json({ ok: true });
@@ -643,11 +696,13 @@ async function publishScheduledJob(job) {
   }
 }
 
-setInterval(async () => {
+async function processScheduledQueueTick() {
   const queue = readJsonFile(SCHEDULED_QUEUE_FILE, []);
-  if (!queue.length) return;
+  if (!queue.length) return { processed: 0, published: 0, failed: 0 };
   const now = Date.now();
   let changed = false;
+  let published = 0;
+  let failed = 0;
 
   for (const job of queue) {
     if (job.status !== 'PENDING') continue;
@@ -657,13 +712,20 @@ setInterval(async () => {
       await publishScheduledJob(job);
       job.status = 'PUBLISHED';
       job.publishedAt = new Date().toISOString();
+      published++;
     } catch (err) {
       job.status = 'FAILED';
       job.error = err.message;
+      failed++;
     }
   }
   if (changed) writeJsonFile(SCHEDULED_QUEUE_FILE, queue);
-}, 60 * 1000);
+  return { processed: published + failed, published, failed };
+}
+
+if (!IS_SERVERLESS) {
+  setInterval(processScheduledQueueTick, 60 * 1000).unref();
+}
 
 // ============================================================================
 // Reglas Automáticas 24/7 y Disparadores en Servidor
@@ -768,17 +830,52 @@ app.delete('/api/triggers/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-setInterval(async () => {
+async function processRulesEvaluationTick() {
   const all = listAllUserAutomations();
+  let accountsChecked = 0;
+  let executed = 0;
   for (const [userId, state] of Object.entries(all)) {
     if (!state.accessToken || !(state.rules || []).some((r) => r.active)) continue;
+    accountsChecked++;
     try {
-      await evaluateUserRules({ mode: 'meta', accessToken: state.accessToken, user: { id: userId } });
+      const res = await evaluateUserRules({ mode: 'meta', accessToken: state.accessToken, user: { id: userId } });
+      executed += Number(res?.executed || 0);
     } catch {
       // Continuar con el resto de cuentas
     }
   }
-}, 5 * 60 * 1000);
+  return { accountsChecked, executed };
+}
+
+if (!IS_SERVERLESS) {
+  setInterval(processRulesEvaluationTick, 5 * 60 * 1000).unref();
+}
+
+async function handleCronTick(req, res) {
+  const expectedSecret = process.env.CRON_SECRET || '';
+  if (expectedSecret) {
+    const provided = req.headers['x-cron-secret'] || req.query?.secret || '';
+    if (provided !== expectedSecret) {
+      return res.status(401).json({ error: 'CRON_SECRET inválido' });
+    }
+  }
+  try {
+    const queue = await processScheduledQueueTick();
+    const rules = await processRulesEvaluationTick();
+    res.json({
+      ok: true,
+      serverless: IS_SERVERLESS,
+      queue,
+      rules,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
+
+app.get('/api/cron/tick', handleCronTick);
+app.post('/api/cron/tick', handleCronTick);
 
 // ============================================================================
 // Copiloto Gemini y Estudio Creativo IA

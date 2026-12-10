@@ -1,0 +1,33 @@
+name: PulSay Cron Tick (Amplify Compute)
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  cron-tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger /api/cron/tick on Amplify backend
+        env:
+          BACKEND_URL: ${{ secrets.VITE_BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "VITE_BACKEND_URL secret not set yet; skipping cron tick cleanly."
+            exit 0
+          fi
+          TARGET="${BACKEND_URL%/}/api/cron/tick"
+          echo "Calling $TARGET"
+          if [ -n "$CRON_SECRET" ]; then
+            STATUS=$(curl -sS -o /tmp/cron_resp.json -w "%{http_code}" -X POST -H "x-cron-secret: $CRON_SECRET" "$TARGET")
+          else
+            STATUS=$(curl -sS -o /tmp/cron_resp.json -w "%{http_code}" -X POST "$TARGET")
+          fi
+          cat /tmp/cron_resp.json
+          echo ""
+          echo "HTTP Status: $STATUS"
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            exit 1
+          fi

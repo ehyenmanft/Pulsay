@@ -1,8 +1,35 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+export const IS_SERVERLESS = Boolean(
+  process.env.AMPLIFY_COMPUTE ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.AWS_EXECUTION_ENV ||
+    process.env.LAMBDA_TASK_ROOT
+);
+
+export function resolveDataDir() {
+  if (process.env.PULSAY_DATA_DIR) {
+    return path.resolve(process.env.PULSAY_DATA_DIR);
+  }
+  if (IS_SERVERLESS) {
+    return path.join(os.tmpdir(), 'pulsay-data');
+  }
+  const preferred = path.resolve(process.cwd(), 'data');
+  try {
+    if (!fs.existsSync(preferred)) {
+      fs.mkdirSync(preferred, { recursive: true });
+    }
+    fs.accessSync(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    return path.join(os.tmpdir(), 'pulsay-data');
+  }
+}
+
+export const DATA_DIR = resolveDataDir();
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const AUTOMATION_FILE = path.join(DATA_DIR, 'user-automation.json');
@@ -30,13 +57,46 @@ function saveSessions(sessions) {
 
 const getSecret = () => process.env.SESSION_SECRET || 'dev-meta-gemini-secret-change-me';
 
+const getEncryptionKey = () => crypto.createHash('sha256').update(getSecret()).digest();
+
+export function sealSessionToken(sessionObj) {
+  if (!sessionObj || typeof sessionObj !== 'object') return null;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
+  const payload = Buffer.from(JSON.stringify(sessionObj), 'utf8');
+  const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `s2.${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
+}
+
+export function unsealSessionToken(token) {
+  if (!token || typeof token !== 'string' || !token.startsWith('s2.')) return null;
+  const parts = token.split('.');
+  if (parts.length !== 4) return null;
+  const [, ivB64, tagB64, dataB64] = parts;
+  try {
+    const iv = Buffer.from(ivB64, 'base64url');
+    const tag = Buffer.from(tagB64, 'base64url');
+    const encrypted = Buffer.from(dataB64, 'base64url');
+    if (iv.length !== 12 || tag.length !== 16) return null;
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getEncryptionKey(), iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+    const parsed = JSON.parse(decrypted.toString('utf8'));
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function signSessionId(sid) {
   const sig = crypto.createHmac('sha256', getSecret()).update(sid).digest('hex');
   return `${sid}.${sig}`;
 }
 
 export function verifySignedSessionId(token) {
-  if (!token || !token.includes('.')) return null;
+  if (!token || !token.includes('.') || token.startsWith('s2.')) return null;
   const [sid, sig] = token.split('.');
   const expected = crypto.createHmac('sha256', getSecret()).update(sid).digest('hex');
   if (sig.length !== expected.length) return null;
