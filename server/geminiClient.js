@@ -142,7 +142,7 @@ export function getAiProviderStatus() {
   return {
     activeProvider,
     groqConfigured,
-    groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     geminiConfigured,
     geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
   };
@@ -174,7 +174,7 @@ function mapToolCallsToActions(calls = []) {
 async function askGroqCopilot({ message, safeHistory, systemInstruction }) {
   const apiKey = process.env.GROQ_API_KEY;
   const baseUrl = (process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
-  const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+  const candidateModels = [...new Set([process.env.GROQ_MODEL || 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'])];
 
   const messages = [
     { role: 'system', content: systemInstruction },
@@ -185,98 +185,114 @@ async function askGroqCopilot({ message, safeHistory, systemInstruction }) {
     { role: 'user', content: message },
   ];
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      tools: openAiMetaTools,
-      tool_choice: 'auto',
-      temperature: 0.3,
-    }),
-  });
+  let lastError = null;
+  for (const model of candidateModels) {
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          tools: openAiMetaTools,
+          tool_choice: 'auto',
+          temperature: 0.3,
+        }),
+      });
 
-  const data = await res.json();
-  if (!res.ok || data.error) {
-    throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
-  }
-
-  const choice = data.choices?.[0]?.message || {};
-  const rawCalls = Array.isArray(choice.tool_calls) ? choice.tool_calls : [];
-  const parsedCalls = rawCalls
-    .map((tc) => {
-      try {
-        return {
-          name: tc.function?.name,
-          args: typeof tc.function?.arguments === 'string' ? JSON.parse(tc.function.arguments) : tc.function?.arguments || {},
-        };
-      } catch {
-        return null;
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
       }
-    })
-    .filter(Boolean);
 
-  const proposedActions = mapToolCallsToActions(parsedCalls);
-  let replyText = (choice.content || '').trim();
-  if (!replyText && proposedActions.length > 0) {
-    replyText = 'He preparado las siguientes acciones recomendadas. Confirma las que quieras ejecutar en tu cuenta de Meta:';
+      const choice = data.choices?.[0]?.message || {};
+      const rawCalls = Array.isArray(choice.tool_calls) ? choice.tool_calls : [];
+      const parsedCalls = rawCalls
+        .map((tc) => {
+          try {
+            return {
+              name: tc.function?.name,
+              args: typeof tc.function?.arguments === 'string' ? JSON.parse(tc.function.arguments) : tc.function?.arguments || {},
+            };
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+
+      const proposedActions = mapToolCallsToActions(parsedCalls);
+      let replyText = (choice.content || '').trim();
+      if (!replyText && proposedActions.length > 0) {
+        replyText = 'He preparado las siguientes acciones recomendadas. Confirma las que quieras ejecutar en tu cuenta de Meta:';
+      }
+
+      return {
+        reply: replyText,
+        proposedActions,
+        usedFallback: false,
+        provider: 'groq',
+        model,
+      };
+    } catch (err) {
+      lastError = err;
+    }
   }
-
-  return {
-    reply: replyText,
-    proposedActions,
-    usedFallback: false,
-    provider: 'groq',
-    model,
-  };
+  throw lastError || new Error('Groq chat failed');
 }
 
 async function generateGroqStudioProposals(prompt) {
   const apiKey = process.env.GROQ_API_KEY;
   const baseUrl = (process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
-  const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+  const candidateModels = [...new Set([process.env.GROQ_MODEL || 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'])];
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.7,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content:
-            'Responde exclusivamente con un objeto JSON válido con la clave "proposals", que sea un arreglo de exactamente 3 objetos con las claves: angle, hook, copy, visualIdea, cta, whyItWorks.',
+  let lastError = null;
+  for (const model of candidateModels) {
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
         },
-        { role: 'user', content: prompt },
-      ],
-    }),
-  });
+        body: JSON.stringify({
+          model,
+          temperature: 0.7,
+          response_format: { type: 'json_object' },
+          messages: [
+            {
+              role: 'system',
+              content:
+                'Responde exclusivamente con un objeto JSON válido con la clave "proposals", que sea un arreglo de exactamente 3 objetos con las claves: angle, hook, copy, visualIdea, cta, whyItWorks.',
+            },
+            { role: 'user', content: prompt },
+          ],
+        }),
+      });
 
-  const data = await res.json();
-  if (!res.ok || data.error) {
-    throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
+      }
+      const parsed = JSON.parse(data.choices?.[0]?.message?.content || '{}');
+      if (Array.isArray(parsed.proposals) && parsed.proposals.length > 0) {
+        return {
+          proposals: parsed.proposals.slice(0, 3).map((p, i) => ({
+            id: `prop_${Date.now()}_${i + 1}`,
+            ...p,
+          })),
+          usedFallback: false,
+          provider: 'groq',
+          model,
+        };
+      }
+    } catch (err) {
+      lastError = err;
+    }
   }
-  const parsed = JSON.parse(data.choices?.[0]?.message?.content || '{}');
-  if (Array.isArray(parsed.proposals) && parsed.proposals.length > 0) {
-    return {
-      proposals: parsed.proposals.slice(0, 3).map((p, i) => ({
-        id: `prop_${Date.now()}_${i + 1}`,
-        ...p,
-      })),
-      usedFallback: false,
-      provider: 'groq',
-      model,
-    };
-  }
+  if (lastError) throw lastError;
   return null;
 }
 
