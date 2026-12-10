@@ -146,7 +146,7 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
   return (
     <div className="space-y-6">
       {/* Cabecera explicativa */}
-      <div className="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="glass-panel rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="pop-mark-yellow text-xs">Centro Business Suite</span>
@@ -173,13 +173,13 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
       {/* Sección 1: Operaciones Nativas dentro de PulSay */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
             <span className="pop-mark-lime text-xs">100% En PulSay</span>
             <span>Operación diaria integrada por API oficial</span>
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
           {nativeModules.map((mod) => {
             const Icon = mod.icon;
             return (
@@ -216,10 +216,10 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
       </section>
 
       {/* Sección 1.5: Portafolio, Píxeles, Catálogos y Facturación (API) */}
-      <section className="glass-panel rounded-2xl p-5 space-y-4">
+      <section className="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <h3 className="font-display text-base font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
               <span className="pop-mark-yellow text-xs">Business Manager API</span>
               <span>Portafolio, Píxeles, Catálogos y Facturación</span>
             </h3>
@@ -229,7 +229,7 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3 text-xs">
           <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] space-y-1.5">
             <div className="text-[10px] font-extrabold uppercase text-slate-500">
               Portafolios ({(data?.businesses || []).length})
@@ -311,7 +311,7 @@ export default function BusinessSuiteHub({ data, onNavigateTab, onOpenAssistant 
       {/* Sección 2: Redirecciones directas a business.facebook.com */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
             <span className="pop-mark-meta text-xs">Exclusivo de Meta</span>
             <span>Accesos directos a business.facebook.com</span>
           </h3>

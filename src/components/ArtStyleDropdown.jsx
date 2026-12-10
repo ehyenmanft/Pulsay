@@ -4,9 +4,48 @@ import { ART_MOVEMENTS, ART_STYLES } from '../artStyles';
 
 export default function ArtStyleDropdown({ value = 'warhol', onChange }) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState({});
   const containerRef = useRef(null);
 
   const current = ART_STYLES.find((s) => s.id === value) || ART_STYLES.find((s) => s.id === 'warhol');
+
+  const updateMenuPosition = () => {
+    if (!containerRef.current || typeof window === 'undefined') return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const top = Math.min(rect.bottom + 8, vh - 180);
+    if (vw < 640) {
+      setMenuStyle({
+        position: 'fixed',
+        top,
+        left: 12,
+        right: 12,
+        maxHeight: Math.max(200, vh - top - 16),
+      });
+    } else {
+      const menuW = 320;
+      const left = Math.max(12, Math.min(rect.right - menuW, vw - menuW - 12));
+      setMenuStyle({
+        position: 'fixed',
+        top,
+        left,
+        width: menuW,
+        maxHeight: Math.max(220, vh - top - 16),
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updateMenuPosition();
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -33,24 +72,30 @@ export default function ArtStyleDropdown({ value = 'warhol', onChange }) {
         aria-expanded={open}
         aria-haspopup="listbox"
         title={`Estilo actual: ${current.fullName} (${current.movement})`}
-        className="px-2.5 py-1 rounded-full bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFF8D6] text-[11px] font-extrabold text-slate-900 inline-flex items-center gap-1.5 btn-tactile cursor-pointer"
+        className="px-2 sm:px-2.5 py-1 rounded-full bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFF8D6] text-[11px] font-extrabold text-slate-900 inline-flex items-center gap-1 sm:gap-1.5 btn-tactile cursor-pointer shrink-0"
       >
         <Palette className="w-3.5 h-3.5 shrink-0" />
         <span className="hidden sm:inline text-slate-500 font-bold">Estilo:</span>
-        <span>{current.surname}</span>
+        <span className="hidden min-[380px]:inline truncate max-w-[90px] sm:max-w-none">{current.surname}</span>
+        <span
+          className="min-[380px]:hidden w-2.5 h-2.5 rounded-full border border-[#0B0B0F] shrink-0"
+          style={{ backgroundColor: current.light.a1 }}
+          aria-hidden="true"
+        />
         <span className="hidden md:inline-flex items-center gap-0.5 ml-0.5">
           <span className="w-2 h-2 rounded-full border border-[#0B0B0F]" style={{ backgroundColor: current.light.a1 }} />
           <span className="w-2 h-2 rounded-full border border-[#0B0B0F]" style={{ backgroundColor: current.light.a2 }} />
           <span className="w-2 h-2 rounded-full border border-[#0B0B0F]" style={{ backgroundColor: current.light.a3 }} />
         </span>
-        <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
           role="listbox"
           aria-label="Seleccionar estilo artístico"
-          className="absolute right-0 mt-2 w-72 sm:w-80 max-h-[70dvh] overflow-y-auto glass-dock rounded-2xl p-2.5 z-50 space-y-3"
+          style={menuStyle}
+          className="overflow-y-auto glass-dock rounded-2xl p-2.5 z-50 space-y-3"
         >
           <div className="px-2 py-1 border-b border-slate-200 flex items-center justify-between">
             <span className="font-display text-xs font-extrabold text-slate-900">

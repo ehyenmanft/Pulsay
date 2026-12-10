@@ -41,25 +41,46 @@ function loadPrefs() {
   }
 }
 
+function getBottomMargin() {
+  if (typeof window === 'undefined') return 92;
+  return window.innerWidth < 768 ? 148 : 92;
+}
+
+function getDefaultPos() {
+  const bottomMargin = getBottomMargin();
+  const minTop = 76;
+  const vw = typeof window !== 'undefined' && window.innerWidth >= 200 ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' && window.innerHeight >= 200 ? window.innerHeight : 768;
+  const defaultX = vw >= 1280 ? Math.max(16, vw - 344) : Math.max(16, vw - 84);
+  return {
+    x: defaultX,
+    y: Math.max(minTop, vh - bottomMargin),
+    custom: false,
+  };
+}
+
 function getInitialPos() {
+  const fallback = getDefaultPos();
+  const bottomMargin = getBottomMargin();
+  const minTop = 76;
+  const vw = typeof window !== 'undefined' && window.innerWidth >= 200 ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' && window.innerHeight >= 200 ? window.innerHeight : 768;
   try {
     const saved = JSON.parse(localStorage.getItem(LS_POS) || 'null');
-    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+    if (saved && saved.custom && typeof saved.x === 'number' && typeof saved.y === 'number') {
       return {
-        x: Math.min(Math.max(12, saved.x), Math.max(12, window.innerWidth - 76)),
-        y: Math.min(Math.max(12, saved.y), Math.max(12, window.innerHeight - 92)),
+        x: Math.min(Math.max(12, saved.x), Math.max(12, vw - 76)),
+        y: Math.min(Math.max(minTop, saved.y), Math.max(minTop, vh - bottomMargin)),
+        custom: true,
       };
     }
   } catch {
     // ignore
   }
-  return {
-    x: typeof window !== 'undefined' ? Math.max(16, window.innerWidth - 88) : 24,
-    y: typeof window !== 'undefined' ? Math.max(16, window.innerHeight - 104) : 24,
-  };
+  return fallback;
 }
 
-function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, isDragging = false, onPointerDown }) {
+function MascotCharacter({ shape, colorId, expression = 'idle', size = 60, isDragging = false, onPointerDown, onToggleOpen }) {
   const palette = COLORS.find((c) => c.id === colorId) || COLORS[0];
 
   const shapeClass =
@@ -157,10 +178,20 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
 
   useEffect(() => {
     const onResize = () => {
-      setPos((p) => ({
-        x: Math.min(Math.max(12, p.x), Math.max(12, window.innerWidth - 76)),
-        y: Math.min(Math.max(12, p.y), Math.max(12, window.innerHeight - 92)),
-      }));
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw < 200 || vh < 200) return;
+      const bottomMargin = getBottomMargin();
+      setPos((p) => {
+        if (!p.custom) {
+          return getDefaultPos();
+        }
+        return {
+          x: Math.min(Math.max(12, p.x), Math.max(12, vw - 76)),
+          y: Math.min(Math.max(76, p.y), Math.max(76, vh - bottomMargin)),
+          custom: true,
+        };
+      });
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -175,9 +206,10 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
         dragRef.current.moved = true;
         setIsDragging(true);
       }
-      const nextX = Math.min(Math.max(12, dragRef.current.origX + dx), window.innerWidth - 76);
-      const nextY = Math.min(Math.max(12, dragRef.current.origY + dy), window.innerHeight - 92);
-      setPos({ x: nextX, y: nextY });
+      const bottomMargin = getBottomMargin();
+      const nextX = Math.min(Math.max(12, dragRef.current.origX + dx), Math.max(12, window.innerWidth - 76));
+      const nextY = Math.min(Math.max(76, dragRef.current.origY + dy), Math.max(76, window.innerHeight - bottomMargin));
+      setPos({ x: nextX, y: nextY, custom: true });
     };
 
     const onUp = () => {
@@ -323,19 +355,34 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
     );
   };
 
-  // Posicionamiento inteligente del diálogo según donde esté el globo
-  const openAbove = typeof window !== 'undefined' ? pos.y > window.innerHeight * 0.48 : true;
-  const alignRight = typeof window !== 'undefined' ? pos.x > window.innerWidth * 0.45 : true;
+  // Posicionamiento inteligente del diálogo acotado al viewport
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+  const openAbove = pos.y > vh * 0.48;
+  const alignRight = pos.x > vw * 0.45;
+  const panelWidth = Math.min(400, vw - 24);
+  const panelHeight = Math.min(500, Math.round(vh * 0.68));
+  const panelLeft = vw < 640
+    ? 12
+    : Math.max(12, Math.min(alignRight ? pos.x + 60 - panelWidth : pos.x, vw - panelWidth - 12));
+  const panelTop = vw < 640
+    ? Math.max(12, vh - Math.min(panelHeight, vh - 96) - 80)
+    : openAbove
+      ? Math.max(12, pos.y - panelHeight - 14)
+      : Math.min(pos.y + 72, Math.max(12, vh - panelHeight - 12));
 
   return (
-    <div style={{ left: pos.x, top: pos.y }} className="fixed z-50">
-      {/* Ventana tipo Office Assistant anclada al globo arrastrable */}
+    <div style={{ left: pos.x, top: pos.y }} className="fixed z-50 pulsay-floating-mascot">
+      {/* Ventana tipo Office Assistant anclada al viewport */}
       {open && (
         <section
           aria-label="Asistente PulSay"
-          className={`absolute ${openAbove ? 'bottom-[74px]' : 'top-[74px]'} ${
-            alignRight ? 'right-0' : 'left-0'
-          } w-[calc(100vw-2rem)] sm:w-[400px] h-[500px] max-h-[68dvh] glass-dock rounded-xl flex flex-col overflow-hidden shadow-2xl`}
+          style={
+            vw < 640
+              ? { position: 'fixed', left: 12, right: 12, bottom: 76, height: panelHeight, maxHeight: 'calc(100dvh - 96px)' }
+              : { position: 'fixed', left: panelLeft, top: panelTop, width: panelWidth, height: panelHeight, maxHeight: 'calc(100dvh - 24px)' }
+          }
+          className="glass-dock rounded-xl flex flex-col overflow-hidden shadow-2xl z-50"
         >
           <div className="p-3.5 border-b-2 border-[#0B0B0F] bg-[#FFE600] text-[#0B0B0F] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -524,7 +571,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
           <div
             className={`absolute bottom-2 ${
               alignRight ? 'right-[72px]' : 'left-[72px]'
-            } glass-dock rounded-2xl px-3.5 py-2 text-xs text-slate-800 w-56 shadow-xl flex items-start gap-2`}
+            } glass-dock rounded-2xl px-3.5 py-2 text-xs text-slate-800 w-max max-w-[min(14rem,calc(100vw-6.5rem))] shadow-xl flex items-start gap-2`}
           >
             <button
               type="button"
@@ -562,6 +609,7 @@ export default function PulSayMascot({ user, metaData, geminiConfigured, open, o
           size={60}
           isDragging={isDragging}
           onPointerDown={handlePointerDown}
+          onToggleOpen={onToggleOpen}
         />
       </div>
     </div>

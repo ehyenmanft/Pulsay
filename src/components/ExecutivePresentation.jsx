@@ -93,28 +93,28 @@ function ArtStyleIllustration({ artStyle = 'warhol', slideId, realImage, metricV
       {renderMotif()}
 
       {/* Superposición con imagen real de la cuenta si existe + métrica */}
-      <div className="absolute inset-0 p-3 flex items-center justify-between gap-3 bg-gradient-to-r from-black/35 via-transparent to-black/30">
-        <div className="flex items-center gap-2.5">
+      <div className="absolute inset-0 p-2.5 sm:p-3 flex items-center justify-between gap-2 bg-gradient-to-r from-black/35 via-transparent to-black/30">
+        <div className="flex items-center gap-2 min-w-0">
           {realImage ? (
             <img
               src={realImage}
               alt="Vista de cuenta"
-              className="w-12 h-12 rounded-xl border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] object-cover bg-white shrink-0"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] object-cover bg-white shrink-0"
             />
           ) : (
             <span
-              className="w-11 h-11 rounded-xl border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center shrink-0"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'var(--art-card)', color: 'var(--art-ink)' }}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
           )}
-          <span className="px-2 py-0.5 rounded-md bg-white/95 border-2 border-[#0B0B0F] text-[10px] font-extrabold text-[#0B0B0F]">
+          <span className="px-2 py-0.5 rounded-md bg-white/95 border-2 border-[#0B0B0F] text-[10px] font-extrabold text-[#0B0B0F] truncate">
             Estilo {styleObj.surname}
           </span>
         </div>
 
-        <div className="px-3 py-1.5 rounded-xl bg-white/95 border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-right">
+        <div className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white/95 border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-right shrink-0">
           <div className="font-metric text-sm sm:text-base font-extrabold text-[#0B0B0F] leading-none">
             {metricValue}
           </div>
@@ -301,14 +301,14 @@ export default function ExecutivePresentation({
       className="glass-panel rounded-2xl overflow-hidden"
     >
       {/* Cabecera de la presentación */}
-      <div className="px-5 py-3.5 border-b-2 border-[#0B0B0F] bg-[#FFF8D6] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center">
+      <div className="px-3.5 sm:px-5 py-3.5 border-b-2 border-[#0B0B0F] bg-[#FFF8D6] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center shrink-0">
             <Presentation className="w-4 h-4 text-[#0B0B0F]" />
           </span>
-          <div>
-            <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-              Presentación Explicativa Automática
+          <div className="min-w-0">
+            <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+              <span>Presentación Explicativa Automática</span>
               <span className="pop-mark-pink text-[10px]">En Vivo</span>
             </h3>
             <p className="text-[11px] font-medium text-slate-600">
@@ -317,7 +317,7 @@ export default function ExecutivePresentation({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
@@ -354,7 +354,7 @@ export default function ExecutivePresentation({
 
       {/* Selector rápido de láminas */}
       {!showAll && (
-        <div className="px-5 pt-3 flex flex-wrap gap-2">
+        <div className="px-3.5 sm:px-5 pt-3 flex flex-wrap gap-2">
           {slides.map((s, idx) => {
             const active = idx === slideIdx;
             return (
@@ -375,7 +375,7 @@ export default function ExecutivePresentation({
       )}
 
       {/* Contenido de lámina(s) */}
-      <div className="p-5">
+      <div className="p-3.5 sm:p-5">
         {showAll ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {slides.map((s) => (

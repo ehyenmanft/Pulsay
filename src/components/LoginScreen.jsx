@@ -272,23 +272,23 @@ export default function LoginScreen({
   return (
     <div className="min-h-[100dvh] bg-daylight-mesh text-[#0B0B0F] flex flex-col">
       {/* Header Pop Art */}
-      <header className="sticky top-0 z-20 h-16 bg-white border-b-[2.5px] border-[#0B0B0F] px-4 sm:px-8">
-        <div className="max-w-6xl mx-auto h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-20 min-h-16 py-2 bg-white border-b-[2.5px] border-[#0B0B0F] px-3.5 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto h-full flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <BrandLogo size={34} />
-            <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">PulSay</span>
-            <span className="hidden sm:inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#0866FF] text-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] -rotate-1">
+            <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap">PulSay</span>
+            <span className="hidden xl:inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#0866FF] text-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] -rotate-1 shrink-0">
               Meta Command Center
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-5 text-xs font-bold uppercase tracking-wide text-slate-700">
-            <a href="#capacidades" className="hover:text-[#FF2A85] transition-colors">Capacidades</a>
-            <a href="#proyeccion" className="hover:text-[#0866FF] transition-colors">Próximamente</a>
-            <a href="./privacy.html" className="hover:text-[#0B0B0F] transition-colors">Privacidad</a>
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs font-bold uppercase tracking-wide text-slate-700 shrink-0">
+            <a href="#capacidades" className="hover:text-[#FF2A85] transition-colors whitespace-nowrap">Capacidades</a>
+            <a href="#proyeccion" className="hover:text-[#0866FF] transition-colors whitespace-nowrap">Próximamente</a>
+            <a href="./privacy.html" className="hover:text-[#0B0B0F] transition-colors whitespace-nowrap">Privacidad</a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ArtStyleDropdown value={artStyle} onChange={onArtStyleChange} />
             <ThemeNotch value={themeMode} onChange={onThemeChange} />
           </div>
@@ -297,15 +297,15 @@ export default function LoginScreen({
 
       <main className="flex-1">
         {/* Hero Split: Propuesta Pop Art + Login */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <section className="max-w-6xl mx-auto px-4 sm:px-8 py-7 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-start">
           {/* Izquierda: Información del producto + Explorador interactivo */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="pop-stamp bg-[#B8FF00] text-[#0B0B0F] text-[11px] -rotate-1">
-              <Sparkles className="w-3.5 h-3.5" />
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6 min-w-0">
+            <div className="pop-stamp bg-[#B8FF00] text-[#0B0B0F] text-[11px] -rotate-1 max-w-full">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>Centro de mandos unificado para Meta</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.08]">
+            <h1 className="font-display text-2xl min-[400px]:text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.12] sm:leading-[1.08]">
               Gestiona, <span className="pop-mark-yellow">analiza</span> y{' '}
               <span className="pop-mark-pink">ejecuta</span> todo en{' '}
               <span className="pop-mark-meta">Meta</span> desde un solo lugar.
@@ -365,17 +365,17 @@ export default function LoginScreen({
             </div>
 
             {/* Métricas resumen estilo serigrafía Warhol */}
-            <div className="grid grid-cols-3 gap-3 pt-1 max-w-lg">
-              <div className="rounded-xl p-3.5 bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F]">
-                <div className="font-metric text-xl font-extrabold">100%</div>
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 sm:gap-3 pt-1 max-w-lg">
+              <div className="rounded-xl p-3 sm:p-3.5 bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] min-w-0">
+                <div className="font-metric text-lg sm:text-xl font-extrabold">100%</div>
                 <div className="text-[11px] font-bold">Multi-cuenta aislado</div>
               </div>
-              <div className="rounded-xl p-3.5 bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F]">
-                <div className="font-metric text-xl font-extrabold">8</div>
+              <div className="rounded-xl p-3 sm:p-3.5 bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] min-w-0">
+                <div className="font-metric text-lg sm:text-xl font-extrabold">8</div>
                 <div className="text-[11px] font-bold">Módulos integrados</div>
               </div>
-              <div className="rounded-xl p-3.5 bg-[#FF2A85] text-white border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F]">
-                <div className="font-metric text-xl font-extrabold">CSV/PDF</div>
+              <div className="rounded-xl p-3 sm:p-3.5 bg-[#FF2A85] text-white border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] min-w-0">
+                <div className="font-metric text-lg sm:text-xl font-extrabold">CSV/PDF</div>
                 <div className="text-[11px] font-bold">Reportes en 1 clic</div>
               </div>
             </div>
@@ -392,22 +392,22 @@ export default function LoginScreen({
                 <div className="bg-[#B8FF00]" />
               </div>
 
-              <div className="p-6 sm:p-7 space-y-4">
+              <div className="p-4 sm:p-7 space-y-4">
                 {/* Selector de pestaña Iniciar sesión / Crear cuenta */}
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#0B0B0F]">
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-2 p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#0B0B0F]">
                   <button
                     type="button"
                     onClick={() => {
                       setAuthTab('login');
                       setError('');
                     }}
-                    className={`py-2 px-3 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    className={`py-2 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-extrabold whitespace-nowrap flex items-center justify-center gap-1.5 transition cursor-pointer ${
                       authTab === 'login'
                         ? 'bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
+                    <LogIn className="w-3.5 h-3.5 shrink-0" /> Iniciar sesión
                   </button>
                   <button
                     type="button"
@@ -415,13 +415,13 @@ export default function LoginScreen({
                       setAuthTab('register');
                       setError('');
                     }}
-                    className={`py-2 px-3 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    className={`py-2 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-extrabold whitespace-nowrap flex items-center justify-center gap-1.5 transition cursor-pointer ${
                       authTab === 'register'
                         ? 'bg-[#00D4FF] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
+                    <UserPlus className="w-3.5 h-3.5 shrink-0" /> Crear cuenta
                   </button>
                 </div>
 
@@ -708,7 +708,7 @@ export default function LoginScreen({
       <footer className="border-t-[2.5px] border-[#0B0B0F] bg-white py-5 px-4 sm:px-8">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-600">
           <span>PulSay · Operado por EMPRENDIMIENTO JAMES ARANDA (RIF: J-508784014)</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <a href="./privacy.html" className="hover:text-[#FF2A85] transition-colors">Política de Privacidad</a>
             <a href="./data-deletion.html" className="hover:text-[#FF2A85] transition-colors">Eliminación de datos</a>
             <a href="./terms.html" className="hover:text-[#FF2A85] transition-colors">Términos</a>

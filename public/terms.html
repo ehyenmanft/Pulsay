@@ -47,6 +47,7 @@
       }
 
       * { box-sizing: border-box; }
+      html, body { overflow-x: clip; }
       body {
         margin: 0;
         font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -104,6 +105,12 @@
       h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
       p { margin: 0 0 10px; font-size: 14px; color: var(--art-muted); }
       strong { color: var(--art-ink); }
+      @media (max-width: 520px) {
+        .topbar { padding: 10px 14px; }
+        .container { padding: 20px 14px 36px; gap: 14px; }
+        .glass-panel { padding: 16px; border-radius: 14px; }
+        .nav-link { padding: 5px 8px; }
+      }
       footer { border-top: 2.5px solid var(--art-border); background: var(--art-card); padding: 18px 20px; }
       .footer-inner {
         max-width: 960px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center;

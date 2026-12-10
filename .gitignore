@@ -3,3 +3,5 @@ dist/
 .env
 data/
 .DS_Store
+pulsay-meta-ids.txt
+*.code-workspace

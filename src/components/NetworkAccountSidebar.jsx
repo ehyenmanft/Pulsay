@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Globe,
   Instagram,
@@ -160,7 +160,7 @@ function NetworkDetailContent({
             type="button"
             onClick={onCloseMobile}
             aria-label="Cerrar panel de redes"
-            className="p-1.5 rounded-lg bg-white border-2 border-[#0B0B0F] text-slate-900 lg:hidden cursor-pointer"
+            className="p-1.5 rounded-lg bg-white border-2 border-[#0B0B0F] text-slate-900 xl:hidden cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -172,7 +172,7 @@ function NetworkDetailContent({
         <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
           Selecciona una red
         </div>
-        <div className="grid grid-cols-1 gap-1.5">
+        <div className="grid grid-cols-2 xl:grid-cols-1 gap-1.5">
           {NETWORKS.map((net) => {
             const Icon = net.icon;
             const isActive = activeNet === net.id;
@@ -652,7 +652,7 @@ function NetworkDetailContent({
       </div>
 
       {/* Footer de acción rápida */}
-      <div className="p-3 border-t-[2.5px] border-[#0B0B0F] space-y-2 bg-[#FFFDF5] shrink-0">
+      <div className="p-3 safe-bottom border-t-[2.5px] border-[#0B0B0F] space-y-2 bg-[#FFFDF5] shrink-0">
         <button
           type="button"
           onClick={() => goToModule(activeNet === 'ads' ? 'campaigns' : 'organic')}
@@ -687,12 +687,21 @@ export default function NetworkAccountSidebar({
 }) {
   const [activeNet, setActiveNet] = useState('facebook');
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCloseMobile?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen, onCloseMobile]);
+
   return (
     <>
-      {/* Barra lateral derecha fija (Desktop lg+) */}
+      {/* Barra lateral derecha fija (Desktop xl+) */}
       <aside
         aria-label="Menú de cuenta por red"
-        className="hidden lg:flex flex-col w-72 sticky top-0 h-[100dvh] bg-white border-l-[2.5px] border-[#0B0B0F] shrink-0"
+        className="hidden xl:flex flex-col w-64 2xl:w-72 sticky top-0 h-[100dvh] bg-white border-l-[2.5px] border-[#0B0B0F] shrink-0"
       >
         <NetworkDetailContent
           activeNet={activeNet}
@@ -705,10 +714,16 @@ export default function NetworkAccountSidebar({
         />
       </aside>
 
-      {/* Drawer derecho para pantallas < lg */}
+      {/* Drawer derecho para pantallas < xl */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 flex justify-end bg-black/45">
-          <div className="w-80 max-w-[90vw] h-full bg-white border-l-[2.5px] border-[#0B0B0F] flex flex-col">
+        <div
+          className="xl:hidden fixed inset-0 z-50 flex justify-end bg-black/45"
+          onClick={onCloseMobile}
+        >
+          <div
+            className="w-80 max-w-[90vw] h-full bg-white border-l-[2.5px] border-[#0B0B0F] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
             <NetworkDetailContent
               activeNet={activeNet}
               setActiveNet={setActiveNet}

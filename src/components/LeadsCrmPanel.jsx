@@ -58,29 +58,29 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
 
   return (
     <section className="glass-panel rounded-xl overflow-hidden">
-      <div className="p-5 border-b border-slate-900/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#0866FF]/15 border border-[#0866FF]/30 flex items-center justify-center">
+      <div className="p-4 sm:p-5 border-b border-slate-900/[0.08] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-[#0866FF]/15 border border-[#0866FF]/30 flex items-center justify-center shrink-0">
             <UserCheck className="w-4 h-4 text-[#0866FF]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-display text-sm font-semibold text-slate-900">Centro de Leads (Meta Lead Ads CRM)</h3>
             <p className="text-[11px] text-slate-500">Prospectos capturados en tus formularios instantáneos sin usar CRM externo</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-1.5">
-            <Search className="w-3.5 h-3.5 text-slate-500" />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex-1 sm:flex-initial min-w-0 flex items-center gap-1.5 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-1.5">
+            <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar lead o campaña..."
-              className="bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none w-40"
+              className="bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none w-full sm:w-40 min-w-0"
             />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {STATUSES.map((st) => (
               <button
                 key={st}
@@ -105,7 +105,7 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[620px] text-left text-xs">
           <thead className="bg-white/[0.03] text-slate-500 uppercase text-[10px]">
             <tr>
               <th className="px-4 py-3">Prospecto</th>

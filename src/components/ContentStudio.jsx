@@ -48,7 +48,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
       {/* Formulario de generación */}
       <form
         onSubmit={handleGenerate}
-        className="glass-panel rounded-xl p-5 space-y-4"
+        className="glass-panel rounded-xl p-4 sm:p-5 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -67,7 +67,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
           <div className="space-y-1">
             <label className="text-[11px] text-slate-500">Cuenta / Página</label>
             <select
@@ -156,7 +156,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
           {proposals.map((item, idx) => (
             <div
               key={item.id}
-              className="glass-panel rounded-xl p-5 space-y-3.5 hover:border-white/20 transition"
+              className="glass-panel rounded-xl p-4 sm:p-5 space-y-3.5 hover:border-white/20 transition"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -189,22 +189,22 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.copy)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs text-slate-800 flex items-center gap-1.5 cursor-pointer"
+                  className="flex-1 sm:flex-initial px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs text-slate-800 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  {copiedId === item.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedId === item.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedId === item.id ? 'Copiado' : 'Copiar copy'}
                 </button>
                 <button
                   type="button"
                   onClick={() => onLoadIntoComposer(pageId || pages[0]?.id, item.copy)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs text-blue-300 flex items-center gap-1.5 cursor-pointer"
+                  className="flex-1 sm:flex-initial px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs text-blue-600 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ArrowUpRight className="w-3.5 h-3.5" /> Editar en Publicador
                 </button>
                 <button
                   type="button"
                   onClick={() => onPublishDirect(pageId || pages[0]?.id, item.copy)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#1877F2] hover:bg-[#1465D8] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-[#1877F2] hover:bg-[#1465D8] text-xs font-medium text-white flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" /> Publicar en Facebook
                 </button>

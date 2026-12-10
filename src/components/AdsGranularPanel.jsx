@@ -96,11 +96,14 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
   return (
     <div className="space-y-6">
       {/* Creador Completo de Campañas (Ads Manager) */}
-      <section className="glass-panel rounded-xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-sm font-semibold text-slate-900">
-              Creador de Campañas (<span className="pop-mark-meta text-[11px]">Meta</span> Ads Manager)
+            <h3 className="font-display text-sm font-semibold text-slate-900 flex flex-wrap items-center gap-1.5">
+              <span>Creador de Campañas</span>
+              <span className="inline-flex items-center gap-1">
+                (<span className="pop-mark-meta text-[11px] mx-0.5">Meta</span> Ads Manager)
+              </span>
             </h3>
             <p className="text-[11px] text-slate-500">
               Crea Campaña, Conjunto de Anuncios y Anuncio directamente desde PulSay (se crea pausada por seguridad).
@@ -116,7 +119,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
         </div>
 
         {showWizard && (
-          <form onSubmit={handleCreateWizard} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+          <form onSubmit={handleCreateWizard} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
             <select
               value={cmpAccountId || data?.adAccounts?.[0]?.id || ''}
               onChange={(e) => setCmpAccountId(e.target.value)}
@@ -208,7 +211,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Monitor de Salud, Píxel y Facturación */}
-      <section className="glass-panel rounded-xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-display text-sm font-semibold text-slate-900">Salud de Cuentas, Píxel y Facturación</h3>
@@ -266,12 +269,12 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
 
       {/* Conjuntos de Anuncios (Ad Sets) */}
       <section className="glass-panel rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-slate-900/[0.08] flex items-center justify-between">
+        <div className="p-4 border-b border-slate-900/[0.08] flex flex-wrap items-center justify-between gap-1.5">
           <h3 className="font-display text-sm font-semibold text-slate-900">Conjuntos de Anuncios (Ad Sets)</h3>
           <span className="text-xs text-slate-500">Control granular de segmentación y frecuencia</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[580px] text-left text-xs">
             <thead className="bg-white/[0.03] text-slate-500 uppercase text-[10px]">
               <tr>
                 <th className="px-4 py-3">Conjunto</th>
@@ -332,7 +335,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Anuncios Individuales y Fatiga Creativa */}
-      <section className="glass-panel rounded-xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-display text-sm font-semibold text-slate-900">Anuncios, Fatiga Creativa y Rechazos</h3>
@@ -389,17 +392,17 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
       </section>
 
       {/* Audiencias Personalizadas y Similares */}
-      <section className="glass-panel rounded-xl p-5 space-y-4">
+      <section className="glass-panel rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-[#E1306C]" />
           <h3 className="font-display text-sm font-semibold text-slate-900">Biblioteca de Audiencias</h3>
         </div>
 
-        <form onSubmit={handleCreateAudience} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <form onSubmit={handleCreateAudience} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
           <select
             value={audAccountId || data?.adAccounts?.[0]?.id || ''}
             onChange={(e) => setAudAccountId(e.target.value)}
-            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
+            className="w-full min-w-0 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           >
             {(data?.adAccounts || []).map((a) => (
               <option key={a.id} value={a.id} className="bg-white">
@@ -412,12 +415,12 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
             value={audName}
             onChange={(e) => setAudName(e.target.value)}
             placeholder="Nombre de nueva audiencia..."
-            className="sm:col-span-1 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
+            className="w-full min-w-0 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           />
           <select
             value={audSubtype}
             onChange={(e) => setAudSubtype(e.target.value)}
-            className="bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
+            className="w-full min-w-0 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
           >
             <option value="CUSTOM" className="bg-white">Personalizada (IG/Web)</option>
             <option value="LOOKALIKE" className="bg-white">Similar (Lookalike 1-2%)</option>
@@ -426,7 +429,7 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
             <select
               value={originAudienceId || data?.audiences?.[0]?.id || ''}
               onChange={(e) => setOriginAudienceId(e.target.value)}
-              className="sm:col-span-3 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
+              className="sm:col-span-2 xl:col-span-3 w-full min-w-0 bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900"
             >
               {(data?.audiences || []).map((a) => (
                 <option key={a.id} value={a.id}>Origen: {a.name}</option>
@@ -442,9 +445,9 @@ export default function AdsGranularPanel({ data, onRefresh, showToast }) {
           </button>
         </form>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {(data?.audiences || []).length === 0 ? (
-            <div className="sm:col-span-3 rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
+            <div className="sm:col-span-2 lg:col-span-3 rounded-2xl glass-subtle p-6 text-center text-xs text-slate-500">
               Aún no hay audiencias registradas. Crea una arriba para usarla en tus campañas.
             </div>
           ) : (

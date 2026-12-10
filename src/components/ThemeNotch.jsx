@@ -12,7 +12,7 @@ export default function ThemeNotch({ value, onChange }) {
     <div
       role="group"
       aria-label="Seleccionar tema"
-      className="inline-flex items-center p-0.5 rounded-full bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]"
+      className="inline-flex items-center p-0.5 rounded-full bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] shrink-0"
     >
       {OPTIONS.map((opt) => {
         const Icon = opt.icon;
@@ -24,7 +24,7 @@ export default function ThemeNotch({ value, onChange }) {
             onClick={() => onChange(opt.id)}
             aria-pressed={active}
             title={opt.label}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+            className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
               active
                 ? 'bg-[#FFE600] text-[#0B0B0F] border border-[#0B0B0F] shadow-[1.5px_1.5px_0px_#0B0B0F]'
                 : 'text-slate-700 hover:text-[#0B0B0F]'

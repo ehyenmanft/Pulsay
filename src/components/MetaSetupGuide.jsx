@@ -105,15 +105,15 @@ export default function MetaSetupGuide({ data, onRefresh }) {
 
   return (
     <section className="glass-panel rounded-2xl overflow-hidden bg-[#FFFDF5]">
-      <div className="px-5 py-3.5 border-b-2 border-[#0B0B0F] bg-[#00D4FF] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="px-3.5 sm:px-5 py-3.5 border-b-2 border-[#0B0B0F] bg-[#00D4FF] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center justify-center shrink-0">
             <BookOpen className="w-4 h-4 text-[#0B0B0F]" />
           </span>
-          <div>
-            <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0B0B0F] flex items-center gap-2">
-              Guía Oficial Meta: Paso a Paso para Conectar Todo
-              <span className="font-metric text-[11px] px-2 py-0.5 rounded bg-white border-2 border-[#0B0B0F]">
+          <div className="min-w-0">
+            <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0B0B0F] flex flex-wrap items-center gap-2">
+              <span>Guía Oficial Meta: Paso a Paso para Conectar Todo</span>
+              <span className="font-metric text-[11px] px-2 py-0.5 rounded bg-white border-2 border-[#0B0B0F] shrink-0">
                 {completedCount}/{steps.length} listos
               </span>
             </h3>
@@ -141,16 +141,16 @@ export default function MetaSetupGuide({ data, onRefresh }) {
       </div>
 
       {expanded && (
-        <div className="p-5 space-y-3">
+        <div className="p-3.5 sm:p-5 space-y-3">
           {steps.map((st) => (
             <div
               key={st.num}
-              className={`rounded-xl p-4 border-2 border-[#0B0B0F] flex flex-col md:flex-row md:items-start justify-between gap-3 ${
+              className={`rounded-xl p-3.5 sm:p-4 border-2 border-[#0B0B0F] flex flex-col md:flex-row md:items-start justify-between gap-3 ${
                 st.done ? 'bg-[#B8FF00]/25' : 'bg-white shadow-[3px_3px_0px_#0B0B0F]'
               }`}
             >
-              <div className="space-y-1.5 flex-1">
-                <div className="flex items-center gap-2">
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   {st.done ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                   ) : (

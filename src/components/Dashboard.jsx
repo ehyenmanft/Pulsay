@@ -431,46 +431,46 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const unreadCount = (data?.conversations || []).filter((c) => c.unread).length;
 
   const navItems = [
-    { id: 'overview', label: 'Resumen', icon: BarChart3, accent: '#FFE600', accentText: '#0B0B0F' },
-    { id: 'campaigns', label: 'Campañas y Ads', icon: Layers, badge: filteredCampaigns.length, accent: '#FF2A85', accentText: '#FFFFFF' },
-    { id: 'organic', label: 'Publicaciones', icon: Globe, badge: data?.posts?.length || 0, accent: '#00D4FF', accentText: '#0B0B0F' },
-    { id: 'inbox', label: 'Mensajes y leads', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0, accent: '#B8FF00', accentText: '#0B0B0F' },
-    { id: 'automation', label: 'Automatización', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length, accent: '#FF5A00', accentText: '#FFFFFF' },
-    { id: 'studio', label: 'Estudio', icon: Wand2, accent: '#FFE600', accentText: '#0B0B0F' },
-    { id: 'suite', label: 'Business Suite', icon: Building2, accent: '#00D4FF', accentText: '#0B0B0F' },
+    { id: 'overview', label: 'Resumen', shortLabel: 'Resumen', icon: BarChart3, accent: '#FFE600', accentText: '#0B0B0F' },
+    { id: 'campaigns', label: 'Campañas y Ads', shortLabel: 'Ads', icon: Layers, badge: filteredCampaigns.length, accent: '#FF2A85', accentText: '#FFFFFF' },
+    { id: 'organic', label: 'Publicaciones', shortLabel: 'Posts', icon: Globe, badge: data?.posts?.length || 0, accent: '#00D4FF', accentText: '#0B0B0F' },
+    { id: 'inbox', label: 'Mensajes y leads', shortLabel: 'Inbox', icon: Inbox, badge: unreadCount, highlight: unreadCount > 0, accent: '#B8FF00', accentText: '#0B0B0F' },
+    { id: 'automation', label: 'Automatización', shortLabel: 'Auto', icon: Zap, badge: (data?.rules || []).filter((r) => r.active).length, accent: '#FF5A00', accentText: '#FFFFFF' },
+    { id: 'studio', label: 'Estudio', shortLabel: 'Estudio', icon: Wand2, accent: '#FFE600', accentText: '#0B0B0F' },
+    { id: 'suite', label: 'Business Suite', shortLabel: 'Suite', icon: Building2, accent: '#00D4FF', accentText: '#0B0B0F' },
   ];
 
   const activeNavItem = navItems.find((n) => n.id === activeTab) || navItems[0];
   const activeNavTitle = activeNavItem.label;
 
   return (
-    <div className="min-h-[100dvh] bg-daylight-mesh text-slate-900 flex pb-16 md:pb-0">
+    <div className="min-h-[100dvh] bg-daylight-mesh text-slate-900 flex pb-24 md:pb-0">
       {/* Toast Pop Art */}
       {toast && (
         <div
-          className={`fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] flex items-center gap-2 text-xs font-bold ${toast.type === 'error'
+          className={`fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-md z-50 px-4 py-2.5 rounded-xl border-2 border-[#0B0B0F] shadow-[4px_4px_0px_#0B0B0F] flex items-center gap-2 text-xs font-bold ${toast.type === 'error'
               ? 'bg-[#FF2A85] text-white'
               : 'bg-[#FFE600] text-[#0B0B0F]'
             }`}
         >
           {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
-          {toast.message}
+          <span className="min-w-0 break-words">{toast.message}</span>
         </div>
       )}
 
       {/* Sidebar Workspace Fijo (Desktop) — Estilo Serigrafía */}
-      <aside className="hidden md:flex flex-col w-60 sticky top-0 h-[100dvh] bg-white border-r-[2.5px] border-[#0B0B0F] shrink-0">
-        <div className="h-16 px-4 flex items-center justify-between border-b-[2.5px] border-[#0B0B0F]">
-          <div className="flex items-center gap-2.5">
+      <aside className="hidden md:flex flex-col w-52 lg:w-56 2xl:w-60 sticky top-0 h-[100dvh] bg-white border-r-[2.5px] border-[#0B0B0F] shrink-0">
+        <div className="h-16 px-4 flex items-center justify-between border-b-[2.5px] border-[#0B0B0F] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo size={30} />
-            <span className="font-display text-base font-extrabold text-slate-900">PulSay</span>
+            <span className="font-display text-base font-extrabold text-slate-900 truncate">PulSay</span>
           </div>
-          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#B8FF00] text-[#0B0B0F] border-2 border-[#0B0B0F]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#B8FF00] text-[#0B0B0F] border-2 border-[#0B0B0F] shrink-0">
             {user.mode === 'meta' ? 'Live' : user.mode === 'pulsay' ? 'PulSay' : 'Demo'}
           </span>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1.5" aria-label="Navegación principal">
+        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Navegación principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -537,29 +537,111 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Pop Art */}
-        <header className="sticky top-0 z-20 h-16 bg-white border-b-[2.5px] border-[#0B0B0F] px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="md:hidden">
-              <BrandLogo size={28} />
+        <header className="sticky top-0 z-20 bg-white border-b-[2.5px] border-[#0B0B0F] px-3.5 sm:px-6 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="md:hidden shrink-0">
+                <BrandLogo size={28} />
+              </div>
+              <span className="text-xs font-bold text-slate-500 hidden xl:inline shrink-0">PulSay</span>
+              <span className="text-xs font-bold text-slate-400 hidden xl:inline shrink-0">/</span>
+              <h1 className="font-display text-xs sm:text-base font-extrabold text-slate-900 min-w-0 flex items-center">
+                <span
+                  style={{ backgroundColor: activeNavItem.accent, color: activeNavItem.accentText }}
+                  className="px-2 py-0.5 rounded-md border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] truncate max-w-[165px] min-[420px]:max-w-none"
+                >
+                  {activeNavTitle}
+                </span>
+              </h1>
             </div>
-            <span className="text-xs font-bold text-slate-500 hidden sm:inline">PulSay</span>
-            <span className="text-xs font-bold text-slate-400 hidden sm:inline">/</span>
-            <h1 className="font-display text-sm sm:text-base font-extrabold text-slate-900 truncate flex items-center gap-2">
-              <span
-                style={{ backgroundColor: activeNavItem.accent, color: activeNavItem.accentText }}
-                className="px-2 py-0.5 rounded-md border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]"
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <select
+                aria-label="Filtrar por cuenta publicitaria"
+                value={selectedAccount}
+                onChange={(e) => setSelectedAccount(e.target.value)}
+                className="hidden 2xl:block bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none max-w-[200px] cursor-pointer"
               >
-                {activeNavTitle}
-              </span>
-            </h1>
+                <option value="all">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
+                {(data?.adAccounts || []).map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </option>
+                ))}
+              </select>
+
+              <div className="hidden 2xl:flex items-center gap-2">
+                <ArtStyleDropdown value={artStyle} onChange={onArtStyleChange} />
+                <ThemeNotch value={themeMode} onChange={onThemeChange} />
+              </div>
+
+              <button
+                onClick={loadData}
+                disabled={loading}
+                aria-label="Actualizar métricas"
+                className="p-1.5 sm:p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#00D4FF] text-[#0B0B0F] btn-tactile cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                onClick={handleExportCsv}
+                title="Exportar CSV"
+                className="hidden xl:inline-flex p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#B8FF00] text-[#0B0B0F] btn-tactile cursor-pointer"
+                aria-label="Exportar reporte CSV"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setNetworkSidebarOpen(true)}
+                className="xl:hidden px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-xs font-extrabold text-[#0B0B0F] inline-flex items-center gap-1 btn-tactile cursor-pointer"
+                aria-label="Abrir cuentas por red"
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden min-[380px]:inline">Redes</span>
+              </button>
+
+              <button
+                onClick={handlePrintPdf}
+                title="Imprimir / Guardar PDF"
+                className="hidden xl:inline-flex p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-[#0B0B0F] btn-tactile cursor-pointer"
+                aria-label="Imprimir o guardar PDF"
+              >
+                <Printer className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={() => setAssistantOpen((v) => !v)}
+                aria-expanded={assistantOpen}
+                aria-label="Abrir Asistente PulSay"
+                className={`px-2 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center gap-1.5 btn-tactile cursor-pointer ${assistantOpen
+                    ? 'bg-[#FF2A85] text-white'
+                    : 'bg-[#FFE600] text-[#0B0B0F] hover:bg-[#FFEA2B]'
+                  }`}
+              >
+                <Activity className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Asistente</span>
+              </button>
+
+              <button
+                onClick={onLogout}
+                aria-label="Cerrar sesión"
+                className="md:hidden p-1.5 sm:p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-slate-900 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Sub-barra compacta en pantallas < 2xl para filtro de cuenta, estilo y tema sin desbordar */}
+          <div className="2xl:hidden flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#0B0B0F]/10">
             <select
               aria-label="Filtrar por cuenta publicitaria"
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
-              className="bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none max-w-[155px] sm:max-w-none cursor-pointer"
+              className="flex-1 min-w-[140px] max-w-xs bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] rounded-xl px-2.5 py-1 text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
             >
               <option value="all">Todas las cuentas ({data?.adAccounts?.length || 0})</option>
               {(data?.adAccounts || []).map((acc) => (
@@ -569,69 +651,34 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               ))}
             </select>
 
-            <ArtStyleDropdown value={artStyle} onChange={onArtStyleChange} />
-            <ThemeNotch value={themeMode} onChange={onThemeChange} />
-
-            <button
-              onClick={loadData}
-              disabled={loading}
-              aria-label="Actualizar métricas"
-              className="p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#00D4FF] text-[#0B0B0F] btn-tactile cursor-pointer"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-
-            <button
-              onClick={handleExportCsv}
-              title="Exportar CSV"
-              className="hidden sm:inline-flex p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#B8FF00] text-[#0B0B0F] btn-tactile cursor-pointer"
-              aria-label="Exportar reporte CSV"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setNetworkSidebarOpen(true)}
-              className="lg:hidden px-2.5 py-1.5 rounded-xl bg-[#FFE600] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-xs font-extrabold text-[#0B0B0F] inline-flex items-center gap-1 btn-tactile cursor-pointer"
-              aria-label="Abrir cuentas por red"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Redes</span>
-            </button>
-
-            <button
-              onClick={handlePrintPdf}
-              title="Imprimir / Guardar PDF"
-              className="hidden sm:inline-flex p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-[#0B0B0F] btn-tactile cursor-pointer"
-              aria-label="Imprimir o guardar PDF"
-            >
-              <Printer className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={() => setAssistantOpen((v) => !v)}
-              aria-expanded={assistantOpen}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] flex items-center gap-1.5 btn-tactile cursor-pointer ${assistantOpen
-                  ? 'bg-[#FF2A85] text-white'
-                  : 'bg-[#FFE600] text-[#0B0B0F] hover:bg-[#FFEA2B]'
-                }`}
-            >
-              <Activity className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Asistente</span>
-            </button>
-
-            <button
-              onClick={onLogout}
-              aria-label="Cambiar usuario"
-              className="md:hidden p-2 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] text-slate-900 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="2xl:hidden flex items-center gap-1.5">
+                <ArtStyleDropdown value={artStyle} onChange={onArtStyleChange} />
+                <ThemeNotch value={themeMode} onChange={onThemeChange} />
+              </div>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                title="Exportar CSV"
+                aria-label="Exportar reporte CSV"
+                className="xl:hidden p-1.5 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#B8FF00] text-[#0B0B0F] btn-tactile cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                title="Imprimir / Guardar PDF"
+                aria-label="Imprimir o guardar PDF"
+                className="xl:hidden p-1.5 rounded-xl bg-white border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] hover:bg-[#FFE600] text-[#0B0B0F] btn-tactile cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </header>
 
-        <main className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+        <main className="max-w-[1360px] w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
           <div className="flex-1 min-w-0 space-y-6">
             {/* Skeleton Loader inicial */}
             {loading && !data ? (
@@ -789,31 +836,31 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       <div className="bg-[#FF2A85]" />
                       <div className="bg-[#00D4FF]" />
                     </div>
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div className="flex items-center justify-between">
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
                           Rendimiento Global (30 días)
                         </span>
-                        <span className="w-7 h-7 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] flex items-center justify-center">
+                        <span className="w-7 h-7 rounded-lg bg-[#FFE600] border-2 border-[#0B0B0F] flex items-center justify-center shrink-0">
                           <TrendingUp className="w-4 h-4 text-[#0B0B0F]" />
                         </span>
                       </div>
-                      <div className="my-3 flex items-baseline gap-3">
-                        <span className="font-metric text-4xl font-extrabold text-slate-900 tracking-tight">
+                      <div className="my-3 flex flex-wrap items-baseline gap-2.5 sm:gap-3">
+                        <span className="font-metric text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                           {kpis.roas.toFixed(2)}x
                         </span>
                         <span className="pop-mark-lime text-xs">ROAS consolidado</span>
                       </div>
                       <div className="grid grid-cols-2 gap-3 pt-3 border-t-2 border-[#0B0B0F]/15 text-xs">
-                        <div>
+                        <div className="min-w-0">
                           <div className="text-[11px] font-bold text-slate-500">Ingresos</div>
-                          <div className="font-metric font-extrabold text-slate-900 text-sm">
+                          <div className="font-metric font-extrabold text-slate-900 text-sm truncate">
                             ${kpis.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                           </div>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="text-[11px] font-bold text-slate-500">Gasto Ads</div>
-                          <div className="font-metric font-extrabold text-slate-800 text-sm">
+                          <div className="font-metric font-extrabold text-slate-800 text-sm truncate">
                             ${kpis.spend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </div>
                         </div>
@@ -822,7 +869,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                   </div>
 
                   {/* 2x2 Compact Bento Grid (Interactivo) */}
-                  <div className="lg:col-span-7 grid grid-cols-2 gap-3.5">
+                  <div className="lg:col-span-7 grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 sm:gap-3.5">
                     <KpiCard
                       icon={<MousePointerClick className="w-4 h-4 text-[#0B0B0F]" />}
                       accent="#00D4FF"
@@ -862,9 +909,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 {activeTab === 'overview' && (
                   <div className="space-y-6">
                     {/* Perfil del Usuario y Activos Meta Conectados */}
-                    <div className="glass-panel rounded-2xl p-5 space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-3.5">
+                    <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+                      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+                        <div className="flex flex-col sm:flex-row sm:items-start gap-3.5 min-w-0 flex-1">
                           {(data?.userProfile?.avatar || user.avatar) ? (
                             <img
                               src={data?.userProfile?.avatar || user.avatar}
@@ -876,9 +923,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               {(data?.userProfile?.name || user.name || 'US').slice(0, 2).toUpperCase()}
                             </div>
                           )}
-                          <div className="space-y-0.5">
+                          <div className="space-y-0.5 min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-display text-base font-extrabold text-slate-900">
+                              <h3 className="font-display text-base font-extrabold text-slate-900 break-words">
                                 {data?.userProfile?.name || user.name}
                               </h3>
                               <span className={`${user.mode === 'meta' ? 'pop-mark-meta' : 'pop-mark-lime'} text-[10px]`}>
@@ -886,7 +933,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               </span>
                             </div>
                             <div className="text-xs font-medium text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                              <span>{data?.userProfile?.email || user.email || 'Correo protegido por Meta'}</span>
+                              <span className="break-all sm:break-words">{data?.userProfile?.email || user.email || 'Correo protegido por Meta'}</span>
                               {(data?.userProfile?.phone || user.phone) && (
                                 <span className="font-metric font-bold text-slate-800">
                                   Tel: {data?.userProfile?.phone || user.phone}
@@ -895,7 +942,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               {(data?.userProfile?.company || user.company) && (
                                 <span>Empresa: {data?.userProfile?.company || user.company}</span>
                               )}
-                              <span>ID: <span className="font-metric font-bold text-slate-800">{data?.userProfile?.id || user.id}</span></span>
+                              <span className="break-all sm:break-words">ID: <span className="font-metric font-bold text-slate-800">{data?.userProfile?.id || user.id}</span></span>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 pt-1.5">
                               <button
@@ -954,14 +1001,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
                       {/* Formulario inline para editar datos de contacto del usuario */}
                       {editingProfile && (
-                        <form onSubmit={handleSaveProfile} className="pt-3 border-t-2 border-[#0B0B0F]/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <form onSubmit={handleSaveProfile} className="pt-3 border-t-2 border-[#0B0B0F]/15 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2.5">
                           <input
                             type="text"
                             required
                             value={profileDraft.name}
                             onChange={(e) => setProfileDraft((p) => ({ ...p, name: e.target.value }))}
                             placeholder="Nombre completo"
-                            className="px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                            className="w-full min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
                           />
                           <input
                             type="email"
@@ -969,22 +1016,22 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                             value={profileDraft.email}
                             onChange={(e) => setProfileDraft((p) => ({ ...p, email: e.target.value }))}
                             placeholder="Correo electrónico"
-                            className="px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                            className="w-full min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
                           />
                           <input
                             type="tel"
                             value={profileDraft.phone}
                             onChange={(e) => setProfileDraft((p) => ({ ...p, phone: e.target.value }))}
                             placeholder="Teléfono de contacto"
-                            className="px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                            className="w-full min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
                           />
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 min-w-0">
                             <input
                               type="text"
                               value={profileDraft.company}
                               onChange={(e) => setProfileDraft((p) => ({ ...p, company: e.target.value }))}
                               placeholder="Empresa / Marca"
-                              className="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
+                              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
                             />
                             <button
                               type="submit"
@@ -1019,7 +1066,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               </span>
                             </div>
 
-                            <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                            <div className="rounded-xl p-3.5 bg-[#FFFDF5] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3 text-xs">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 {fbProfile.avatar ? (
                                   <img
@@ -1065,7 +1112,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
                       {/* Tarjetas de Perfiles Instagram y Páginas conectadas */}
                       {((data?.instagramProfiles?.length || 0) > 0 || (data?.pages?.length || 0) > 0) && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t-2 border-[#0B0B0F]/15">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3 pt-3 border-t-2 border-[#0B0B0F]/15">
                           {(data?.instagramProfiles || []).map((ig) => (
                             <div
                               key={ig.id}
@@ -1083,14 +1130,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   <span className="text-xs font-extrabold text-slate-900 truncate">
                                     @{ig.username || ig.name}
                                   </span>
-                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#FF2A85] text-white border border-[#0B0B0F]">
+                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#FF2A85] text-white border border-[#0B0B0F] shrink-0">
                                     Instagram
                                   </span>
                                 </div>
                                 {ig.biography && (
                                   <p className="text-[11px] text-slate-600 line-clamp-2">{ig.biography}</p>
                                 )}
-                                <div className="flex items-center gap-2.5 text-[10px] font-metric font-bold text-slate-700">
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-metric font-bold text-slate-700">
                                   <span>{ig.followers.toLocaleString('en-US')} seg.</span>
                                   <span>{ig.follows.toLocaleString('en-US')} sig.</span>
                                   <span>{ig.mediaCount} posts</span>
@@ -1114,12 +1161,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex items-center justify-between gap-1">
                                   <span className="text-xs font-extrabold text-slate-900 truncate">{pg.name}</span>
-                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#1877F2] text-white border border-[#0B0B0F]">
+                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#1877F2] text-white border border-[#0B0B0F] shrink-0">
                                     {pg.platform}
                                   </span>
                                 </div>
                                 <div className="text-[11px] text-slate-500 truncate">{pg.category || 'Página Meta'}</div>
-                                <div className="flex items-center gap-2.5 text-[10px] font-metric font-bold text-slate-700">
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-metric font-bold text-slate-700">
                                   <span>{pg.followers.toLocaleString('en-US')} seg.</span>
                                   <span>{pg.reach30d.toLocaleString('en-US')} alcance</span>
                                 </div>
@@ -1140,13 +1187,13 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       onOpenAssistant={() => setAssistantOpen(true)}
                     />
 
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                      <div className="glass-panel rounded-xl p-5">
-                        <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
+                      <div className="glass-panel rounded-xl p-4 sm:p-5 min-w-0">
+                        <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex flex-wrap items-center gap-2">
                           <span className="pop-mark-pink text-xs">Gasto vs Ingresos</span>
                           <span className="text-xs font-bold text-slate-500">(Últimos 7 días)</span>
                         </h3>
-                        <div className="h-64">
+                        <div className="h-56 sm:h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={data?.timeseries || []}>
                               <defs>
@@ -1160,8 +1207,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 </linearGradient>
                               </defs>
                               <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.2)" />
-                              <XAxis dataKey="date" stroke="var(--art-ink, #64748b)" fontSize={11} />
-                              <YAxis stroke="var(--art-ink, #64748b)" fontSize={11} />
+                              <XAxis dataKey="date" stroke="var(--art-ink, #64748b)" tick={{ fontSize: 10 }} />
+                              <YAxis width={42} stroke="var(--art-ink, #64748b)" tick={{ fontSize: 10 }} />
                               <Tooltip
                                 contentStyle={{
                                   backgroundColor: '#FFFDF5',
@@ -1179,17 +1226,17 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         </div>
                       </div>
 
-                      <div className="glass-panel rounded-xl p-5">
-                        <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                      <div className="glass-panel rounded-xl p-4 sm:p-5 min-w-0">
+                        <h3 className="font-display text-sm font-extrabold text-slate-900 mb-4 flex flex-wrap items-center gap-2">
                           <span className="pop-mark-yellow text-xs">ROAS</span>
                           <span>por Cuenta Publicitaria</span>
                         </h3>
-                        <div className="h-64">
+                        <div className="h-56 sm:h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={filteredAccounts}>
                               <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.2)" />
-                              <XAxis dataKey="name" stroke="var(--art-ink, #64748b)" fontSize={11} />
-                              <YAxis stroke="var(--art-ink, #64748b)" fontSize={11} />
+                              <XAxis dataKey="name" stroke="var(--art-ink, #64748b)" tick={{ fontSize: 10 }} />
+                              <YAxis width={42} stroke="var(--art-ink, #64748b)" tick={{ fontSize: 10 }} />
                               <Tooltip
                                 contentStyle={{
                                   backgroundColor: '#FFFDF5',
@@ -1208,7 +1255,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                     </div>
 
                     {/* Gráficas de Torta (Donut Charts) */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-5 sm:gap-6">
                       <DonutCard
                         title="Distribución de Gasto"
                         subtitle="Por cuenta publicitaria ($)"
@@ -1233,7 +1280,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
                     {/* Matriz Cruzada Multi-Cuenta */}
                     <div className="glass-panel rounded-xl overflow-hidden">
-                      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+                      <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                         <h3 className="text-sm font-semibold text-slate-900">
                           Análisis Cruzado de Cuentas (Ads + Orgánico + Mensajería)
                         </h3>
@@ -1242,7 +1289,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         </span>
                       </div>
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full min-w-[580px] text-left text-xs">
                           <thead className="bg-white/[0.04] text-slate-500 uppercase text-[10px]">
                             <tr>
                               <th className="px-4 py-3">Página / Marca</th>
@@ -1289,12 +1336,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 {activeTab === 'campaigns' && (
                   <div className="space-y-6">
                     <div className="glass-panel rounded-xl overflow-hidden">
-                      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+                      <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                         <h3 className="text-sm font-semibold text-slate-900">Gestión de Campañas en Tiempo Real</h3>
                         <span className="text-xs text-slate-500">Pausa, activa o ajusta presupuestos directamente</span>
                       </div>
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full min-w-[620px] text-left text-xs">
                           <thead className="bg-white/[0.04] text-slate-500 uppercase text-[10px]">
                             <tr>
                               <th className="px-4 py-3">Campaña / Cuenta</th>
@@ -1570,7 +1617,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 </button>
                               )}
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2">
                               {waPhones.length > 0 ? (
                                 <select
                                   value={whatsappPhoneId || waPhones[0].id}
@@ -1663,7 +1710,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                           if (f) handleMediaUpload(f);
                         }}
                       >
-                        <div className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+                        <div className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
                           <ImageIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                           <input
                             type="url"
@@ -1674,7 +1721,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 ? 'URL pública del video (.mp4) o arrastra un archivo...'
                                 : 'URL pública de imagen/media o arrastra un archivo...'
                             }
-                            className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
+                            className="flex-1 min-w-[140px] bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
                           />
                           <label className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer shrink-0">
                             {uploadingMedia ? 'Subiendo...' : 'Subir archivo'}
@@ -1769,13 +1816,13 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       {(data?.posts || [])
                         .filter((p) => networkFilter === 'all' || p.platform.toLowerCase().includes(networkFilter.toLowerCase()))
                         .map((post) => (
-                          <div key={post.id} className="glass-panel rounded-xl p-5 space-y-3">
-                            <div className="flex items-center justify-between text-xs gap-2">
-                              <span className="font-semibold text-slate-900">
+                          <div key={post.id} className="glass-panel rounded-xl p-4 sm:p-5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between text-xs gap-2">
+                              <span className="font-semibold text-slate-900 min-w-0 break-words">
                                 {post.pageName} · <span className="text-[#0866FF]">{post.platform}</span>
                               </span>
-                              <div className="flex items-center gap-3">
-                                <span className="text-slate-500 font-metric">
+                              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <span className="text-slate-500 font-metric text-[11px]">
                                   {post.likes} likes · {post.commentsCount} com · {post.reach.toLocaleString('en-US')} alc
                                 </span>
                                 {post.permalink && (
@@ -1814,7 +1861,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 </button>
                                 <button
                                   onClick={() => handleDeletePost(post.id)}
-                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-900/60 text-rose-300 cursor-pointer"
+                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-900/60 text-rose-500 cursor-pointer"
                                   title="Eliminar publicación"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1874,7 +1921,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                         ↳ Respondido: "{c.replyText}"
                                       </div>
                                     ) : (
-                                      <div className="flex items-center gap-2">
+                                      <div className="flex items-center gap-2 min-w-0">
                                         <input
                                           type="text"
                                           value={replyDrafts[c.id] || ''}
@@ -1882,11 +1929,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                             setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
                                           }
                                           placeholder="Escribe una respuesta..."
-                                          className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                                          className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
                                         />
                                         <button
-                                          onClick={() => handleReplyComment(c.id, { platform: p.platform, pageId: p.pageId })}
-                                          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer"
+                                          onClick={() => handleReplyComment(c.id, { platform: post.platform, pageId: post.pageId })}
+                                          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer shrink-0"
                                         >
                                           Responder
                                         </button>
@@ -1905,9 +1952,9 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                 {/* TAB 4: MENSAJES / INBOX (MESSENGER & IG DM) */}
                 {activeTab === 'inbox' && (
                   <div className="space-y-6">
-                    <div className="glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
+                    <div className="glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[420px] md:min-h-[480px]">
                       {/* Lista de conversaciones */}
-                      <div className="border-b md:border-b-0 md:border-r border-slate-200 divide-y divide-slate-200/70">
+                      <div className="border-b md:border-b-0 md:border-r border-slate-200 divide-y divide-slate-200/70 max-h-60 md:max-h-[540px] overflow-y-auto">
                         <div className="p-3.5 text-xs font-semibold text-slate-600 bg-white/[0.03]">
                           Bandeja Unificada (Messenger & IG DM)
                         </div>
@@ -1986,7 +2033,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                       key={i}
                                       type="button"
                                       onClick={() => setDmDraft(qr)}
-                                      className="text-[11px] px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-slate-600 truncate max-w-[260px] btn-tactile cursor-pointer"
+                                      className="text-[11px] px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/10 text-slate-600 truncate max-w-full sm:max-w-[260px] btn-tactile cursor-pointer"
                                     >
                                       {qr}
                                     </button>
@@ -2000,12 +2047,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   value={dmDraft}
                                   onChange={(e) => setDmDraft(e.target.value)}
                                   placeholder={`Responder a ${activeConv.participantName}...`}
-                                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                                  className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
                                 />
                                 <button
                                   type="submit"
                                   disabled={!dmDraft.trim()}
-                                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
                                 >
                                   <Send className="w-3.5 h-3.5" /> Enviar
                                 </button>
@@ -2093,7 +2140,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
       {/* Navegación móvil inferior */}
       <nav
         aria-label="Navegación móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-[2.5px] border-[#0B0B0F] px-2 py-1.5 flex items-center gap-1 overflow-x-auto"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-[2.5px] border-[#0B0B0F] px-1 pt-1.5 safe-bottom flex items-center gap-0.5 overflow-x-auto no-scrollbar"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -2103,11 +2150,14 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               style={isActive ? { backgroundColor: item.accent, color: item.accentText } : undefined}
-              className={`min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold btn-tactile cursor-pointer ${isActive ? 'border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]' : 'text-slate-600'
+              className={`relative flex-1 min-w-[44px] min-h-[44px] px-0.5 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] min-[400px]:text-[10px] font-bold btn-tactile cursor-pointer ${isActive ? 'border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F]' : 'text-slate-600'
                 }`}
             >
-              <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
+              {item.highlight && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#FF2A85] border border-[#0B0B0F]" />
+              )}
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="leading-none whitespace-nowrap">{item.shortLabel}</span>
             </button>
           );
         })}
@@ -2121,10 +2171,10 @@ function KpiCard({ icon, accent = '#FFE600', label, value, sub, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="glass-panel pop-card-interactive rounded-2xl p-4 space-y-1.5 text-left w-full cursor-pointer"
+      className="glass-panel pop-card-interactive rounded-2xl p-3.5 sm:p-4 space-y-1.5 text-left w-full min-w-0 cursor-pointer"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wide">{label}</span>
+        <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wide truncate">{label}</span>
         <span
           style={{ backgroundColor: accent }}
           className="w-7 h-7 rounded-lg border-2 border-[#0B0B0F] flex items-center justify-center shrink-0"
@@ -2132,8 +2182,8 @@ function KpiCard({ icon, accent = '#FFE600', label, value, sub, onClick }) {
           {icon}
         </span>
       </div>
-      <div className="font-metric text-xl font-extrabold text-slate-900 tracking-tight">{value}</div>
-      <div className="text-[11px] font-medium text-slate-500">{sub}</div>
+      <div className="font-metric text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight break-words">{value}</div>
+      <div className="text-[11px] font-medium text-slate-500 break-words">{sub}</div>
     </button>
   );
 }
@@ -2143,7 +2193,7 @@ function DonutCard({ title, subtitle, data = [], colors = [], prefix = '' }) {
   const total = sorted.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="glass-panel rounded-xl p-5 flex flex-col">
+    <div className="glass-panel rounded-xl p-4 sm:p-5 flex flex-col min-w-0">
       <div className="mb-2">
         <h3 className="font-display text-sm font-semibold text-slate-900">{title}</h3>
         <p className="text-[11px] text-slate-500">{subtitle}</p>
