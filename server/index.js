@@ -38,6 +38,12 @@ import {
   getThreadsConfig,
   publishThreadsPost,
 } from './threadsClient.js';
+import {
+  persistenceMiddleware,
+  persistenceStatus,
+  readDoc,
+  writeDoc,
+} from './persistence.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -74,17 +80,12 @@ function pruneOAuthStates() {
 }
 
 function readJsonFile(filePath, fallback) {
-  try {
-    if (!fs.existsSync(filePath)) return fallback;
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  } catch {
-    return fallback;
-  }
+  const val = readDoc(filePath, fallback);
+  return val ?? fallback;
 }
 
 function writeJsonFile(filePath, data) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  writeDoc(filePath, data);
 }
 
 app.use(
@@ -107,6 +108,7 @@ app.use(
 );
 app.use(express.json({ limit: '15mb' }));
 app.use(cookieParser());
+app.use('/api', persistenceMiddleware());
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use(
   '/uploads',
@@ -181,6 +183,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     service: 'pulsay-backend',
     runtime: IS_SERVERLESS ? 'serverless' : 'node-server',
+    persistence: persistenceStatus(),
     timestamp: new Date().toISOString(),
   });
 });
@@ -193,6 +196,7 @@ app.get('/api/auth/config-status', (_req, res) => {
     geminiConfigured: aiStatus.geminiConfigured,
     groqConfigured: aiStatus.groqConfigured,
     aiProvider: aiStatus.activeProvider,
+    persistence: persistenceStatus().driver,
     threadsOAuthConfigured: Boolean(threadsCfg.appId && threadsCfg.appSecret),
     threadsAppId: threadsCfg.appId || '',
     mediaStorage: getMediaStorageDriver(),

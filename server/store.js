@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readDoc, writeDoc } from './persistence.js';
 
 export const IS_SERVERLESS = Boolean(
   process.env.AMPLIFY_COMPUTE ||
@@ -44,17 +45,12 @@ function ensureDataDir() {
 
 function loadSessions() {
   ensureDataDir();
-  if (!fs.existsSync(SESSIONS_FILE)) return {};
-  try {
-    return JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf-8'));
-  } catch {
-    return {};
-  }
+  return readDoc(SESSIONS_FILE, {}) || {};
 }
 
 function saveSessions(sessions) {
   ensureDataDir();
-  fs.writeFileSync(SESSIONS_FILE, JSON.stringify(sessions, null, 2), 'utf-8');
+  writeDoc(SESSIONS_FILE, sessions);
 }
 
 const getSecret = () => process.env.SESSION_SECRET || 'dev-meta-gemini-secret-change-me';
@@ -145,17 +141,13 @@ export function deleteSession(sid) {
 // ============================================================================
 function loadJsonMap(filePath, fallback) {
   ensureDataDir();
-  if (!fs.existsSync(filePath)) return fallback;
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  } catch {
-    return fallback;
-  }
+  const value = readDoc(filePath, fallback);
+  return value ?? fallback;
 }
 
 function saveJsonMap(filePath, value) {
   ensureDataDir();
-  fs.writeFileSync(filePath, JSON.stringify(value, null, 2), 'utf-8');
+  writeDoc(filePath, value);
 }
 
 function hashPasswordScrypt(password, salt = crypto.randomBytes(16).toString('hex')) {
