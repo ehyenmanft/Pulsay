@@ -51,6 +51,7 @@ const PERMISSION_LABELS = {
   manage_app_solution: 'Soluciones de app',
   pages_utility_messaging: 'Mensajes utilitarios',
   instagram_manage_contents: 'Contenido IG',
+  instagram_creator_marketplace_discovery: 'Creadores IG',
   publish_pages: 'Publicar en páginas',
 };
 

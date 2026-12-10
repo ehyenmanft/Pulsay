@@ -12,6 +12,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { api } from '../api';
+import ActivePermissionsField from './ActivePermissionsField';
 
 const NETWORKS = [
   { id: 'facebook', label: 'Facebook', color: '#1877F2', text: '#FFFFFF', icon: Globe },
@@ -275,11 +276,14 @@ function NetworkDetailContent({
                   <div className="truncate">
                     <span className="font-bold">Correo:</span> {fbProfile.email || 'Privado / no compartido'}
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-600 min-w-0">
                     <ShieldCheck className="w-3 h-3 text-[#1877F2] shrink-0" />
-                    <span className="truncate">
-                      Permisos: {grantedPerms.length > 0 ? grantedPerms.join(', ') : 'public_profile'}
-                    </span>
+                    <span className="shrink-0 font-bold">Permisos:</span>
+                    <ActivePermissionsField
+                      permissions={grantedPerms}
+                      emptyText="Perfil público"
+                      className="text-[10px] font-semibold text-slate-600 flex-1"
+                    />
                   </div>
                 </div>
               </div>

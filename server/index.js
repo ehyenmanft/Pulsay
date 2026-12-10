@@ -97,7 +97,8 @@ app.use(
         ALLOWED_ORIGINS.includes(clean) ||
         /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean) ||
         /^https:\/\/[a-z0-9-]+\.github\.io$/i.test(clean) ||
-        /^https:\/\/[a-z0-9.-]+\.amplifyapp\.com$/i.test(clean)
+        /^https:\/\/[a-z0-9.-]+\.amplifyapp\.com$/i.test(clean) ||
+        /^https:\/\/[a-z0-9.-]+\.amplify\.app$/i.test(clean)
       ) {
         return callback(null, true);
       }
