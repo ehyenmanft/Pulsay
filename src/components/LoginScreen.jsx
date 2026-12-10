@@ -710,6 +710,8 @@ export default function LoginScreen({
           <span>PulSay · Centro de Mandos Meta · Edición Pop Art</span>
           <div className="flex items-center gap-4">
             <a href="./privacy.html" className="hover:text-[#FF2A85] transition-colors">Política de Privacidad</a>
+            <a href="./data-deletion.html" className="hover:text-[#FF2A85] transition-colors">Eliminación de datos</a>
+            <a href="./terms.html" className="hover:text-[#FF2A85] transition-colors">Términos</a>
           </div>
         </div>
       </footer>
