@@ -82,7 +82,7 @@ export default function AutomationPanel({ data, onRefresh, showToast }) {
               <Zap className="w-4 h-4 text-[#0866FF]" />
             </div>
             <div>
-              <h3 className="font-display text-sm font-semibold text-slate-900">Reglas Automatizadas de Meta Ads</h3>
+              <h3 className="font-display text-sm font-semibold text-slate-900">Reglas Automatizadas de <span className="pop-mark-meta">Meta</span> Ads</h3>
               <p className="text-[11px] text-slate-500">Protege tu ROAS y escala presupuestos sin herramientas externas</p>
             </div>
           </div>

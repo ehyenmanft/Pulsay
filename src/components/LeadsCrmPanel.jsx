@@ -39,7 +39,7 @@ export default function LeadsCrmPanel({ leads = [], onRefresh, showToast }) {
             <UserCheck className="w-4 h-4 text-[#0866FF]" />
           </div>
           <div>
-            <h3 className="font-display text-sm font-semibold text-slate-900">Centro de Leads (Meta Lead Ads CRM)</h3>
+            <h3 className="font-display text-sm font-semibold text-slate-900">Centro de Leads (<span className="pop-mark-meta">Meta</span> Lead Ads CRM)</h3>
             <p className="text-[11px] text-slate-500">Prospectos capturados en tus formularios instantáneos sin usar CRM externo</p>
           </div>
         </div>

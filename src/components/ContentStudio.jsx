@@ -206,7 +206,7 @@ export default function ContentStudio({ pages = [], geminiConfigured, onPublishD
                   onClick={() => onPublishDirect(pageId || pages[0]?.id, item.copy)}
                   className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Send className="w-3.5 h-3.5" /> Publicar en Facebook
+                  <Send className="w-3.5 h-3.5" /> Publicar en <span className="pop-mark-facebook">Facebook</span>
                 </button>
               </div>
             </div>

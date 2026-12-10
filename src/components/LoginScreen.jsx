@@ -26,6 +26,7 @@ import { api } from '../api';
 import BrandLogo from './BrandLogo';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
+import BrandText from './BrandText';
 
 const CHANNELS = [
   {
@@ -278,7 +279,7 @@ export default function LoginScreen({
             <BrandLogo size={34} />
             <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">PulSay</span>
             <span className="hidden sm:inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#FFE600] text-[#0B0B0F] border-2 border-[#0B0B0F] shadow-[2px_2px_0px_#0B0B0F] -rotate-1">
-              Meta Command Center
+              <BrandText text="Meta Command Center" />
             </span>
           </div>
 
@@ -302,7 +303,7 @@ export default function LoginScreen({
           <div className="lg:col-span-7 space-y-6">
             <div className="pop-stamp bg-[#B8FF00] text-[#0B0B0F] text-[11px] -rotate-1">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Centro de mandos unificado para Meta</span>
+              <span>Centro de mandos unificado para <span className="pop-mark-meta">Meta</span></span>
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.08]">
@@ -312,7 +313,7 @@ export default function LoginScreen({
             </h1>
 
             <p className="text-sm sm:text-base text-slate-700 max-w-[58ch] leading-relaxed font-medium">
-              PulSay conecta tus cuentas publicitarias, páginas de Facebook, perfiles de Instagram, Threads, WhatsApp, formularios de Lead Ads y mensajería para operar{' '}
+              PulSay conecta tus cuentas publicitarias, páginas de <span className="pop-mark-facebook">Facebook</span>, perfiles de Instagram, Threads, WhatsApp, formularios de Lead Ads y mensajería para operar{' '}
               <span className="pop-underline">sin depender de servicios externos</span>.
             </p>
 
@@ -340,7 +341,7 @@ export default function LoginScreen({
                           : 'bg-white text-slate-800 hover:bg-[#FFF8D6] shadow-[2px_2px_0px_#0B0B0F]'
                       }`}
                     >
-                      {ch.name}
+                      <BrandText text={ch.name} />
                     </button>
                   );
                 })}
@@ -356,9 +357,9 @@ export default function LoginScreen({
                     >
                       {activeChannel.badge}
                     </span>
-                    <span className="text-sm font-extrabold text-slate-900">{activeChannel.name}</span>
+                    <span className="text-sm font-extrabold text-slate-900"><BrandText text={activeChannel.name} /></span>
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">{activeChannel.detail}</p>
+                  <p className="text-xs text-slate-700 leading-relaxed"><BrandText text={activeChannel.detail} /></p>
                 </div>
                 <ArrowUpRight className="w-5 h-5 shrink-0 text-slate-900 hidden sm:block" />
               </div>
@@ -439,8 +440,8 @@ export default function LoginScreen({
                   </h2>
                   <p className="text-xs text-slate-600 leading-relaxed font-medium">
                     {authTab === 'login'
-                      ? 'Ingresa con tu cuenta de PulSay y luego conecta tus cuentas de Meta desde tu perfil.'
-                      : 'Crea tu cuenta con tus datos de contacto; dentro del panel podrás vincular Meta en 1 clic.'}
+                      ? <>Ingresa con tu cuenta de PulSay y luego conecta tus cuentas de <span className="pop-mark-meta">Meta</span> desde tu perfil.</>
+                      : <>Crea tu cuenta con tus datos de contacto; dentro del panel podrás vincular <span className="pop-mark-meta">Meta</span> en 1 clic.</>}
                   </p>
                 </div>
 
@@ -591,7 +592,7 @@ export default function LoginScreen({
                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                     </svg>
-                    Continuar con Meta
+                    Continuar con <span className="pop-mark-meta">Meta</span>
                   </button>
                   <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#0866FF]" />
@@ -659,8 +660,8 @@ export default function LoginScreen({
                         {cap.tag}
                       </span>
                     </div>
-                    <h3 className="text-sm font-extrabold text-slate-900">{cap.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{cap.desc}</p>
+                    <h3 className="text-sm font-extrabold text-slate-900"><BrandText text={cap.title} /></h3>
+                    <p className="text-xs text-slate-600 leading-relaxed"><BrandText text={cap.desc} /></p>
                   </article>
                 );
               })}
@@ -677,7 +678,7 @@ export default function LoginScreen({
                   Evolución de la <span className="pop-mark-lime">plataforma</span>
                 </h2>
                 <p className="text-xs text-slate-600 font-medium mt-1">
-                  Capacidades que se activan progresivamente conforme la app de Meta pasa a modo público y verificado.
+                  Capacidades que se activan progresivamente conforme la app de <span className="pop-mark-meta">Meta</span> pasa a modo público y verificado.
                 </p>
               </div>
               <span className="pop-stamp bg-[#FFE600] text-[#0B0B0F] text-[11px]">
@@ -695,9 +696,9 @@ export default function LoginScreen({
                     >
                       <CheckCircle2 className="w-3 h-3 text-[#0B0B0F]" />
                     </span>
-                    <span>{item.title}</span>
+                    <span><BrandText text={item.title} /></span>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                  <p className="text-xs text-slate-600 leading-relaxed"><BrandText text={item.desc} /></p>
                 </div>
               ))}
             </div>
@@ -707,7 +708,7 @@ export default function LoginScreen({
 
       <footer className="border-t-[2.5px] border-[#0B0B0F] bg-white py-5 px-4 sm:px-8">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-600">
-          <span>PulSay · Centro de Mandos Meta · Edición Pop Art</span>
+          <span>PulSay · Centro de Mandos <span className="pop-mark-meta">Meta</span> · Edición Pop Art</span>
           <div className="flex items-center gap-4">
             <a href="./privacy.html" className="hover:text-[#FF2A85] transition-colors">Política de Privacidad</a>
           </div>

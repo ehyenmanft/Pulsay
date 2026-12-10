@@ -57,6 +57,7 @@ import ExecutivePresentation from './ExecutivePresentation';
 import MetaSetupGuide from './MetaSetupGuide';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
+import BrandText from './BrandText';
 
 export default function Dashboard({ user, configStatus, themeMode, onThemeChange, artStyle, onArtStyleChange, onLogout }) {
   const [data, setData] = useState(null);
@@ -588,11 +589,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       <div className="flex items-center gap-2">
                         <span className="pop-mark-yellow text-[11px]">Paso Siguiente</span>
                         <span className="text-sm font-extrabold text-slate-900">
-                          Conecta tus cuentas de Meta para cargar métricas, publicaciones y mensajes
+                          Conecta tus cuentas de <span className="pop-mark-meta">Meta</span> para cargar métricas, publicaciones y mensajes
                         </span>
                       </div>
                       <p className="text-xs text-slate-700 leading-relaxed">
-                        Tu perfil de PulSay (<strong>{user.name}</strong> · {user.email}{user.phone ? ` · ${user.phone}` : ''}) ya está activo. Pulsa el botón para vincular Facebook, Instagram, Threads, WhatsApp y Meta Ads.
+                        Tu perfil de PulSay (<strong>{user.name}</strong> · {user.email}{user.phone ? ` · ${user.phone}` : ''}) ya está activo. Pulsa el botón para vincular <span className="pop-mark-facebook">Facebook</span>, Instagram, Threads, WhatsApp y <span className="pop-mark-meta">Meta</span> Ads.
                       </p>
                     </div>
                     <button
@@ -600,7 +601,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                       onClick={() => api.startMetaOAuth(true, false)}
                       className="px-4 py-2.5 rounded-xl pop-btn-pink text-xs flex items-center gap-2 btn-tactile cursor-pointer shrink-0"
                     >
-                      Conectar cuentas de Meta
+                      Conectar cuentas de <span className="pop-mark-meta">Meta</span>
                     </button>
                   </div>
                 )}
@@ -613,12 +614,12 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                           <span className="pop-mark-meta text-[11px]">Diagnóstico Meta en Vivo</span>
                           <span className="text-xs font-extrabold text-slate-900">
                             {(data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0
-                              ? 'Meta no devolvió ninguna Página de Facebook ni cuenta de Instagram en este token.'
-                              : 'Algunas consultas de Meta reportaron restricciones de permisos.'}
+                              ? <><span className="pop-mark-meta">Meta</span> no devolvió ninguna Página de <span className="pop-mark-facebook">Facebook</span> ni cuenta de Instagram en este token.</>
+                              : <>Algunas consultas de <span className="pop-mark-meta">Meta</span> reportaron restricciones de permisos.</>}
                           </span>
                         </div>
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          Por eso <strong>Publicaciones</strong>, <strong>Mensajes</strong> y <strong>Campañas</strong> aparecen en <strong>0</strong>. Si Meta bloqueó tus páginas por falta de <em>“control total”</em> en Login for Business, prueba reconectar con permisos estándar o selecciona tus páginas nuevamente.
+                          Por eso <strong>Publicaciones</strong>, <strong>Mensajes</strong> y <strong>Campañas</strong> aparecen en <strong>0</strong>. Si <span className="pop-mark-meta">Meta</span> bloqueó tus páginas por falta de <em>“control total”</em> en Login for Business, prueba reconectar con permisos estándar o selecciona tus páginas nuevamente.
                         </p>
                       </div>
 
@@ -820,7 +821,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               </span>
                             </div>
                             <div className="text-xs font-medium text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                              <span>{data?.userProfile?.email || user.email || 'Correo protegido por Meta'}</span>
+                              <span><BrandText text={data?.userProfile?.email || user.email || 'Correo protegido por Meta'} /></span>
                               {(data?.userProfile?.phone || user.phone) && (
                                 <span className="font-metric font-bold text-slate-800">
                                   Tel: {data?.userProfile?.phone || user.phone}
@@ -837,7 +838,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                 onClick={() => api.startMetaOAuth(true, false)}
                                 className="px-2.5 py-1 rounded-lg pop-btn-pink text-[11px] btn-tactile cursor-pointer"
                               >
-                                {user.mode === 'meta' ? 'Reconectar / Agregar cuentas Meta' : 'Conectar cuentas de Meta'}
+                                {user.mode === 'meta' ? <>Reconectar / Agregar cuentas <span className="pop-mark-meta">Meta</span></> : <>Conectar cuentas de <span className="pop-mark-meta">Meta</span></>}
                               </button>
                               <button
                                 type="button"
@@ -967,18 +968,18 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   </div>
                                 )}
                                 <div className="min-w-0">
-                                  <div className="text-[10px] font-bold uppercase text-slate-500">Nombre en Facebook</div>
+                                  <div className="text-[10px] font-bold uppercase text-slate-500">Nombre en <span className="pop-mark-facebook">Facebook</span></div>
                                   <div className="font-extrabold text-slate-900 truncate">{fbProfile.name || '—'}</div>
                                 </div>
                               </div>
 
                               <div className="min-w-0">
-                                <div className="text-[10px] font-bold uppercase text-slate-500">ID de Facebook</div>
+                                <div className="text-[10px] font-bold uppercase text-slate-500">ID de <span className="pop-mark-facebook">Facebook</span></div>
                                 <div className="font-metric font-bold text-slate-900 truncate">{fbProfile.id || '—'}</div>
                               </div>
 
                               <div className="min-w-0">
-                                <div className="text-[10px] font-bold uppercase text-slate-500">Correo de Facebook</div>
+                                <div className="text-[10px] font-bold uppercase text-slate-500">Correo de <span className="pop-mark-facebook">Facebook</span></div>
                                 <div className="font-semibold text-slate-900 truncate">
                                   {fbProfile.email || 'No compartido por privacidad'}
                                 </div>
@@ -1048,11 +1049,11 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex items-center justify-between gap-1">
                                   <span className="text-xs font-extrabold text-slate-900 truncate">{pg.name}</span>
-                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#00D4FF] text-[#0B0B0F] border border-[#0B0B0F]">
+                                  <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#1877F2] text-white border border-[#0B0B0F]">
                                     {pg.platform}
                                   </span>
                                 </div>
-                                <div className="text-[11px] text-slate-500 truncate">{pg.category || 'Página Meta'}</div>
+                                <div className="text-[11px] text-slate-500 truncate"><BrandText text={pg.category || 'Página Meta'} /></div>
                                 <div className="flex items-center gap-2.5 text-[10px] font-metric font-bold text-slate-700">
                                   <span>{pg.followers.toLocaleString('en-US')} seg.</span>
                                   <span>{pg.reach30d.toLocaleString('en-US')} alcance</span>
@@ -1370,7 +1371,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                       : 'bg-white border-slate-200 text-slate-500 hover:text-white'
                                       }`}
                                   >
-                                    {plat === 'WhatsApp' ? 'WhatsApp Difusión' : plat}
+                                    {plat === 'WhatsApp' ? 'WhatsApp Difusión' : plat === 'Facebook' ? <span className="pop-mark-facebook">Facebook</span> : plat}
                                   </button>
                                 );
                               })}
@@ -1420,7 +1421,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                         <div>
                           <h3 className="text-sm font-semibold text-slate-900">Visualizador por Red Social</h3>
                           <p className="text-[11px] text-slate-500">
-                            Explora publicaciones, visualizaciones, comentarios y canales conectados por cada red de Meta.
+                            Explora publicaciones, visualizaciones, comentarios y canales conectados por cada red de <span className="pop-mark-meta">Meta</span>.
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -1442,7 +1443,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                                   : 'glass-subtle text-slate-600 hover:text-slate-900'
                                 }`}
                             >
-                              {tab.label}
+                              <BrandText text={tab.label} />
                             </button>
                           ))}
                         </div>
@@ -1473,7 +1474,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                           <div key={post.id} className="glass-panel rounded-xl p-5 space-y-3">
                             <div className="flex items-center justify-between text-xs gap-2">
                               <span className="font-semibold text-slate-900">
-                                {post.pageName} · <span className="text-[#0866FF]">{post.platform}</span>
+                                {post.pageName} · <BrandText text={post.platform} />
                               </span>
                               <div className="flex items-center gap-3">
                                 <span className="text-slate-500 font-metric">
