@@ -270,18 +270,77 @@ export const api = {
     if (threadsSession) {
       return { authenticated: true, user: threadsSession.user };
     }
+    const isServerMetaReturn =
+      typeof window !== 'undefined' && window.location.hash.includes('meta_server_auth=1');
+    if (isServerMetaReturn) {
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      } catch {
+        // ignore
+      }
+      const base = resolveBackendBase();
+      if (base !== null) {
+        try {
+          const bootRes = await fetch(`${base}/api/auth/session-bootstrap`, { credentials: 'include' });
+          if (bootRes.ok) {
+            const boot = await bootRes.json();
+            if (boot?.ok && boot.user) {
+              const session = {
+                mode: boot.mode || 'meta',
+                accessToken: boot.accessToken || '',
+                user: boot.user,
+              };
+              saveClientSession(session);
+              if (boot.sessionToken) saveBackendToken(boot.sessionToken);
+              return { authenticated: true, user: boot.user };
+            }
+          }
+        } catch {
+          // continuar al flujo normal
+        }
+      }
+    }
     const oauthSession = await completeMetaBrowserOAuthFromHash();
     if (oauthSession) {
       probeBackend().then((h) => h.ok && syncSessionToBackend(oauthSession));
       return { authenticated: true, user: oauthSession.user };
     }
     const session = getClientSession();
-    if (!session) return { authenticated: false, user: null };
+    if (!session) {
+      const base = resolveBackendBase();
+      if (base !== null) {
+        try {
+          const bootRes = await fetch(`${base}/api/auth/session-bootstrap`, { credentials: 'include' });
+          if (bootRes.ok) {
+            const boot = await bootRes.json();
+            if (boot?.ok && boot.user) {
+              saveClientSession({ mode: boot.mode || 'meta', accessToken: boot.accessToken || '', user: boot.user });
+              if (boot.sessionToken) saveBackendToken(boot.sessionToken);
+              return { authenticated: true, user: boot.user };
+            }
+          }
+        } catch {
+          // sin sesión previa en backend
+        }
+      }
+      return { authenticated: false, user: null };
+    }
     probeBackend().then((h) => h.ok && syncSessionToBackend(session));
     return { authenticated: true, user: session.user };
   },
-  startMetaOAuth: (reauthorize = false, useStandardScopes = false) => {
+  startMetaOAuth: async (reauthorize = false, useStandardScopes = false) => {
     const { metaAppId, metaConfigId } = getClientConfig();
+    const health = await probeBackend();
+    const base = resolveBackendBase();
+    if (health.ok && health.metaConfigured && base !== null) {
+      const params = new URLSearchParams();
+      if (reauthorize) params.set('reauthorize', '1');
+      if (useStandardScopes) params.set('standard', '1');
+      if (metaConfigId && !useStandardScopes) params.set('config_id', metaConfigId);
+      params.set('return_to', `${window.location.origin}${window.location.pathname}`);
+      window.location.href = `${base}/api/auth/meta?${params.toString()}`;
+      return;
+    }
     if (!metaAppId) {
       throw new Error('Falta configurar el Meta App ID en appConfig.js.');
     }

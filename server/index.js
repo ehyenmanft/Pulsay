@@ -444,8 +444,44 @@ app.post('/api/auth/sync-session', authRateLimit, async (req, res) => {
   return res.json({ ok: true, user: safeUser, sessionToken });
 });
 
+function resolveSafeReturnTo(req, rawReturnTo) {
+  const fallback = resolveClientRedirectUrl(req);
+  if (!rawReturnTo) return fallback;
+  try {
+    const parsed = new URL(String(rawReturnTo));
+    const cleanOrigin = parsed.origin.replace(/\/+$/, '');
+    if (
+      TRUSTED_EXACT_ORIGINS.has(cleanOrigin) ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleanOrigin)
+    ) {
+      return `${cleanOrigin}${parsed.pathname}`.replace(/\/+$/, '') || cleanOrigin;
+    }
+  } catch {
+    // ignore invalid return_to
+  }
+  return fallback;
+}
+
+app.get('/api/auth/session-bootstrap', requireAuth, (req, res) => {
+  const raw = extractRawSessionToken(req);
+  const sessionToken =
+    raw ||
+    setSessionCookie(res, req.session._sid, {
+      mode: req.session.mode,
+      accessToken: req.session.accessToken || '',
+      user: req.session.user,
+    });
+  res.json({
+    ok: true,
+    mode: req.session.mode || 'pulsay',
+    user: req.session.user,
+    accessToken: req.session.accessToken || '',
+    sessionToken,
+  });
+});
+
 // ============================================================================
-// Inicio de sesión real con Meta OAuth 2.0 (Multi-Usuario)
+// Inicio de sesión real con Meta OAuth 2.0 (Authorization Code → Token 60 días)
 // ============================================================================
 app.get('/api/auth/meta', (req, res) => {
   const appId = process.env.META_APP_ID;
@@ -457,9 +493,10 @@ app.get('/api/auth/meta', (req, res) => {
     });
   }
 
+  const returnTo = resolveSafeReturnTo(req, req.query?.return_to);
   const state = crypto.randomBytes(16).toString('hex');
   const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
-  const sealedState = sealSessionToken({ state, exp: Date.now() + OAUTH_STATE_TTL_MS });
+  const sealedState = sealSessionToken({ state, returnTo, exp: Date.now() + OAUTH_STATE_TTL_MS });
   res.cookie('pulsay_oauth_state', sealedState, {
     httpOnly: true,
     sameSite: 'lax',
@@ -476,32 +513,49 @@ app.get('/api/auth/meta', (req, res) => {
     'pages_show_list',
     'pages_read_engagement',
     'pages_manage_posts',
+    'pages_messaging',
     'instagram_basic',
     'instagram_manage_insights',
+    'instagram_content_publish',
+    'instagram_manage_comments',
+    'instagram_manage_messages',
+    'whatsapp_business_management',
+    'whatsapp_business_messaging',
+    'leads_retrieval',
   ].join(',');
 
   const authUrl = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
   authUrl.searchParams.set('client_id', appId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('state', state);
-  authUrl.searchParams.set('scope', scopes);
   authUrl.searchParams.set('response_type', 'code');
+
+  if (req.query?.reauthorize === '1') {
+    authUrl.searchParams.set('auth_type', 'rerequest');
+  }
+  const configId = String(req.query?.config_id || '').trim();
+  const useStandard = req.query?.standard === '1';
+  if (configId && !useStandard) {
+    authUrl.searchParams.set('config_id', configId);
+    authUrl.searchParams.set('override_default_response_type', 'true');
+  } else {
+    authUrl.searchParams.set('scope', scopes);
+  }
 
   res.redirect(authUrl.toString());
 });
 
 app.get('/api/auth/meta/callback', async (req, res) => {
   const { code, state, error, error_description } = req.query;
-  const clientRedirectBase = resolveClientRedirectUrl(req);
+  const sealedCookie = req.cookies?.pulsay_oauth_state || '';
+  const unsealedState = unsealSessionToken(sealedCookie);
+  const clientRedirectBase = resolveSafeReturnTo(req, unsealedState?.returnTo);
+  const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
+  res.clearCookie('pulsay_oauth_state', { httpOnly: true, sameSite: 'lax', secure: isProd });
 
   if (error) {
     return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent(error_description || error)}`);
   }
-
-  const sealedCookie = req.cookies?.pulsay_oauth_state || '';
-  const unsealedState = unsealSessionToken(sealedCookie);
-  const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
-  res.clearCookie('pulsay_oauth_state', { httpOnly: true, sameSite: 'lax', secure: isProd });
 
   const expectedState = String(unsealedState?.state || '');
   const providedState = String(state || '');
@@ -533,7 +587,7 @@ app.get('/api/auth/meta/callback', async (req, res) => {
 
     let accessToken = tokenData.access_token;
 
-    // 2. Intentar extender a Long-Lived Token (60 días)
+    // 2. Extender a Long-Lived Token (60 días)
     try {
       const longUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`);
       longUrl.searchParams.set('grant_type', 'fb_exchange_token');
@@ -547,7 +601,7 @@ app.get('/api/auth/meta/callback', async (req, res) => {
       // Usar token estándar si falla la extensión
     }
 
-    // 3. Obtener perfil del usuario de Meta
+    // 3. Obtener perfil y activos (páginas/IG) del usuario de Meta
     const meRes = await fetch(
       `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(accessToken)}`
     );
@@ -556,8 +610,23 @@ app.get('/api/auth/meta/callback', async (req, res) => {
       throw new Error(me?.error?.message || 'Error al leer perfil de Meta');
     }
 
+    const pageIds = [];
+    const igIds = [];
+    try {
+      const accRes = await fetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,instagram_business_account{id}&limit=50&access_token=${encodeURIComponent(accessToken)}`
+      );
+      const accData = await accRes.json();
+      for (const p of accData?.data || []) {
+        if (p.id) pageIds.push(String(p.id));
+        if (p.instagram_business_account?.id) igIds.push(String(p.instagram_business_account.id));
+      }
+    } catch {
+      // Continuar si el usuario aún no asignó páginas
+    }
+
     const user = {
-      id: me.id,
+      id: String(me.id),
       name: me.name,
       email: me.email || '',
       avatar: me.picture?.data?.url || '',
@@ -571,9 +640,14 @@ app.get('/api/auth/meta/callback', async (req, res) => {
       user,
     };
     const sid = createSession(payload);
+    saveUserAutomation(user.id, {
+      accessToken,
+      pageIds: [...new Set(pageIds)],
+      igIds: [...new Set(igIds)],
+    });
 
     setSessionCookie(res, sid, payload);
-    res.redirect(clientRedirectBase);
+    res.redirect(`${clientRedirectBase}/#meta_server_auth=1`);
   } catch (err) {
     res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent(err.message)}`);
   }
