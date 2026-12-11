@@ -16,7 +16,8 @@ const TABLE = 'pulsay_documents';
 const HYDRATE_TTL_MS = 1500;
 
 const docs = new Map();
-const dirty = new Set();
+const dirtyGen = new Map();
+let writeSeq = 0;
 
 let pool = null;
 let poolPromise = null;
@@ -103,7 +104,7 @@ export function writeDoc(filePath, value) {
   if (!isDbActive()) return;
   const name = docName(filePath);
   docs.set(name, clone(value));
-  dirty.add(name);
+  dirtyGen.set(name, ++writeSeq);
 }
 
 export async function hydrateDocs(force = false) {
@@ -116,7 +117,7 @@ export async function hydrateDocs(force = false) {
       await ensureSchema(p);
       const { rows } = await p.query(`SELECT key, value FROM ${TABLE}`);
       for (const row of rows) {
-        if (!dirty.has(row.key)) docs.set(row.key, row.value);
+        if (!dirtyGen.has(row.key)) docs.set(row.key, row.value);
       }
       lastHydrateAt = Date.now();
       lastError = '';
@@ -131,17 +132,20 @@ export async function hydrateDocs(force = false) {
 }
 
 export async function flushDocs() {
-  if (!isDbActive() || dirty.size === 0) return;
+  if (!isDbActive() || dirtyGen.size === 0) return;
   const p = await getPool();
   await ensureSchema(p);
-  const names = [...dirty];
-  for (const name of names) {
+  const snapshot = [...dirtyGen.entries()];
+  for (const [name, gen] of snapshot) {
+    const payload = JSON.stringify(docs.get(name) ?? null);
     await p.query(
       `INSERT INTO ${TABLE} (key, value, updated_at) VALUES ($1, $2::jsonb, now())
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-      [name, JSON.stringify(docs.get(name) ?? null)]
+      [name, payload]
     );
-    dirty.delete(name);
+    if (dirtyGen.get(name) === gen) {
+      dirtyGen.delete(name);
+    }
   }
 }
 
@@ -171,10 +175,15 @@ export function persistenceMiddleware() {
       const original = res[fnName].bind(res);
       res[fnName] = (...args) => {
         flushDocs()
+          .then(() => original(...args))
           .catch((err) => {
             lastError = err.message;
-          })
-          .finally(() => original(...args));
+            if (!res.headersSent) {
+              res.status(503);
+              if (fnName === 'json') return original({ error: 'Error al guardar en base de datos. Intenta de nuevo.' });
+              return res.end('Error al guardar en base de datos');
+            }
+          });
         return res;
       };
     };

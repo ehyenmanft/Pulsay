@@ -516,13 +516,21 @@ export const api = {
   },
   schedulePost: async (params) => {
     const session = requireSession();
-    const localRes = await clientSchedulePost({ session, ...params });
+    const sharedId = params.id || `local_sch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const enriched = { ...params, id: sharedId };
+    const localRes = await clientSchedulePost({ session, ...enriched });
     const health = await probeBackend();
-    if (health.ok && session.mode === 'meta') {
+    // Evitar doble publicación en Facebook: solo encolar en servidor las plataformas no programadas nativamente en FB
+    const serverPlatforms = (params.platforms || []).filter((p) => p !== 'Facebook');
+    if (health.ok && session.mode === 'meta' && serverPlatforms.length > 0) {
       try {
         await backendFetch('/api/schedule/queue', {
           method: 'POST',
-          body: JSON.stringify({ ...params, accessToken: session.accessToken || '' }),
+          body: JSON.stringify({
+            ...enriched,
+            platforms: serverPlatforms,
+            accessToken: session.accessToken || '',
+          }),
         });
       } catch {
         // Mantener copia local
@@ -557,13 +565,15 @@ export const api = {
   },
   createRule: async (params) => {
     const session = requireSession();
-    const localRes = await clientCreateRule({ session, ...params });
+    const sharedId = params.id || `rule_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const enriched = { ...params, id: sharedId };
+    const localRes = await clientCreateRule({ session, ...enriched });
     const health = await probeBackend();
     if (health.ok) {
       try {
         await backendFetch('/api/rules', {
           method: 'POST',
-          body: JSON.stringify(params),
+          body: JSON.stringify(enriched),
         });
       } catch {
         // ignore
@@ -614,13 +624,15 @@ export const api = {
   },
   createTrigger: async (params) => {
     const session = requireSession();
-    const localRes = await clientCreateTrigger({ session, ...params });
+    const sharedId = params.id || `trg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const enriched = { ...params, id: sharedId };
+    const localRes = await clientCreateTrigger({ session, ...enriched });
     const health = await probeBackend();
     if (health.ok) {
       try {
         await backendFetch('/api/triggers', {
           method: 'POST',
-          body: JSON.stringify(params),
+          body: JSON.stringify(enriched),
         });
       } catch {
         // ignore

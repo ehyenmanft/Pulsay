@@ -91,6 +91,7 @@ export default function App() {
         onThemeChange={handleThemeChange}
         artStyle={artStyle}
         onArtStyleChange={handleArtStyleChange}
+        onUserUpdated={(updatedUser) => setUser(updatedUser)}
         onLogout={handleLogout}
       />
     </Suspense>

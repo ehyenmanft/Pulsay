@@ -457,9 +457,15 @@ app.get('/api/auth/meta', (req, res) => {
     });
   }
 
-  pruneOAuthStates();
   const state = crypto.randomBytes(16).toString('hex');
-  oauthStates.set(state, Date.now());
+  const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
+  const sealedState = sealSessionToken({ state, exp: Date.now() + OAUTH_STATE_TTL_MS });
+  res.cookie('pulsay_oauth_state', sealedState, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    maxAge: OAUTH_STATE_TTL_MS,
+  });
 
   const scopes = [
     'public_profile',
@@ -492,13 +498,19 @@ app.get('/api/auth/meta/callback', async (req, res) => {
     return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent(error_description || error)}`);
   }
 
-  if (!state || !oauthStates.has(state)) {
+  const sealedCookie = req.cookies?.pulsay_oauth_state || '';
+  const unsealedState = unsealSessionToken(sealedCookie);
+  const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
+  res.clearCookie('pulsay_oauth_state', { httpOnly: true, sameSite: 'lax', secure: isProd });
+
+  const expectedState = String(unsealedState?.state || '');
+  const providedState = String(state || '');
+  const stateMatches =
+    expectedState.length > 0 &&
+    expectedState.length === providedState.length &&
+    crypto.timingSafeEqual(Buffer.from(expectedState, 'utf8'), Buffer.from(providedState, 'utf8'));
+  if (!stateMatches) {
     return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent('Estado OAuth inválido o expirado')}`);
-  }
-  const createdAt = oauthStates.get(state);
-  oauthStates.delete(state);
-  if (Date.now() - createdAt > OAUTH_STATE_TTL_MS) {
-    return res.redirect(`${clientRedirectBase}/?auth_error=${encodeURIComponent('Estado OAuth expirado')}`);
   }
 
   try {

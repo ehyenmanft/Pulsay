@@ -2,11 +2,19 @@ import React, { useState } from 'react';
 import { CalendarClock, Trash2, Plus } from 'lucide-react';
 import { api } from '../api';
 
+function getDefaultScheduleDateTime() {
+  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  d.setMinutes(0, 0, 0);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+}
+
 export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefresh, showToast }) {
   const [pageId, setPageId] = useState(pages[0]?.id || '');
   const [platforms, setPlatforms] = useState(['Facebook', 'Instagram']);
-  const [scheduledFor, setScheduledFor] = useState('2026-12-15T12:00');
+  const [scheduledFor, setScheduledFor] = useState(getDefaultScheduleDateTime);
   const [message, setMessage] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
 
   const togglePlat = (plat) => {
     setPlatforms((prev) => (prev.includes(plat) ? prev.filter((p) => p !== plat) : [...prev, plat]));
@@ -20,9 +28,11 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
         pageId: pageId || pages[0]?.id,
         platforms,
         message,
+        imageUrl: imageUrl.trim(),
         scheduledFor,
       });
       setMessage('');
+      setImageUrl('');
       showToast('Publicación programada en el calendario de Meta');
       await onRefresh();
     } catch (err) {
@@ -103,6 +113,14 @@ export default function CalendarPanel({ pages = [], scheduledPosts = [], onRefre
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Texto de la publicación programada..."
           className="w-full bg-white/80 border border-slate-900/10 rounded-xl p-3 text-xs text-slate-900 placeholder-slate-500"
+        />
+
+        <input
+          type="url"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder="URL pública de imagen (opcional para Facebook/Threads, requerida para Instagram)"
+          className="w-full bg-white/80 border border-slate-900/10 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-500"
         />
 
         <div className="flex justify-end">

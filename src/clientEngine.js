@@ -2361,7 +2361,7 @@ export async function clientSendDm(session, conversationId, text) {
   }
 
   const pagesRes = await metaFetch(
-    '/me/accounts?fields=id,access_token,conversations.limit(15){id,participants}',
+    '/me/accounts?fields=id,access_token,instagram_business_account{id},conversations.limit(15){id,participants}',
     session.accessToken
   );
   let targetPage = null;
@@ -2373,10 +2373,28 @@ export async function clientSendDm(session, conversationId, text) {
       targetConv = found;
       break;
     }
+    // También buscar en conversaciones de Instagram Business
+    if (pg.instagram_business_account?.id) {
+      try {
+        const igConvs = await metaFetch(
+          `/${pg.id}/conversations?platform=instagram&fields=id,participants&limit=15`,
+          pg.access_token || session.accessToken
+        );
+        const foundIg = (igConvs.data || []).find((c) => c.id === conversationId);
+        if (foundIg) {
+          targetPage = pg;
+          targetConv = foundIg;
+          break;
+        }
+      } catch {
+        // continuar con siguiente página
+      }
+    }
   }
   if (!targetPage || !targetConv) throw new Error('Conversación no encontrada');
 
-  const participant = (targetConv.participants?.data || []).find((pt) => pt.id !== targetPage.id);
+  const ownIds = new Set([targetPage.id, targetPage.instagram_business_account?.id].filter(Boolean));
+  const participant = (targetConv.participants?.data || []).find((pt) => !ownIds.has(pt.id));
   if (!participant?.id) throw new Error('No se encontró el destinatario de la conversación');
 
   const pageToken = targetPage.access_token || session.accessToken;
@@ -3044,7 +3062,7 @@ function ensureDemoDefaults(session) {
   return state;
 }
 
-export async function clientSchedulePost({ session, pageId, platforms, message, scheduledFor }) {
+export async function clientSchedulePost({ session, id, pageId, platforms, message, imageUrl = '', scheduledFor }) {
   if (!message?.trim()) throw new Error('El texto no puede estar vacío');
   if (!scheduledFor) throw new Error('Selecciona fecha y hora de programación');
 
@@ -3086,11 +3104,12 @@ export async function clientSchedulePost({ session, pageId, platforms, message, 
     const store = readMetaUserStore(session.user?.id);
     const localScheduled = [
       {
-        id: `local_sch_${Date.now()}`,
+        id: id || `local_sch_${Date.now()}`,
         pageId,
         pageName: pg?.name || 'Cuenta Meta',
         platforms: extraPlats,
         message: message.trim(),
+        imageUrl: imageUrl || '',
         scheduledFor,
         status: 'PROGRAMADO (COLA LOCAL)',
       },
@@ -3314,10 +3333,10 @@ export async function clientCreateAudience({ session, accountId, name, subtype, 
   return { ok: true };
 }
 
-export async function clientCreateRule({ session, accountId, name, metric, operator, threshold, action }) {
+export async function clientCreateRule({ session, id, accountId, name, metric, operator, threshold, action }) {
   if (!name?.trim()) throw new Error('Ingresa un nombre para la regla');
   const rule = {
-    id: `rule_${Date.now()}`,
+    id: id || `rule_${Date.now()}`,
     name: name.trim(),
     metric,
     operator,
@@ -3452,10 +3471,10 @@ export async function clientUpdateLeadNote(session, leadId, note) {
   return { ok: true };
 }
 
-export async function clientCreateTrigger({ session, keyword, replyPublic, replyDm }) {
+export async function clientCreateTrigger({ session, id, keyword, replyPublic, replyDm }) {
   if (!keyword?.trim()) throw new Error('Ingresa una palabra clave');
   const trg = {
-    id: `trg_${Date.now()}`,
+    id: id || `trg_${Date.now()}`,
     keyword: keyword.trim().toUpperCase(),
     replyPublic: replyPublic?.trim() || 'Te enviamos la información por mensaje directo.',
     replyDm: replyDm?.trim() || 'Hola, aquí tienes los detalles solicitados.',

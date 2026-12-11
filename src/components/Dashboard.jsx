@@ -61,7 +61,7 @@ const MetaSetupGuide = lazy(() => import('./MetaSetupGuide'));
 
 const PanelFallback = () => <div className="glass-panel rounded-2xl h-48 animate-pulse" />;
 
-export default function Dashboard({ user, configStatus, themeMode, onThemeChange, artStyle, onArtStyleChange, onLogout }) {
+export default function Dashboard({ user, configStatus, themeMode, onThemeChange, artStyle, onArtStyleChange, onUserUpdated, onLogout }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState('all');
@@ -105,7 +105,10 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     try {
-      await api.updateProfile(profileDraft);
+      const res = await api.updateProfile(profileDraft);
+      if (res?.user && onUserUpdated) {
+        onUserUpdated(res.user);
+      }
       setEditingProfile(false);
       showToast('Datos de contacto actualizados');
       await loadData();
