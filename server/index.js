@@ -1190,6 +1190,10 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, HOST, () => {
-  console.log(`PulSay Backend corriendo en http://${HOST}:${PORT}`);
-});
+export { app };
+
+if (!process.env.PULSAY_TEST_MODE) {
+  app.listen(PORT, HOST, () => {
+    console.log(`PulSay Backend corriendo en http://${HOST}:${PORT}`);
+  });
+}

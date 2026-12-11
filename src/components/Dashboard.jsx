@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LogOut,
   RefreshCw,
@@ -44,6 +44,7 @@ import {
 import { api } from '../api';
 import BrandLogo from './BrandLogo';
 import ActivePermissionsField from './ActivePermissionsField';
+import ProfileEditForm from './ProfileEditForm';
 import ThemeNotch from './ThemeNotch';
 import ArtStyleDropdown from './ArtStyleDropdown';
 import NetworkAccountSidebar from './NetworkAccountSidebar';
@@ -95,23 +96,16 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
   const [dmDraft, setDmDraft] = useState('');
   const [networkFilter, setNetworkFilter] = useState('all');
   const [editingProfile, setEditingProfile] = useState(false);
-  const [profileDraft, setProfileDraft] = useState({
-    name: user.name || '',
-    email: user.email || '',
-    phone: user.phone || '',
-    company: user.company || '',
-  });
+  const toastTimerRef = useRef(null);
 
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
+  const handleSaveProfile = async (draft) => {
     try {
-      const res = await api.updateProfile(profileDraft);
+      const res = await api.updateProfile(draft);
       if (res?.user && onUserUpdated) {
         onUserUpdated(res.user);
       }
       setEditingProfile(false);
       showToast('Datos de contacto actualizados');
-      await loadData();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -119,7 +113,8 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
-    setTimeout(() => setToast(null), 4000);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
   };
 
   const loadData = async () => {
@@ -186,19 +181,36 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
     const nextStatus = cmp.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
     try {
       await api.toggleCampaign(cmp.id, nextStatus);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              campaigns: (prev.campaigns || []).map((c) => (c.id === cmp.id ? { ...c, status: nextStatus } : c)),
+            }
+          : prev
+      );
       showToast(`Campaña "${cmp.name}" cambiada a ${nextStatus}`);
-      await loadData();
     } catch (err) {
       showToast(err.message, 'error');
     }
   };
 
   const handleSaveBudget = async (cmpId) => {
+    const nextBudget = Number(budgetInput);
     try {
-      await api.updateBudget(cmpId, Number(budgetInput));
+      await api.updateBudget(cmpId, nextBudget);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              campaigns: (prev.campaigns || []).map((c) =>
+                c.id === cmpId ? { ...c, dailyBudget: nextBudget } : c
+              ),
+            }
+          : prev
+      );
       setEditingBudgetId(null);
       showToast('Presupuesto diario actualizado correctamente');
-      await loadData();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -1069,46 +1081,7 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
 
                       {/* Formulario inline para editar datos de contacto del usuario */}
                       {editingProfile && (
-                        <form onSubmit={handleSaveProfile} className="pt-3 border-t-2 border-[#0B0B0F]/15 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2.5">
-                          <input
-                            type="text"
-                            required
-                            value={profileDraft.name}
-                            onChange={(e) => setProfileDraft((p) => ({ ...p, name: e.target.value }))}
-                            placeholder="Nombre completo"
-                            className="w-full min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
-                          />
-                          <input
-                            type="email"
-                            required
-                            value={profileDraft.email}
-                            onChange={(e) => setProfileDraft((p) => ({ ...p, email: e.target.value }))}
-                            placeholder="Correo electrónico"
-                            className="w-full min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
-                          />
-                          <input
-                            type="tel"
-                            value={profileDraft.phone}
-                            onChange={(e) => setProfileDraft((p) => ({ ...p, phone: e.target.value }))}
-                            placeholder="Teléfono de contacto"
-                            className="w-full min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
-                          />
-                          <div className="flex gap-2 min-w-0">
-                            <input
-                              type="text"
-                              value={profileDraft.company}
-                              onChange={(e) => setProfileDraft((p) => ({ ...p, company: e.target.value }))}
-                              placeholder="Empresa / Marca"
-                              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-[#0B0B0F] text-xs font-semibold text-slate-900"
-                            />
-                            <button
-                              type="submit"
-                              className="px-3 py-2 rounded-xl pop-btn-primary text-xs btn-tactile cursor-pointer shrink-0"
-                            >
-                              Guardar
-                            </button>
-                          </div>
-                        </form>
+                        <ProfileEditForm user={user} onSave={handleSaveProfile} />
                       )}
 
                       {/* Perfil de Facebook conectado (Solo lectura) */}
