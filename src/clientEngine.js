@@ -1058,10 +1058,11 @@ async function resolveManualWhatsAppAccount(metaExtras, token = null) {
 async function metaFetch(endpoint, accessToken, options = {}) {
   const sep = endpoint.includes('?') ? '&' : '?';
   const url = `${GRAPH_BASE}${endpoint}${sep}access_token=${encodeURIComponent(accessToken)}`;
+  const method = (options.method || 'GET').toUpperCase();
+  const hasBody = options.body !== undefined && options.body !== null;
   const res = await fetch(url, {
-    method: options.method || 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    method,
+    ...(hasBody ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options.body) } : {}),
   });
   const data = await res.json();
   if (!res.ok || data.error) {
