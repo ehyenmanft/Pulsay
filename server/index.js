@@ -12,6 +12,7 @@ import {
   getDemoState,
   getSession,
   getUserAutomation,
+  isSessionRevoked,
   listAllUserAutomations,
   loginServerUser,
   registerServerUser,
@@ -46,6 +47,7 @@ import {
 } from './persistence.js';
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || (IS_SERVERLESS ? 3000 : 3001));
 const HOST = process.env.HOST || '0.0.0.0';
@@ -88,17 +90,57 @@ function writeJsonFile(filePath, data) {
   writeDoc(filePath, data);
 }
 
+const TRUSTED_EXACT_ORIGINS = new Set([
+  'https://pulsay.amplify.app',
+  'https://ehyenmanft.github.io',
+  ...ALLOWED_ORIGINS,
+]);
+
+function createRateLimiter({ windowMs, max, label }) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = `${label}:${ip}`;
+    const entry = hits.get(key);
+    if (!entry || now > entry.resetAt) {
+      hits.set(key, { count: 1, resetAt: now + windowMs });
+      if (hits.size > 2000) {
+        for (const [k, v] of hits.entries()) {
+          if (now > v.resetAt) hits.delete(k);
+        }
+      }
+      return next();
+    }
+    entry.count++;
+    if (entry.count > max) {
+      res.setHeader('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+      return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta nuevamente en unos minutos.' });
+    }
+    next();
+  };
+}
+
+const authRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 35, label: 'auth' });
+const aiRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 45, label: 'ai' });
+const uploadRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30, label: 'upload' });
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
 app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
       const clean = origin.replace(/\/+$/, '');
       if (
-        ALLOWED_ORIGINS.includes(clean) ||
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean) ||
-        /^https:\/\/[a-z0-9-]+\.github\.io$/i.test(clean) ||
-        /^https:\/\/[a-z0-9.-]+\.amplifyapp\.com$/i.test(clean) ||
-        /^https:\/\/[a-z0-9.-]+\.amplify\.app$/i.test(clean)
+        TRUSTED_EXACT_ORIGINS.has(clean) ||
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)
       ) {
         return callback(null, true);
       }
@@ -107,7 +149,14 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: '15mb' }));
+app.use(
+  express.json({
+    limit: '15mb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 app.use(cookieParser());
 app.use('/api', persistenceMiddleware());
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -115,6 +164,8 @@ app.use(
   '/uploads',
   (_req, res, next) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
     next();
   },
   express.static(UPLOADS_DIR)
@@ -135,13 +186,14 @@ function getAuthSession(req) {
     const unsealed = unsealSessionToken(raw);
     if (!unsealed || !unsealed.user) return null;
     const sid = unsealed.sid || '';
+    if (sid && isSessionRevoked(sid)) return null;
     const stored = sid ? getSession(sid) : null;
     const merged = stored ? { ...unsealed, ...stored, user: stored.user || unsealed.user } : unsealed;
     merged._sid = sid;
     return merged;
   }
   const sid = verifySignedSessionId(raw);
-  if (!sid) return null;
+  if (!sid || isSessionRevoked(sid)) return null;
   const session = getSession(sid);
   if (session) session._sid = sid;
   return session;
@@ -271,7 +323,7 @@ app.post('/api/auth/demo', (req, res) => {
   res.json({ ok: true, user: state.user, sessionToken });
 });
 
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', authRateLimit, (req, res) => {
   try {
     const user = registerServerUser(req.body || {});
     const payload = { mode: 'pulsay', accessToken: '', user };
@@ -283,7 +335,7 @@ app.post('/api/auth/register', (req, res) => {
   }
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', authRateLimit, (req, res) => {
   try {
     const user = loginServerUser(req.body || {});
     const payload = { mode: user.mode || 'pulsay', accessToken: '', user };
@@ -296,42 +348,100 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 app.patch('/api/auth/profile', requireAuth, (req, res) => {
-  const updated = updateServerUserProfile(req.session.user?.id, req.body || {});
-  const mergedUser = updated || {
-    ...req.session.user,
-    ...(req.body?.name !== undefined ? { name: String(req.body.name).trim() } : {}),
-    ...(req.body?.email !== undefined ? { email: String(req.body.email).trim() } : {}),
-    ...(req.body?.phone !== undefined ? { phone: String(req.body.phone).trim() } : {}),
-    ...(req.body?.company !== undefined ? { company: String(req.body.company).trim() } : {}),
-  };
-  if (req.session._sid) {
-    updateSession(req.session._sid, { user: mergedUser });
+  try {
+    const updated = updateServerUserProfile(req.session.user?.id, req.body || {});
+    const mergedUser = updated || {
+      ...req.session.user,
+      ...(req.body?.name !== undefined ? { name: String(req.body.name).trim() } : {}),
+      ...(req.body?.email !== undefined ? { email: String(req.body.email).trim() } : {}),
+      ...(req.body?.phone !== undefined ? { phone: String(req.body.phone).trim() } : {}),
+      ...(req.body?.company !== undefined ? { company: String(req.body.company).trim() } : {}),
+    };
+    if (req.session._sid) {
+      updateSession(req.session._sid, { user: mergedUser });
+    }
+    const sessionToken = setSessionCookie(res, req.session._sid, {
+      mode: req.session.mode,
+      accessToken: req.session.accessToken,
+      user: mergedUser,
+    });
+    res.json({ ok: true, user: mergedUser, sessionToken });
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message });
   }
-  const sessionToken = setSessionCookie(res, req.session._sid, {
-    mode: req.session.mode,
-    accessToken: req.session.accessToken,
-    user: mergedUser,
-  });
-  res.json({ ok: true, user: mergedUser, sessionToken });
 });
 
-app.post('/api/auth/sync-session', (req, res) => {
+app.post('/api/auth/sync-session', authRateLimit, async (req, res) => {
   const { mode = 'pulsay', accessToken = '', user } = req.body || {};
-  if (!user || !user.id) {
-    return res.status(400).json({ error: 'Datos de sesión inválidos' });
-  }
   const existing = getAuthSession(req);
-  if (existing && existing.user?.id === user.id) {
-    if (existing._sid) updateSession(existing._sid, { mode, accessToken, user });
-    if (accessToken) saveUserAutomation(user.id, { accessToken });
-    const sessionToken = setSessionCookie(res, existing._sid, { mode, accessToken, user });
-    return res.json({ ok: true, sessionToken });
+
+  // 1. Si sincroniza un token real de Meta, verificar identidad y activos directamente con Meta Graph API
+  if (mode === 'meta' && accessToken && String(accessToken).trim().length >= 20) {
+    try {
+      const cleanToken = String(accessToken).trim();
+      const meRes = await fetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(cleanToken)}`
+      );
+      const me = await meRes.json();
+      if (!meRes.ok || me.error || !me.id) {
+        return res.status(401).json({ error: 'Token de Meta inválido o expirado.' });
+      }
+
+      const pageIds = [];
+      const igIds = [];
+      try {
+        const accRes = await fetch(
+          `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,instagram_business_account{id}&limit=50&access_token=${encodeURIComponent(cleanToken)}`
+        );
+        const accData = await accRes.json();
+        for (const p of accData?.data || []) {
+          if (p.id) pageIds.push(String(p.id));
+          if (p.instagram_business_account?.id) igIds.push(String(p.instagram_business_account.id));
+        }
+      } catch {
+        // Continuar aunque el usuario aún no tenga páginas asignadas
+      }
+
+      const verifiedUser = {
+        id: String(me.id),
+        name: me.name || user?.name || 'Usuario Meta',
+        email: me.email || user?.email || '',
+        avatar: me.picture?.data?.url || user?.avatar || '',
+        mode: 'meta',
+        role: 'Cuenta Meta Conectada',
+      };
+
+      const sid = existing && existing.user?.id === verifiedUser.id && existing._sid
+        ? existing._sid
+        : createSession({ mode: 'meta', accessToken: cleanToken, user: verifiedUser });
+      updateSession(sid, { mode: 'meta', accessToken: cleanToken, user: verifiedUser });
+      saveUserAutomation(verifiedUser.id, {
+        accessToken: cleanToken,
+        pageIds: [...new Set(pageIds)],
+        igIds: [...new Set(igIds)],
+      });
+      const sessionToken = setSessionCookie(res, sid, { mode: 'meta', accessToken: cleanToken, user: verifiedUser });
+      return res.json({ ok: true, user: verifiedUser, sessionToken });
+    } catch {
+      return res.status(401).json({ error: 'No se pudo verificar el token de Meta.' });
+    }
   }
-  const payload = { mode, accessToken, user };
-  const sid = createSession(payload);
-  const sessionToken = setSessionCookie(res, sid, payload);
-  if (accessToken) saveUserAutomation(user.id, { accessToken });
-  res.json({ ok: true, sessionToken });
+
+  // 2. Para cualquier otro modo, exigir sesión ya autenticada (sin permitir suplantación de user.id)
+  if (!existing || !existing.user?.id) {
+    return res.status(401).json({ error: 'Autenticación requerida para sincronizar sesión.' });
+  }
+  const safeUser = {
+    ...existing.user,
+    ...(user?.name ? { name: String(user.name).trim() } : {}),
+  };
+  if (existing._sid) updateSession(existing._sid, { mode: existing.mode, user: safeUser });
+  const sessionToken = setSessionCookie(res, existing._sid, {
+    mode: existing.mode,
+    accessToken: existing.accessToken || '',
+    user: safeUser,
+  });
+  return res.json({ ok: true, user: safeUser, sessionToken });
 });
 
 // ============================================================================
@@ -462,7 +572,12 @@ app.post('/api/auth/logout', (req, res) => {
   const unsealed = raw.startsWith('s2.') ? unsealSessionToken(raw) : null;
   const sid = unsealed?.sid || verifySignedSessionId(raw);
   if (sid) deleteSession(sid);
-  res.clearCookie(COOKIE_NAME);
+  const isProd = process.env.NODE_ENV === 'production' || IS_SERVERLESS;
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+  });
   res.json({ ok: true });
 });
 
@@ -521,21 +636,29 @@ app.post('/api/meta/comments/:id/reply', requireAuth, async (req, res) => {
 // ============================================================================
 // Subida directa de multimedia (Drag & Drop + Cloudinary / S3-R2 / Local)
 // ============================================================================
-app.post('/api/media/upload', async (req, res) => {
+const MIME_TO_EXT = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'video/mp4': '.mp4',
+  'video/quicktime': '.mov',
+};
+
+app.post('/api/media/upload', requireAuth, uploadRateLimit, async (req, res) => {
   try {
-    const { filename = 'media.png', mimeType = '', dataBase64 = '' } = req.body || {};
+    const { mimeType = '', dataBase64 = '' } = req.body || {};
     if (!dataBase64) return res.status(400).json({ error: 'Archivo vacío' });
 
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'];
-    if (!allowed.includes(mimeType)) {
+    const ext = MIME_TO_EXT[mimeType];
+    if (!ext) {
       return res.status(400).json({ error: 'Formato no soportado. Usa JPG, PNG, WEBP, GIF o MP4.' });
     }
 
-    const cleanBase64 = dataBase64.replace(/^data:[^;]+;base64,/, '');
+    const cleanBase64 = String(dataBase64).replace(/^data:[^;]+;base64,/, '');
     const buffer = Buffer.from(cleanBase64, 'base64');
-    const ext = path.extname(filename) || (mimeType.startsWith('video/') ? '.mp4' : '.png');
     const safeName = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
-    const dataUri = dataBase64.startsWith('data:') ? dataBase64 : `data:${mimeType};base64,${cleanBase64}`;
+    const dataUri = String(dataBase64).startsWith('data:') ? dataBase64 : `data:${mimeType};base64,${cleanBase64}`;
 
     const uploaded = await uploadMediaBuffer({
       buffer,
@@ -566,7 +689,25 @@ app.get('/api/webhooks/meta', (req, res) => {
   return res.sendStatus(403);
 });
 
+function verifyMetaWebhookSignature(req) {
+  const appSecret = process.env.META_APP_SECRET || '';
+  if (!appSecret) return !IS_SERVERLESS && process.env.NODE_ENV !== 'production';
+  const header = String(req.headers['x-hub-signature-256'] || '');
+  if (!header.startsWith('sha256=') || !req.rawBody) return false;
+  const provided = Buffer.from(header.slice(7), 'utf8');
+  const expected = Buffer.from(
+    crypto.createHmac('sha256', appSecret).update(req.rawBody).digest('hex'),
+    'utf8'
+  );
+  if (provided.length !== expected.length) return false;
+  return crypto.timingSafeEqual(provided, expected);
+}
+
 app.post('/api/webhooks/meta', async (req, res) => {
+  if (!verifyMetaWebhookSignature(req)) {
+    return res.status(403).json({ error: 'Firma X-Hub-Signature-256 inválida' });
+  }
+
   const events = readJsonFile(WEBHOOK_EVENTS_FILE, []);
   const newEvent = {
     id: `wh_${Date.now()}`,
@@ -577,18 +718,26 @@ app.post('/api/webhooks/meta', async (req, res) => {
   events.unshift(newEvent);
   writeJsonFile(WEBHOOK_EVENTS_FILE, events.slice(0, 200));
 
-  // Evaluar disparadores automáticos de comentarios si llegan por webhook
+  // Evaluar disparadores automáticos aislados por propietario del pageId (entry.id)
   try {
     if (req.body?.object === 'page' && Array.isArray(req.body?.entry)) {
       const automations = listAllUserAutomations();
-      const allTriggers = Object.entries(automations).flatMap(([uid, data]) =>
-        (data.triggers || []).map((t) => ({ ...t, userId: uid, accessToken: data.accessToken }))
-      );
       for (const entry of req.body.entry) {
+        const entryPageId = String(entry?.id || '');
+        if (!entryPageId || entryPageId === '0') continue;
+        const ownerTriggers = Object.entries(automations)
+          .filter(([, data]) => data?.accessToken && Array.isArray(data.pageIds) && data.pageIds.includes(entryPageId))
+          .flatMap(([uid, data]) =>
+            (data.triggers || [])
+              .filter((t) => String(t?.keyword || '').trim().length > 0)
+              .map((t) => ({ ...t, userId: uid, accessToken: data.accessToken }))
+          );
+        if (!ownerTriggers.length) continue;
+
         for (const ch of entry.changes || []) {
           if (ch.field === 'feed' && ch.value?.item === 'comment' && ch.value?.comment_id && ch.value?.message) {
             const msgUpper = String(ch.value.message).toUpperCase();
-            const match = allTriggers.find((t) => t.accessToken && msgUpper.includes(String(t.keyword || '').toUpperCase()));
+            const match = ownerTriggers.find((t) => msgUpper.includes(String(t.keyword).trim().toUpperCase()));
             if (match) {
               await replyToComment({ mode: 'meta', accessToken: match.accessToken }, ch.value.comment_id, match.replyPublic);
             }
@@ -603,8 +752,20 @@ app.post('/api/webhooks/meta', async (req, res) => {
   res.sendStatus(200);
 });
 
-app.get('/api/webhooks/events', requireAuth, (_req, res) => {
-  res.json({ events: readJsonFile(WEBHOOK_EVENTS_FILE, []) });
+app.get('/api/webhooks/events', requireAuth, (req, res) => {
+  if (req.session.mode === 'demo') {
+    return res.json({ events: [] });
+  }
+  const auto = getUserAutomation(req.session.user?.id);
+  const ownedIds = new Set([...(auto.pageIds || []), ...(auto.igIds || [])].map(String));
+  if (ownedIds.size === 0) {
+    return res.json({ events: [] });
+  }
+  const allEvents = readJsonFile(WEBHOOK_EVENTS_FILE, []);
+  const filtered = allEvents.filter((ev) =>
+    Array.isArray(ev.entry) && ev.entry.some((en) => ownedIds.has(String(en?.id || '')))
+  );
+  res.json({ events: filtered });
 });
 
 app.get('/api/schedule/queue', requireAuth, (req, res) => {
@@ -862,9 +1023,15 @@ if (!IS_SERVERLESS) {
 
 async function handleCronTick(req, res) {
   const expectedSecret = process.env.CRON_SECRET || '';
-  if (expectedSecret) {
-    const provided = req.headers['x-cron-secret'] || req.query?.secret || '';
-    if (provided !== expectedSecret) {
+  if (!expectedSecret) {
+    if (IS_SERVERLESS || process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ error: 'CRON_SECRET no configurado en el servidor.' });
+    }
+  } else {
+    const provided = String(req.headers['x-cron-secret'] || '');
+    const a = Buffer.from(provided, 'utf8');
+    const b = Buffer.from(expectedSecret, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
       return res.status(401).json({ error: 'CRON_SECRET inválido' });
     }
   }
@@ -883,13 +1050,12 @@ async function handleCronTick(req, res) {
   }
 }
 
-app.get('/api/cron/tick', handleCronTick);
 app.post('/api/cron/tick', handleCronTick);
 
 // ============================================================================
 // Copiloto Gemini y Estudio Creativo IA
 // ============================================================================
-app.post('/api/gemini/chat', requireAuth, async (req, res) => {
+app.post('/api/gemini/chat', requireAuth, aiRateLimit, async (req, res) => {
   try {
     const { message, history = [], metaContext: bodyContext } = req.body || {};
     if (!message || !message.trim()) {
@@ -908,7 +1074,7 @@ app.post('/api/gemini/chat', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/gemini/generate-content', requireAuth, async (req, res) => {
+app.post('/api/gemini/generate-content', requireAuth, aiRateLimit, async (req, res) => {
   try {
     const { pageName, objective, format, tone, topic, metaContext } = req.body || {};
     const result = await generateStudioProposals({

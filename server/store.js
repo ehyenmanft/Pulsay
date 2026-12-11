@@ -53,7 +53,16 @@ function saveSessions(sessions) {
   writeDoc(SESSIONS_FILE, sessions);
 }
 
-const getSecret = () => process.env.SESSION_SECRET || 'dev-meta-gemini-secret-change-me';
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+
+const getSecret = () => {
+  const secret = process.env.SESSION_SECRET;
+  if (secret && secret.length >= 16) return secret;
+  if (IS_SERVERLESS || process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET obligatorio (mínimo 16 caracteres) en producción.');
+  }
+  return secret || 'dev-meta-gemini-secret-change-me';
+};
 
 const getEncryptionKey = () => crypto.createHash('sha256').update(getSecret()).digest();
 
@@ -61,7 +70,11 @@ export function sealSessionToken(sessionObj) {
   if (!sessionObj || typeof sessionObj !== 'object') return null;
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
-  const payload = Buffer.from(JSON.stringify(sessionObj), 'utf8');
+  const withExp = {
+    ...sessionObj,
+    exp: sessionObj.exp || Date.now() + SESSION_TTL_MS,
+  };
+  const payload = Buffer.from(JSON.stringify(withExp), 'utf8');
   const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `s2.${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
@@ -82,6 +95,7 @@ export function unsealSessionToken(token) {
     const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
     const parsed = JSON.parse(decrypted.toString('utf8'));
     if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.exp && Date.now() > Number(parsed.exp)) return null;
     return parsed;
   } catch {
     return null;
@@ -129,11 +143,26 @@ export function updateSession(sid, patch) {
 }
 
 export function deleteSession(sid) {
+  if (!sid) return;
   const sessions = loadSessions();
   if (sessions[sid]) {
     delete sessions[sid];
-    saveSessions(sessions);
   }
+  const now = Date.now();
+  const revoked = sessions._revoked && typeof sessions._revoked === 'object' ? { ...sessions._revoked } : {};
+  for (const [k, exp] of Object.entries(revoked)) {
+    if (Number(exp) < now) delete revoked[k];
+  }
+  revoked[sid] = now + SESSION_TTL_MS;
+  sessions._revoked = revoked;
+  saveSessions(sessions);
+}
+
+export function isSessionRevoked(sid) {
+  if (!sid) return false;
+  const sessions = loadSessions();
+  const exp = sessions._revoked?.[sid];
+  return Boolean(exp && Number(exp) >= Date.now());
 }
 
 // ============================================================================
@@ -214,11 +243,8 @@ export function loginServerUser({ email, password }) {
   }
   const users = loadJsonMap(USERS_FILE, []);
   const found = users.find((u) => u.email === cleanEmail);
-  if (!found) {
-    throw new Error('No encontramos una cuenta con ese correo. Regístrate primero.');
-  }
-  if (!verifyPasswordScrypt(password, found.passwordHash)) {
-    throw new Error('Contraseña incorrecta.');
+  if (!found || !verifyPasswordScrypt(password, found.passwordHash)) {
+    throw new Error('Correo electrónico o contraseña incorrectos.');
   }
   return {
     id: found.id,
@@ -234,13 +260,20 @@ export function loginServerUser({ email, password }) {
 }
 
 export function updateServerUserProfile(userId, patch = {}) {
+  if (!userId) return null;
   const users = loadJsonMap(USERS_FILE, []);
-  const idx = users.findIndex((u) => u.id === userId || (patch.email && u.email === String(patch.email).trim().toLowerCase()));
+  const idx = users.findIndex((u) => u.id === userId);
   if (idx < 0) return null;
+  const nextEmail = patch.email !== undefined ? String(patch.email).trim().toLowerCase() : undefined;
+  if (nextEmail && users.some((u, i) => i !== idx && u.email === nextEmail)) {
+    const err = new Error('Ya existe otra cuenta registrada con ese correo electrónico.');
+    err.status = 409;
+    throw err;
+  }
   users[idx] = {
     ...users[idx],
     ...(patch.name !== undefined ? { name: String(patch.name).trim() } : {}),
-    ...(patch.email !== undefined ? { email: String(patch.email).trim().toLowerCase() } : {}),
+    ...(nextEmail !== undefined ? { email: nextEmail } : {}),
     ...(patch.phone !== undefined ? { phone: String(patch.phone).trim() } : {}),
     ...(patch.company !== undefined ? { company: String(patch.company).trim() } : {}),
     updatedAt: new Date().toISOString(),
