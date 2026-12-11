@@ -779,20 +779,22 @@ export default function Dashboard({ user, configStatus, themeMode, onThemeChange
                   </div>
                 )}
 
-                {user.mode === 'meta' && (((data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0) || (data?.metaDiagnostics?.errors?.length || 0) > 0) && (
+                {user.mode === 'meta' && ((data?.pages?.length || 0) === 0 || (data?.metaDiagnostics?.errors?.length || 0) > 0) && (
                   <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 bg-[#FFF8D6]">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 max-w-2xl">
                         <div className="flex items-center gap-2">
-                          <span className="pop-mark-meta text-[11px]">Diagnóstico Meta en Vivo</span>
+                          <span className="pop-mark-meta text-[11px]">Vincular Páginas de Facebook</span>
                           <span className="text-xs font-extrabold text-slate-900">
                             {(data?.pages?.length || 0) === 0 && (data?.instagramProfiles?.length || 0) === 0
                               ? 'Meta no devolvió ninguna Página de Facebook ni cuenta de Instagram en este token.'
-                              : 'Algunas consultas de Meta reportaron restricciones de permisos.'}
+                              : (data?.pages?.length || 0) === 0
+                                ? 'Tu cuenta Meta está conectada, pero aún falta seleccionar tus Páginas de Facebook.'
+                                : 'Algunas consultas de Meta reportaron restricciones de permisos.'}
                           </span>
                         </div>
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          Por eso <strong>Publicaciones</strong>, <strong>Mensajes</strong> y <strong>Campañas</strong> aparecen en <strong>0</strong>. Si Meta bloqueó tus páginas por falta de <em>“control total”</em> en Login for Business, prueba reconectar con permisos estándar o selecciona tus páginas nuevamente.
+                          Pulsa <strong>Seleccionar páginas (Business)</strong> o <strong>Reconectar con permisos estándar</strong> y marca tus Páginas de Facebook en el cuadro de Meta para ver sus publicaciones, estadísticas y mensajes en el panel.
                         </p>
                       </div>
 

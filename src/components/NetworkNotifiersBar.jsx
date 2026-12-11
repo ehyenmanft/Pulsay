@@ -309,8 +309,19 @@ export default function NetworkNotifiersBar({
       });
     }
 
-    // 6. Eventos en vivo recibidos por Webhook de Meta
+    // 6. Eventos en vivo recibidos por Webhook de Meta (formateados en español legible)
     for (const wh of webhookEvents) {
+      const firstEntry = Array.isArray(wh.entry) ? wh.entry[0] : wh.entry;
+      const firstChange = Array.isArray(firstEntry?.changes) ? firstEntry.changes[0] : null;
+      const firstMsg = Array.isArray(firstEntry?.messaging) ? firstEntry.messaging[0] : null;
+      const val = firstChange?.value || {};
+      const fromName = val?.from?.name || val?.from?.username || firstMsg?.sender?.id || '';
+
+      // Omitir eventos sintéticos de prueba de Meta Developers ("Test Page" / id "0")
+      if (String(firstEntry?.id || '') === '0' && /test page/i.test(String(fromName))) {
+        continue;
+      }
+
       const obj = String(wh.object || '').toLowerCase();
       const net = obj.includes('whatsapp')
         ? 'whatsapp'
@@ -319,15 +330,39 @@ export default function NetworkNotifiersBar({
           : obj.includes('threads')
             ? 'threads'
             : 'facebook';
+
+      const field = String(firstChange?.field || (firstMsg ? 'messages' : obj || 'actividad')).toLowerCase();
+      let title = `Actividad en ${NETWORK_SPECS.find((s) => s.id === net)?.label || net}`;
+      let preview = 'Nuevo evento recibido en tiempo real.';
+
+      if (firstMsg?.message?.text) {
+        title = `Nuevo mensaje directo`;
+        preview = String(firstMsg.message.text).slice(0, 160);
+      } else if (field === 'feed' && val?.item === 'comment') {
+        title = `Nuevo comentario${fromName ? ` de ${fromName}` : ''}`;
+        preview = String(val?.message || 'Comentario recibido en tu página.').slice(0, 160);
+      } else if (field === 'feed') {
+        title = `Actividad en ${fromName || 'tu Página de Facebook'}`;
+        preview = String(val?.message || `Evento de publicación (${val?.verb || 'actualizado'}).`).slice(0, 160);
+      } else if (field === 'comments') {
+        title = `Nuevo comentario en Instagram${fromName ? ` (@${fromName})` : ''}`;
+        preview = String(val?.text || val?.message || 'Comentario recibido en Instagram.').slice(0, 160);
+      } else if (field === 'messages') {
+        title = `Nuevo mensaje en ${NETWORK_SPECS.find((s) => s.id === net)?.label || net}`;
+        preview = String(val?.text || val?.message?.text || 'Nuevo mensaje entrante.').slice(0, 160);
+      } else if (val?.message || val?.text) {
+        preview = String(val.message || val.text).slice(0, 160);
+      }
+
       map[net].unshift({
         uid: `wh_${wh.id}`,
         network: net,
-        category: 'messages',
+        category: field === 'messages' || Boolean(firstMsg) ? 'messages' : 'activity',
         kind: 'webhook',
         isUnread: true,
-        title: `Evento Webhook (${wh.object || net})`,
-        subtitle: `Recibido ${formatShortTime(wh.receivedAt)}`,
-        preview: JSON.stringify(wh.entry?.[0] || wh.entry || {}).slice(0, 140),
+        title,
+        subtitle: `En vivo · ${formatShortTime(wh.receivedAt)}`,
+        preview,
         time: formatShortTime(wh.receivedAt),
         webhook: wh,
       });
